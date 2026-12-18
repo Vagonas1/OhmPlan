@@ -1,0 +1,383 @@
+"""Handles around the selected elements.
+
+One line:          handles on its ends (change length), click again = rotate.
+Several elements:  a box with 4 corners (resize) and a handle in the middle of each side
+                   (stretch to the left, right, top or bottom only), click again = rotate.
+Clicking what is already selected switches between the two (SCALE <-> ROTATE).
+"""
+
+import math
+from types import SimpleNamespace
+
+from PySide6.QtCore import QObject, QPointF, Qt, QTimer
+from PySide6.QtGui import QColor, QPainterPath, QPen, QTransform
+from PySide6.QtWidgets import (
+    QGraphicsItem,
+    QGraphicsPathItem,
+    QGraphicsRectItem,
+    QGraphicsSimpleTextItem,
+)
+
+from circuit_editor.gui.commands import TransformItemsCommand
+from circuit_editor.gui.constants import MM, snap
+from circuit_editor.gui.items import SELECTED_COLOR, TRANSFORMABLE, WireItem
+
+SCALE, ROTATE = "scale", "rotate"
+ROTATE_COLOR = QColor("#e37400")
+HANDLE_SIZE = 12  # screen pixels, independent of zoom
+BOX_PAD = 8.0  # gap between the box and the elements (scene units), at least...
+HANDLE_GAP = 4  # ...half a handle plus this many screen pixels, so handles never cover them
+MIN_SCALE = 0.1
+ANGLE_STEP = 15.0  # rotation snaps to 15°, with Shift to 1°
+
+
+class Handle(QGraphicsPathItem):
+    """Square handle = size, round orange handle = rotation."""
+
+    def __init__(self, manager, kind, index, is_rotate, pos, cursor):
+        super().__init__()
+        self.manager = manager
+        self.kind = kind  # "end" (of a line), "corner" or "side" (middle of a box side)
+        self.index = index
+        self.is_rotate = is_rotate
+        r = HANDLE_SIZE / 2
+        path = QPainterPath()
+        if is_rotate:
+            path.addEllipse(QPointF(0, 0), r, r)
+        else:
+            path.addRect(-r, -r, HANDLE_SIZE, HANDLE_SIZE)
+        self.setPath(path)
+        self.setPen(QPen(ROTATE_COLOR if is_rotate else SELECTED_COLOR, 2))
+        self.setBrush(QColor("#ffffff"))
+        self.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
+        self.setAcceptedMouseButtons(Qt.LeftButton)
+        self.setCursor(cursor)
+        self.setZValue(2000)
+        self.setPos(pos)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.manager.begin_drag(self, event.scenePos())
+            event.accept()
+        else:
+            event.ignore()
+
+    def mouseMoveEvent(self, event):
+        self.manager.drag(event.scenePos(), bool(event.modifiers() & Qt.ShiftModifier))
+
+    def mouseReleaseEvent(self, event):
+        self.manager.end_drag()
+        event.accept()
+
+
+class Box(QGraphicsRectItem):
+    """Dashed box around the selection. It does not take clicks."""
+
+    def __init__(self):
+        super().__init__()
+        pen = QPen(SELECTED_COLOR, 1, Qt.DashLine)
+        pen.setCosmetic(True)
+        self.setPen(pen)
+        self.setZValue(1999)
+
+    def shape(self):
+        return QPainterPath()
+
+
+class Label(QGraphicsRectItem):
+    """A small label next to the mouse while dragging (angle, percent, length)."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+        self.setPen(QPen(Qt.NoPen))
+        self.setBrush(QColor(32, 33, 36, 220))
+        self.setZValue(3000)
+        self._text = QGraphicsSimpleTextItem(self)
+        self._text.setBrush(QColor("#ffffff"))
+
+    def show_text(self, text, scene_pos):
+        self._text.setText(text)
+        r = self._text.boundingRect()
+        self.setRect(16, 16, r.width() + 12, r.height() + 4)
+        self._text.setPos(22, 18)
+        self.setPos(scene_pos)
+
+
+class SelectionManager(QObject):
+    def __init__(self, scene):
+        super().__init__(scene)
+        self.scene = scene
+        self.mode = SCALE
+        self._items: list = []
+        self._overlay: list[QGraphicsItem] = []
+        self._handles: list[Handle] = []
+        self._box: Box | None = None
+        self._label: Label | None = None
+        self._drag = None
+        # Handles are redrawn a moment later (several changes become one redraw)
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(0)
+        self._timer.timeout.connect(self._rebuild)
+        scene.selectionChanged.connect(self.queue_rebuild)
+        scene.undo_stack.indexChanged.connect(self.queue_rebuild)
+
+    # --- display ---
+    def queue_rebuild(self, *_):
+        self._timer.start()
+
+    def rebuild_now(self):
+        self._rebuild()
+
+    def toggle_mode(self):
+        self.mode = ROTATE if self.mode == SCALE else SCALE
+        self._rebuild()
+
+    def _clear_overlay(self):
+        for item in self._overlay:
+            if item.scene() is self.scene:
+                self.scene.removeItem(item)
+        self._overlay, self._handles, self._box = [], [], None
+
+    def _add(self, item):
+        self.scene.addItem(item)
+        self._overlay.append(item)
+        return item
+
+    @staticmethod
+    def _corners(rect):
+        return [rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft()]
+
+    @staticmethod
+    def _sides(rect):
+        """Middles of the sides: top, right, bottom, left."""
+        c = rect.center()
+        return [
+            QPointF(c.x(), rect.top()),
+            QPointF(rect.right(), c.y()),
+            QPointF(c.x(), rect.bottom()),
+            QPointF(rect.left(), c.y()),
+        ]
+
+    def _handle_pos(self, rect, handle):
+        points = self._sides(rect) if handle.kind == "side" else self._corners(rect)
+        return points[handle.index]
+
+    def _pad(self) -> float:
+        """Gap between the box and the elements. When zoomed out, the box moves further
+        out, so the handles (always the same size on screen) do not cover the elements:
+        a click on a selected line then grabs the line, not a handle."""
+        views = self.scene.views()
+        zoom = views[0].transform().m11() if views else 1.0
+        return max(BOX_PAD, (HANDLE_SIZE / 2 + HANDLE_GAP) / max(zoom, 1e-6))
+
+    def _tight(self):
+        """The exact bounds of the selected elements (no gap)."""
+        rect = None
+        for item in self._items:
+            r = item.scene_bounds()
+            rect = r if rect is None else rect.united(r)
+        return rect
+
+    def _bounds(self):
+        pad = self._pad()
+        return self._tight().adjusted(-pad, -pad, pad, pad)
+
+    def _rebuild(self):
+        if self._drag is not None:
+            return
+        self._clear_overlay()
+        items = [i for i in self.scene.selectedItems() if isinstance(i, TRANSFORMABLE)]
+        if set(items) != set(self._items):
+            self.mode = SCALE
+        self._items = items
+        if not items:
+            return
+        rotate = self.mode == ROTATE
+        single_wire = len(items) == 1 and isinstance(items[0], WireItem)
+        if single_wire:
+            line = items[0].line()
+            cursor = Qt.PointingHandCursor if rotate else Qt.SizeAllCursor
+            for i, p in enumerate((line.p1(), line.p2())):
+                self._handles.append(self._add(Handle(self, "end", i, rotate, p, cursor)))
+        else:
+            rect = self._bounds()
+            self._box = self._add(Box())
+            self._box.setRect(rect)
+            cursors = [Qt.SizeFDiagCursor, Qt.SizeBDiagCursor] * 2
+            for i, p in enumerate(self._corners(rect)):
+                cursor = Qt.PointingHandCursor if rotate else cursors[i]
+                self._handles.append(self._add(Handle(self, "corner", i, rotate, p, cursor)))
+            if not rotate:  # stretch in one direction only
+                cursors = [Qt.SizeVerCursor, Qt.SizeHorCursor] * 2
+                for i, p in enumerate(self._sides(rect)):
+                    handle = Handle(self, "side", i, False, p, cursors[i])
+                    self._handles.append(self._add(handle))
+
+    def _refresh_geometry(self):
+        if self._box is not None:
+            rect = self._bounds()
+            self._box.setRect(rect)
+            for h in self._handles:
+                h.setPos(self._handle_pos(rect, h))
+        elif len(self._items) == 1 and isinstance(self._items[0], WireItem):
+            line = self._items[0].line()
+            for h in self._handles:
+                h.setPos(line.p1() if h.index == 0 else line.p2())
+
+    # --- dragging handles ---
+    @staticmethod
+    def _angle(p, center):
+        return math.degrees(math.atan2(-(p.y() - center.y()), p.x() - center.x()))
+
+    def begin_drag(self, handle, pos):
+        if not self._items:
+            return
+        states = [w.geometry() for w in self._items]
+        bounds = self._bounds()
+        d = SimpleNamespace(handle=handle, states=states, single=len(states) == 1)
+        if self.mode == ROTATE:
+            d.kind = "rotate"
+            d.center = bounds.center()
+            d.start_angle = self._angle(pos, d.center)
+            d.base_angle = self._items[0].abs_angle(states[0]) if d.single else 0.0
+            d.angle_mod = self._items[0].ANGLE_MOD
+        elif handle.kind == "end":
+            d.kind = "end"
+            s = states[0]  # (end handles exist only for a single line)
+            d.axis_aligned = s.dx() == 0 or s.dy() == 0
+            d.other = s.p2() if handle.index == 0 else s.p1()
+        elif handle.kind == "side":
+            # Measured on the elements themselves (not the box around them): the opposite
+            # side really stays, and the dragged side of the elements lands on the grid.
+            d.kind = "side"
+            d.start = pos
+            sides = self._sides(self._tight())
+            d.edge = sides[handle.index]
+            d.anchor = sides[(handle.index + 2) % 4]  # the opposite side stays in place
+            d.vertical = handle.index in (0, 2)  # top/bottom: changes the height
+        else:
+            d.kind = "scale"
+            d.start = pos
+            corners = self._corners(self._tight())
+            d.corner = corners[handle.index]
+            d.anchor = corners[(handle.index + 2) % 4]
+        self._drag = d
+        self._label = Label()
+        self.scene.addItem(self._label)
+
+    def drag(self, pos, shift):
+        d = self._drag
+        if d is None:
+            return
+        text = {
+            "end": self._drag_end,
+            "scale": self._drag_scale,
+            "side": self._drag_side,
+            "rotate": self._drag_rotate,
+        }[d.kind](d, pos, shift)
+        if text:
+            self._label.show_text(text, pos)
+
+    def _apply(self, d, transform):
+        for item, state in zip(self._items, d.states):
+            item.set_geometry(item.mapped_geometry(state, transform))
+
+    def _drag_end(self, d, pos, shift):
+        # Without Shift: grid, a horizontal/vertical line stays so. With Shift: free.
+        other = d.other
+        step = self.scene.step(shift)
+        if shift:
+            p = snap(pos, step)
+        else:
+            p = snap(pos, step)
+            if d.axis_aligned:
+                if abs(p.x() - other.x()) >= abs(p.y() - other.y()):
+                    p = QPointF(p.x(), other.y())
+                else:
+                    p = QPointF(other.x(), p.y())
+        if p == other:  # a line must not become a point
+            return None
+        self._items[0].set_endpoint(d.handle.index, p)
+        self._refresh_geometry()
+        return f"{self._items[0].line().length() / MM:.1f} mm"
+
+    def _drag_scale(self, d, pos, shift):
+        # the dragged corner of the elements follows the mouse, on the grid
+        c = snap(d.corner + (pos - d.start), self.scene.step(shift))
+        a, k = d.anchor, d.corner
+        dx, dy = k.x() - a.x(), k.y() - a.y()
+        if dx == 0 and dy == 0:
+            return None
+        if shift:  # any proportions (a flat selection keeps its flat direction)
+            sx = max(MIN_SCALE, (c.x() - a.x()) / dx) if dx else 1.0
+            sy = max(MIN_SCALE, (c.y() - a.y()) / dy) if dy else 1.0
+        else:  # same proportions
+            s = ((c.x() - a.x()) * dx + (c.y() - a.y()) * dy) / (dx * dx + dy * dy)
+            sx = sy = max(MIN_SCALE, s)
+        t = QTransform()
+        t.translate(a.x(), a.y())
+        t.scale(sx, sy)
+        t.translate(-a.x(), -a.y())
+        self._apply(d, t)
+        self._refresh_geometry()
+        if shift:
+            return f"{sx * 100:.0f} % × {sy * 100:.0f} %"
+        return f"{sx * 100:.0f} %"
+
+    def _drag_side(self, d, pos, shift):
+        """A side handle: only the width (left/right) or only the height (top/bottom)
+        changes; the opposite side stays where it is."""
+        c = snap(d.edge + (pos - d.start), self.scene.step(shift))
+        a, e = d.anchor, d.edge
+        size = (e.y() - a.y()) if d.vertical else (e.x() - a.x())
+        if abs(size) < 1e-9:  # e.g. only horizontal lines: they have no height to stretch
+            return None
+        t = QTransform()
+        t.translate(a.x(), a.y())
+        if d.vertical:
+            s = max(MIN_SCALE, (c.y() - a.y()) / size)
+            t.scale(1.0, s)
+        else:
+            s = max(MIN_SCALE, (c.x() - a.x()) / size)
+            t.scale(s, 1.0)
+        t.translate(-a.x(), -a.y())
+        self._apply(d, t)
+        self._refresh_geometry()
+        return f"{'height' if d.vertical else 'width'} {s * 100:.0f} %"
+
+    def _drag_rotate(self, d, pos, shift):
+        raw = self._angle(pos, d.center) - d.start_angle
+        raw = (raw + 180) % 360 - 180
+        step = 1.0 if shift else ANGLE_STEP
+        if d.single:  # one element: its absolute angle snaps to the step
+            delta = round((d.base_angle + raw) / step) * step - d.base_angle
+        else:
+            delta = round(raw / step) * step
+        c = d.center
+        t = QTransform()
+        t.translate(c.x(), c.y())
+        t.rotate(-delta)  # Qt rotates clockwise, we measure counterclockwise
+        t.translate(-c.x(), -c.y())
+        self._apply(d, t)
+        if d.single:
+            return f"{(d.base_angle + delta) % d.angle_mod:.0f}°"
+        return f"{delta:+.0f}°"
+
+    def end_drag(self):
+        d = self._drag
+        if d is None:
+            return
+        self._drag = None
+        if self._label is not None:
+            self.scene.removeItem(self._label)
+            self._label = None
+        new_lines = [w.geometry() for w in self._items]
+        if new_lines != d.states:
+            text = {"end": "Change length", "scale": "Resize", "side": "Resize", "rotate": "Rotate"}
+            self.scene.undo_stack.push(
+                TransformItemsCommand(self._items, d.states, new_lines, text[d.kind])
+            )
+        self.queue_rebuild()

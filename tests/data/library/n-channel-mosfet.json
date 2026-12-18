@@ -1,0 +1,231 @@
+{
+ "format": "circuit-editor-symbol",
+ "version": 1,
+ "name": "N-channel MOSFET",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -40.0,
+    0.0
+   ],
+   "p2": [
+    -14.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -14.0,
+    -16.0
+   ],
+   "p2": [
+    -14.0,
+    16.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    -16.0
+   ],
+   "p2": [
+    -8.0,
+    -8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    -4.0
+   ],
+   "p2": [
+    -8.0,
+    4.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    8.0
+   ],
+   "p2": [
+    -8.0,
+    16.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    -12.0
+   ],
+   "p2": [
+    20.0,
+    -12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    -12.0
+   ],
+   "p2": [
+    20.0,
+    -40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    12.0
+   ],
+   "p2": [
+    20.0,
+    12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    12.0
+   ],
+   "p2": [
+    20.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    0.0
+   ],
+   "p2": [
+    20.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    0.0
+   ],
+   "p2": [
+    20.0,
+    12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.0,
+    -2.94
+   ],
+   "p2": [
+    -8.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.0,
+    2.94
+   ],
+   "p2": [
+    -8.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.0,
+    -2.94
+   ],
+   "p2": [
+    -1.0,
+    2.94
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -3.45,
+    -1.911
+   ],
+   "p2": [
+    -3.45,
+    1.911
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.9,
+    -0.882
+   ],
+   "p2": [
+    -5.9,
+    0.882
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  }
+ ]
+}

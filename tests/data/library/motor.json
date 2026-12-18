@@ -1,0 +1,55 @@
+{
+ "format": "circuit-editor-symbol",
+ "version": 1,
+ "name": "Motor",
+ "items": [
+  {
+   "type": "circle",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "r": 40.0,
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -34.641
+   ],
+   "p2": [
+    -20.0,
+    -60.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    -34.641
+   ],
+   "p2": [
+    20.0,
+    -60.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "text",
+   "text": "M",
+   "x": 0.0,
+   "y": 0.0,
+   "angle": 0,
+   "size": 28,
+   "color": "#1a1a1a"
+  }
+ ]
+}

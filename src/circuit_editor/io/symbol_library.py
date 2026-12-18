@@ -1,0 +1,440 @@
+"""Symbol libraries: reading, validating and saving symbol JSON files.
+
+No Qt here, so it can be tested on its own. The file format is described in docs/symbols.md.
+Coordinates are in scene units (1 mm = 4 units), relative to the symbol's insertion
+point (0, 0).
+
+On disk every library is a folder inside the libraries folder, and every symbol is one JSON
+file inside its library's folder. The folder name is the library name.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import shutil
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+
+FORMAT = "circuit-editor-symbol"
+VERSION = 1
+DASHES = ("solid", "dashed", "dotted", "striped", "dashed2", "dotted2")
+
+MAX_ITEMS = 5000  # protection against huge or malicious files when importing
+MAX_TEXT = 1000
+MAX_POLYS = 1000
+MAX_POLY_POINTS = 200_000
+MAX_FILE_BYTES = 5_000_000
+MAX_NAME = 80
+_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_BAD_LIBRARY_CHARS = set('/\\:*?"<>|')
+
+
+class SymbolError(ValueError):
+    """A symbol (or symbol file, or library) is not valid, or cannot be saved."""
+
+
+@dataclass
+class SymbolDef:
+    name: str
+    library: str
+    items: list[dict] = field(default_factory=list)
+    path: Path | None = None
+    folder: str = ""  # the folder inside the library ("" = not in a folder)
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return (self.library.casefold(), self.name.casefold())
+
+    def to_dict(self) -> dict:
+        return {"format": FORMAT, "version": VERSION, "name": self.name, "items": self.items}
+
+
+# ---------------------------------------------------------------- validation
+def _number(d: dict, key: str, default: float | None = None) -> float:
+    value = d.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise SymbolError(f"'{key}' must be a number")
+    return round(float(value), 4)
+
+
+def _point(d: dict, key: str) -> list[float]:
+    value = d.get(key)
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise SymbolError(f"'{key}' must be a pair [x, y]")
+    return [_number({"v": v}, "v") for v in value]
+
+
+def _color(d: dict, key: str, default: str) -> str:
+    value = d.get(key, default)
+    if not isinstance(value, str) or not _COLOR.match(value):
+        raise SymbolError(f"'{key}' must be a color like #rrggbb")
+    return value.lower()
+
+
+# shapes stored as the 4 corners of their box
+BOX_KINDS = ("rect", "ellipse", "triangle", "diamond", "hexagon")
+
+
+def _fill(d: dict) -> dict:
+    """The optional fill color of a closed shape ({} when it has none)."""
+    if d.get("fill") is None:
+        return {}
+    return {"fill": _color(d, "fill", "#000000")}
+
+
+def validate_item(d) -> dict:
+    """Returns a cleaned copy of a drawing element (with all default values filled in)."""
+    if not isinstance(d, dict):
+        raise SymbolError("an element must be an object")
+    kind = d.get("type")
+    if kind == "fill":
+        polys = d.get("polys")
+        if not isinstance(polys, list) or not polys or len(polys) > MAX_POLYS:
+            raise SymbolError("a filled area must have 1 to 1000 polygons")
+        clean, total = [], 0
+        for poly in polys:
+            if not isinstance(poly, list) or not 3 <= len(poly) <= MAX_POLY_POINTS:
+                raise SymbolError("a polygon must have at least 3 points")
+            total += len(poly)
+            if total > MAX_POLY_POINTS:
+                raise SymbolError("the filled area has too many points")
+            clean.append([_point({"v": pt}, "v") for pt in poly])
+        return {"type": "fill", "polys": clean, "color": _color(d, "color", "#d93025")}
+    if kind in ("line", "arrow", "circle", "semicircle", "curve", *BOX_KINDS):
+        width = _number(d, "width", 2.0)
+        if not 0 < width <= 100:
+            raise SymbolError("line width must be between 0 and 100")
+        dash = d.get("dash", "solid")
+        if dash not in DASHES:
+            raise SymbolError(f"unknown line type '{dash}'")
+        style = {
+            "color": _color(d, "color", "#1a1a1a"),
+            "width": width,
+            "dash": dash,
+            "color2": _color(d, "color2", "#f7d117"),
+        }
+        if kind == "curve" or kind in BOX_KINDS:
+            pts = d.get("p")
+            if not isinstance(pts, (list, tuple)) or len(pts) != 4:
+                raise SymbolError("'p' must have exactly 4 points")
+            clean = [_point({"v": pt}, "v") for pt in pts]
+            if kind != "curve" and len({tuple(pt) for pt in clean}) < 3:
+                raise SymbolError(f"a {kind} must not be flat")
+            return {"type": kind, "p": clean, **style, **_fill(d)}
+        if kind == "circle":
+            radius = _number(d, "r")
+            if not 0 < radius <= 100000:
+                raise SymbolError("circle radius must be greater than 0")
+            return {"type": "circle", "c": _point(d, "c"), "r": radius, **style, **_fill(d)}
+        p1, p2 = _point(d, "p1"), _point(d, "p2")
+        if kind == "semicircle":
+            if p1 == p2:
+                raise SymbolError("a half circle needs two different diameter ends")
+            return {"type": "semicircle", "p1": p1, "p2": p2, **style}
+        if p1 == p2 and kind == "arrow":
+            raise SymbolError("an arrow needs two different ends")
+        return {"type": kind, "p1": p1, "p2": p2, **style}
+    if kind == "dot":
+        return {"type": "dot", "c": _point(d, "c"), "color": _color(d, "color", "#1a1a1a")}
+    if kind == "text":
+        text = d.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
+            raise SymbolError("text must not be empty and must be under 1000 characters")
+        size = _number(d, "size", 20.0)
+        if not 0 < size <= 1000:
+            raise SymbolError("text size must be between 0 and 1000")
+        return {
+            "type": "text",
+            "text": text,
+            "x": _number(d, "x"),
+            "y": _number(d, "y"),
+            "angle": _number(d, "angle", 0.0) % 360,
+            "size": size,
+            "color": _color(d, "color", "#1a1a1a"),
+        }
+    raise SymbolError(f"unknown element type '{kind}'")
+
+
+def validate_items(items) -> list[dict]:
+    if not isinstance(items, list) or not items:
+        raise SymbolError("the symbol has no elements")
+    if len(items) > MAX_ITEMS:
+        raise SymbolError("the symbol has too many elements")
+    return [validate_item(i) for i in items]
+
+
+def check_name(value, label: str = "name") -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > MAX_NAME:
+        raise SymbolError(f"{label} must be 1 to {MAX_NAME} characters")
+    return value.strip()
+
+
+def check_library_name(value, label: str = "Library name") -> str:
+    """A library name is also a folder name, so some characters are not allowed."""
+    name = check_name(value, label)
+    if name.startswith(".") or any(c in _BAD_LIBRARY_CHARS or ord(c) < 32 for c in name):
+        raise SymbolError(f'{label} cannot start with a dot or contain any of / \\ : * ? " < > |')
+    return name
+
+
+def check_folder_name(value) -> str:
+    """A folder inside a library (e.g. "Resistors"): the same rules as a library name."""
+    return check_library_name(value, "Folder name")
+
+
+def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise SymbolError("this is not a symbol file of this program")
+    version = data.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version > VERSION:
+        raise SymbolError("the file was made with a newer version of the program")
+    name = check_name(data.get("name"))
+    return SymbolDef(name, library, validate_items(data.get("items")), path)
+
+
+def _slug(text: str) -> str:
+    slug = re.sub(r"[^\w\-]+", "-", text.strip().casefold()).strip("-_")
+    return slug[:60] or "symbol"
+
+
+# ---------------------------------------------------------------- libraries
+class SymbolLibrary:
+    """All of the user's symbol libraries: one folder per library, one JSON file per symbol.
+    A library can have folders (e.g. "Resistors", "Contacts"): subfolders, one level deep.
+    A symbol name is unique in its whole library, whatever folder the symbol is in, so a
+    drawing finds its symbols again after they are moved between folders."""
+
+    def __init__(self, root: Path | str):
+        self.root = Path(root)
+        self.errors: list[str] = []
+
+    # --- libraries ---
+    def _dir(self, library: str) -> Path:
+        return self.root / check_library_name(library)
+
+    def _existing(self, library: str) -> str | None:
+        """The library's name as it is on disk (names are not case sensitive), or None."""
+        wanted = library.strip().casefold()
+        return next((n for n in self.libraries() if n.casefold() == wanted), None)
+
+    def libraries(self) -> list[str]:
+        if not self.root.is_dir():
+            return []
+        names = [p.name for p in self.root.iterdir() if p.is_dir() and not p.name.startswith(".")]
+        return sorted(names, key=str.casefold)
+
+    def create_library(self, name: str) -> str:
+        name = check_library_name(name)
+        if self._existing(name) is not None:
+            raise SymbolError(f'A library named "{name}" already exists.')
+        self._dir(name).mkdir(parents=True)
+        return name
+
+    def rename_library(self, old: str, new: str) -> str:
+        new = check_library_name(new)
+        current = self._existing(old)
+        if current is None:
+            raise SymbolError(f'There is no library named "{old}".')
+        other = self._existing(new)
+        if other is not None and other != current:
+            raise SymbolError(f'A library named "{new}" already exists.')
+        if new != current:
+            self._dir(current).rename(self.root / new)
+        return new
+
+    def delete_library(self, name: str) -> None:
+        current = self._existing(name)
+        if current is None:
+            raise SymbolError(f'There is no library named "{name}".')
+        shutil.rmtree(self._dir(current))
+
+    # --- reading ---
+    def _read(self, path: Path, library: str) -> SymbolDef:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            raise SymbolError("the file is too large")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise SymbolError(f"the file cannot be read ({e})") from e
+        return parse_symbol(data, library, path)
+
+    def load(self, library: str) -> list[SymbolDef]:
+        """The symbols of one library, sorted by name. Broken files are skipped and the
+        reason is kept in `errors`."""
+        self.errors = []
+        current = self._existing(library)
+        if current is None:
+            return []
+        symbols = {}
+        base = self._dir(current)
+        places = [("", base)] + [(f, base / f) for f in self.folders(current)]
+        for folder, directory in places:
+            for path in sorted(directory.glob("*.json")):
+                try:
+                    sym = self._read(path, current)
+                except SymbolError as e:
+                    shown = f"{folder}/{path.name}" if folder else path.name
+                    self.errors.append(f"{shown}: {e}")
+                    continue
+                sym.folder = folder
+                symbols.setdefault(sym.key, sym)
+        return sorted(symbols.values(), key=lambda s: s.key)
+
+    # --- folders inside a library ---
+    def folders(self, library: str) -> list[str]:
+        current = self._existing(library)
+        if current is None:
+            return []
+        base = self._dir(current)
+        names = [p.name for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")]
+        return sorted(names, key=str.casefold)
+
+    def _existing_folder(self, library: str, folder: str) -> str | None:
+        wanted = folder.strip().casefold()
+        return next((f for f in self.folders(library) if f.casefold() == wanted), None)
+
+    def _library_or_error(self, library: str) -> str:
+        current = self._existing(library)
+        if current is None:
+            raise SymbolError(f'There is no library named "{library}".')
+        return current
+
+    def create_folder(self, library: str, name: str) -> str:
+        library = self._library_or_error(library)
+        name = check_folder_name(name)
+        if self._existing_folder(library, name) is not None:
+            raise SymbolError(f'A folder named "{name}" already exists in "{library}".')
+        (self._dir(library) / name).mkdir()
+        return name
+
+    def rename_folder(self, library: str, old: str, new: str) -> str:
+        library = self._library_or_error(library)
+        new = check_folder_name(new)
+        current = self._existing_folder(library, old)
+        if current is None:
+            raise SymbolError(f'There is no folder named "{old}".')
+        other = self._existing_folder(library, new)
+        if other is not None and other != current:
+            raise SymbolError(f'A folder named "{new}" already exists in "{library}".')
+        if new != current:
+            (self._dir(library) / current).rename(self._dir(library) / new)
+        return new
+
+    def delete_folder(self, library: str, name: str) -> None:
+        """Deletes a folder and the symbols in it."""
+        library = self._library_or_error(library)
+        current = self._existing_folder(library, name)
+        if current is None:
+            raise SymbolError(f'There is no folder named "{name}".')
+        shutil.rmtree(self._dir(library) / current)
+
+    def move(self, symbol: SymbolDef, folder: str) -> SymbolDef:
+        """Moves a symbol into another folder of its library ("" = out of any folder)."""
+        if symbol.path is None:
+            raise SymbolError("This symbol is not stored in a library.")
+        folder = self._folder_for(symbol.library, folder)
+        if folder == symbol.folder:
+            return symbol
+        old = symbol.path
+        symbol.folder = folder
+        self._write(symbol)
+        if old != symbol.path:
+            old.unlink(missing_ok=True)
+        return symbol
+
+    def _folder_for(self, library: str, folder: str) -> str:
+        """The folder's name as on disk; a folder that does not exist yet is created."""
+        if not folder or not folder.strip():
+            return ""
+        existing = self._existing_folder(library, folder)
+        if existing is not None:
+            return existing
+        name = check_folder_name(folder)
+        (self._dir(library) / name).mkdir(parents=True, exist_ok=True)
+        return name
+
+    def find(self, library: str, name: str) -> SymbolDef | None:
+        wanted = name.strip().casefold()
+        return next((s for s in self.load(library) if s.name.casefold() == wanted), None)
+
+    # --- writing ---
+    def _path_for(self, symbol: SymbolDef) -> Path:
+        """File path for a symbol; never touches the file of another symbol with the same slug."""
+        folder = (
+            self._dir(symbol.library) / symbol.folder
+            if symbol.folder
+            else self._dir(symbol.library)
+        )
+        base = _slug(symbol.name)
+        for n in range(1, 1000):
+            path = folder / f"{base}{'' if n == 1 else f'-{n}'}.json"
+            if not path.exists():
+                return path
+            try:
+                if self._read(path, symbol.library).key == symbol.key:
+                    return path  # the same symbol: it is overwritten
+            except SymbolError:
+                continue
+        raise SymbolError("no free file name")
+
+    def _write(self, symbol: SymbolDef) -> SymbolDef:
+        folder = self._dir(symbol.library)
+        if symbol.folder:
+            folder = folder / symbol.folder
+        folder.mkdir(parents=True, exist_ok=True)
+        path = self._path_for(symbol)
+        fd, tmp = tempfile.mkstemp(dir=folder, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(symbol.to_dict(), f, ensure_ascii=False, indent=1)
+            os.replace(tmp, path)  # atomic: the file is never left half written
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+        symbol.path = path
+        return symbol
+
+    def save(self, library: str, name: str, items: list[dict], folder: str | None = None):
+        """Saves (or overwrites) a symbol. A library or folder that does not exist yet is
+        created. `folder` None: an existing symbol stays in its folder, a new one goes to the
+        top of the library. A symbol with the same name in another folder is replaced."""
+        library = self._existing(library) or check_library_name(library)
+        name = check_name(name)
+        items = validate_items(items)
+        self._dir(library).mkdir(parents=True, exist_ok=True)
+        old = self.find(library, name)
+        if folder is None:
+            folder = old.folder if old is not None else ""
+        symbol = SymbolDef(name, library, items, folder=self._folder_for(library, folder))
+        self._write(symbol)
+        if old is not None and old.path != symbol.path:
+            old.path.unlink(missing_ok=True)  # it moved to another folder
+        return symbol
+
+    def delete(self, symbol: SymbolDef) -> None:
+        if symbol.path is None:
+            raise SymbolError("This symbol is not stored in a library.")
+        symbol.path.unlink(missing_ok=True)
+
+    def import_file(self, library: str, path: Path | str, folder: str = "") -> SymbolDef:
+        """Imports a symbol file. Never overwrites: with the same name it adds (2)."""
+        library = self._existing(library) or check_library_name(library)
+        symbol = self._read(Path(path), library)
+        self._dir(library).mkdir(parents=True, exist_ok=True)
+        symbol.folder = self._folder_for(library, folder)
+        base = symbol.name
+        n = 1
+        while self.find(library, symbol.name) is not None:
+            n += 1
+            symbol.name = f"{base} ({n})"
+        symbol.path = None
+        return self._write(symbol)
+
+    def export(self, symbol: SymbolDef, dest: Path | str) -> None:
+        Path(dest).write_text(
+            json.dumps(symbol.to_dict(), ensure_ascii=False, indent=1), encoding="utf-8"
+        )

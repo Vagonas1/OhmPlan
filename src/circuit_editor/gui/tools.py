@@ -1,0 +1,911 @@
+"""Tools. Every tool gets the mouse/keyboard events from the view.
+
+Methods return True if they handled the event; False leaves it to Qt
+(e.g. selecting and moving in the Select tool).
+"""
+
+import itertools
+import math
+from types import SimpleNamespace
+
+from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QPen, QTransform
+from PySide6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem, QGraphicsView
+
+from circuit_editor.gui.clipboard import arranged, paste_at
+from circuit_editor.gui.commands import (
+    AddItemsCommand,
+    FillShapesCommand,
+    TextColorCommand,
+    TransformItemsCommand,
+)
+from circuit_editor.gui.constants import snap
+from circuit_editor.gui.fill import FillError, region_at, shape_at
+from circuit_editor.gui.items import (
+    TRANSFORMABLE,
+    ArrowItem,
+    CurveItem,
+    CurvePreview,
+    DiamondItem,
+    DotGeom,
+    DotItem,
+    EllipseItem,
+    EllipsePreview,
+    FillItem,
+    HexagonItem,
+    LinePreview,
+    RectItem,
+    RectPreview,
+    SemicircleItem,
+    SemicirclePreview,
+    SymbolGeom,
+    SymbolItem,
+    TextItem,
+    TriangleItem,
+    WireItem,
+    rect_corners,
+    s_curve,
+    semicircle_ends,
+)
+from circuit_editor.gui.merge import add_lines
+from circuit_editor.gui.selection import Handle
+
+
+class Tool:
+    name = ""
+    shortcut = ""
+    toolbar = True  # False: the tool has no toolbar button (e.g. symbols are picked in the panel)
+    cursor = Qt.ArrowCursor
+    drag_mode = QGraphicsView.NoDrag
+
+    def activate(self, view):
+        pass
+
+    def deactivate(self, view):
+        pass
+
+    def mouse_press(self, view, pos, event):
+        return False
+
+    def mouse_move(self, view, pos, event):
+        return False
+
+    def mouse_release(self, view, pos, event):
+        return False
+
+    def mouse_double_click(self, view, pos, event):
+        return False
+
+    def key_press(self, view, event):
+        return False
+
+    def key_release(self, view, event):
+        return False
+
+
+class SelectTool(Tool):
+    """Click or drag a box to select. Dragging a selected element moves it (snaps to the grid).
+    Clicking what is already selected switches between resizing and rotating
+    (SelectionManager draws the handles). Double-click on text edits it."""
+
+    name = "Select"
+    shortcut = "V"
+    cursor = Qt.ArrowCursor
+    drag_mode = QGraphicsView.RubberBandDrag
+
+    def __init__(self):
+        self._press = None  # state between mouse press and release
+
+    @staticmethod
+    def _hit(view, pos):
+        for item in view.scene().items(
+            pos, Qt.IntersectsItemShape, Qt.DescendingOrder, view.transform()
+        ):
+            if item.parentItem() is not None:
+                continue  # parts of a symbol: the whole symbol is picked
+            if isinstance(item, (Handle, *TRANSFORMABLE)):
+                return item
+        return None
+
+    def mouse_press(self, view, pos, event):
+        if event.button() != Qt.LeftButton or event.modifiers() & Qt.ControlModifier:
+            return False  # Ctrl+click: Qt adds to / removes from the selection
+        hit = self._hit(view, pos)
+        if not isinstance(hit, TRANSFORMABLE):
+            return False  # empty spot (rubber band) or a handle: left to Qt
+        scene = view.scene()
+        was_selected = hit.isSelected()
+        if not was_selected:
+            scene.clearSelection()
+            hit.setSelected(True)
+        scene.selection.rebuild_now()
+        items = [i for i in scene.selectedItems() if isinstance(i, TRANSFORMABLE)]
+        self._press = SimpleNamespace(
+            screen=event.position().toPoint(),
+            pos=pos,
+            was_selected=was_selected,
+            items=items,
+            states=[i.geometry() for i in items],
+            moved=False,
+        )
+        return True
+
+    def mouse_move(self, view, pos, event):
+        st = self._press
+        if st is None:
+            return False
+        if not st.moved:
+            if (event.position().toPoint() - st.screen).manhattanLength() <= 4:
+                return True
+            st.moved = True
+        scene = view.scene()
+        step = scene.step(bool(event.modifiers() & Qt.ShiftModifier))
+        delta = snap(pos - st.pos, step)
+        t = QTransform.fromTranslate(delta.x(), delta.y())
+        for item, state in zip(st.items, st.states):
+            item.set_geometry(item.mapped_geometry(state, t))
+        scene.selection.rebuild_now()
+        return True
+
+    def mouse_release(self, view, pos, event):
+        st, self._press = self._press, None
+        if st is None:
+            return False
+        scene = view.scene()
+        if st.moved:
+            new = [i.geometry() for i in st.items]
+            if new != st.states:
+                scene.undo_stack.push(TransformItemsCommand(st.items, st.states, new, "Move"))
+        elif st.was_selected:
+            scene.selection.toggle_mode()  # a plain click on what is already selected
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        hit = self._hit(view, pos)
+        if isinstance(hit, TextItem) and event.button() == Qt.LeftButton:
+            self._press = None
+            view.edit_text(item=hit)
+            return True
+        # Qt reports a quick second click as a double-click: treat it as a normal click
+        return self.mouse_press(view, pos, event)
+
+    def key_press(self, view, event):
+        if event.key() == Qt.Key_Escape:
+            view.scene().clearSelection()
+            return True
+        return False
+
+
+class TextTool(Tool):
+    """Text: click an empty spot and type (Enter = done, Shift+Enter = new line,
+    Esc = cancel). Clicking existing text edits it. Right click: back to Select.
+    The text color is the pen color."""
+
+    name = "Text"
+    shortcut = "T"
+    cursor = Qt.IBeamCursor
+
+    def deactivate(self, view):
+        view.finish_text(True)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            view.set_tool("select")  # finishes typing (deactivate) and goes back to Select
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        view.finish_text(True)
+        for item in view.scene().items(pos, Qt.IntersectsItemShape, Qt.DescendingOrder):
+            if isinstance(item, TextItem) and item.parentItem() is None:
+                view.edit_text(item=item)
+                return True
+        scene = view.scene()
+        view.edit_text(anchor=scene.snap(pos, scene.step()))
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        return self.mouse_press(view, pos, event)
+
+
+class PenTool(Tool):
+    """Pen: every click adds a point, and the line goes on from there until you right-click
+    (or press Esc); a second right click (or Esc) goes back to Select. Lines are horizontal or vertical and snap to the grid: a point that is not
+    in line with the last one is reached by the shortest L-shaped path (two pieces), going
+    first the way the mouse moved farther. Shift: one straight piece at any angle, fine grid.
+    New lines that overlap or continue a line of the same look are merged into it."""
+
+    name = "Pen"
+    shortcut = "W"
+    cursor = Qt.CrossCursor
+
+    def __init__(self):
+        self.start: QPointF | None = None
+        self._preview: LinePreview | None = None
+        self._preview2: LinePreview | None = None  # second piece of an L-shaped path
+        self._last_pos: QPointF | None = None
+        self._marker: QGraphicsEllipseItem | None = None
+
+    def activate(self, view):
+        self._cancel(view)
+
+    def deactivate(self, view):
+        self._cancel(view)
+        if self._marker is not None:
+            view.scene().removeItem(self._marker)
+            self._marker = None
+
+    def _update_marker(self, view, p):
+        """A small circle shows the grid point the line will snap to."""
+        if self._marker is None:
+            self._marker = QGraphicsEllipseItem(-6, -6, 12, 12)
+            pen = QPen(QColor("#1a73e8"), 2)
+            self._marker.setPen(pen)
+            self._marker.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
+            self._marker.setAcceptedMouseButtons(Qt.NoButton)
+            self._marker.setZValue(1001)
+            view.scene().addItem(self._marker)
+        self._marker.setPos(p)
+
+    def _target(self, view, pos, shift):
+        scene = view.scene()
+        return scene.snap(pos, scene.step(shift))
+
+    def route(self, end: QPointF, shift=False) -> list[QPointF]:
+        """The points from the start to `end`: [start, end] for a straight piece, or
+        [start, corner, end] for an L-shaped path (the longer direction goes first)."""
+        a = self.start
+        if shift or a.x() == end.x() or a.y() == end.y():
+            return [a, end]
+        if abs(end.x() - a.x()) >= abs(end.y() - a.y()):
+            corner = QPointF(end.x(), a.y())
+        else:
+            corner = QPointF(a.x(), end.y())
+        return [a, corner, end]
+
+    def _update_preview(self, view, end, shift=False):
+        pts = self.route(end, shift)
+        style = view.scene().pen_style
+        if self._preview is None:
+            self._preview = LinePreview()
+            view.scene().addItem(self._preview)
+        self._preview.set(QLineF(pts[0], pts[1]), style)
+        if len(pts) == 3:
+            if self._preview2 is None:
+                self._preview2 = LinePreview()
+                view.scene().addItem(self._preview2)
+            self._preview2.set(QLineF(pts[1], pts[2]), style)
+        elif self._preview2 is not None:
+            view.scene().removeItem(self._preview2)
+            self._preview2 = None
+
+    def _refresh(self, view, shift):
+        if self.start is not None and self._last_pos is not None:
+            self._update_preview(view, self._target(view, self._last_pos, shift), shift)
+
+    def _cancel(self, view):
+        self.start = None
+        for name in ("_preview", "_preview2"):
+            item = getattr(self, name, None)
+            if item is not None:
+                view.scene().removeItem(item)
+                setattr(self, name, None)
+
+    def _stop(self, view):
+        """Right click or Esc: stops the line or shape being drawn; with nothing being
+        drawn, back to Select (so two right clicks end drawing)."""
+        if self.start is None:
+            view.set_tool("select")
+        else:
+            self._cancel(view)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        p = self._target(view, pos, shift)
+        if self.start is None:
+            self.start = p
+            self._update_preview(view, p, shift)
+        elif p != self.start:
+            pts = self.route(p, shift)
+            style = view.scene().pen_style
+            wires = [WireItem(a, b, style) for a, b in itertools.pairwise(pts)]
+            add_lines(view.scene(), wires)
+            self.start = p  # the next piece starts where this one ended
+            self._update_preview(view, p, shift)
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        # Qt reports a quick click-click as a double-click: treat it as a normal click
+        return self.mouse_press(view, pos, event)
+
+    def mouse_move(self, view, pos, event):
+        self._last_pos = pos
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        self._update_marker(view, self._target(view, pos, shift))
+        self._refresh(view, shift)
+        return False
+
+    def key_press(self, view, event):
+        if event.key() == Qt.Key_Escape:
+            self._stop(view)
+            return True
+        if event.key() == Qt.Key_Shift:
+            self._refresh(view, True)
+        return False
+
+    def key_release(self, view, event):
+        if event.key() == Qt.Key_Shift:
+            self._refresh(view, False)
+        return False
+
+
+class SemicircleTool(PenTool):
+    """Half circle: the first click is the center, the second click sets the radius and the
+    side the arc bulges to (toward the mouse). The arc faces up, down, left or right, and the
+    radius snaps to the grid. Shift: any angle, fine grid. Right click/Esc: cancel, again: Select."""
+
+    name = "Half circle"
+    shortcut = "H"
+
+    def __init__(self):
+        super().__init__()
+        self._preview: SemicirclePreview | None = None
+
+    def _target(self, view, pos, shift):
+        scene = view.scene()
+        return scene.snap(pos, scene.step(shift))
+
+    def ends_for(self, view, end, shift=False):
+        """Diameter ends for the mouse point `end`, or None if the radius is 0."""
+        step = view.scene().step(shift)
+        dx, dy = end.x() - self.start.x(), end.y() - self.start.y()
+        if shift:  # any angle
+            dist, angle = math.hypot(dx, dy), math.degrees(math.atan2(-dy, dx))
+        elif abs(dx) >= abs(dy):  # arc top to the left or right
+            dist, angle = abs(dx), 0.0 if dx >= 0 else 180.0
+        else:  # arc top up or down
+            dist, angle = abs(dy), 90.0 if dy < 0 else 270.0
+        r = round(dist / step) * step
+        if r <= 0:
+            return None
+        return semicircle_ends(self.start, r, angle)
+
+    def _update_preview(self, view, end, shift=False):
+        ends = self.ends_for(view, end, shift)
+        if ends is None:
+            if self._preview is not None:
+                self._preview.hide()
+            return
+        if self._preview is None:
+            self._preview = SemicirclePreview()
+            view.scene().addItem(self._preview)
+        self._preview.show()
+        self._preview.set(*ends, view.scene().pen_style)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        if self.start is None:
+            self.start = self._target(view, pos, shift)
+            return True
+        # Second click: the real mouse position is used (not snapped), so even a small half
+        # circle at high zoom goes to the side the mouse points to
+        ends = self.ends_for(view, pos, shift)
+        if ends is not None:
+            item = SemicircleItem(*ends, view.scene().pen_style)
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add half circle"))
+            self._cancel(view)
+        return True
+
+    def _refresh(self, view, shift):
+        if self.start is not None and self._last_pos is not None:
+            self._update_preview(view, self._last_pos, shift)
+
+
+class RectTool(PenTool):
+    """Rectangle: the first click is one corner, the second click the opposite corner
+    (both snap to the grid). Shift: a square. Right click/Esc: cancel, again: Select.
+    Color, width and line type are the pen's."""
+
+    name = "Rectangle"
+    shortcut = "Q"
+    preview_class = RectPreview
+    item_class = RectItem
+    undo_text = "Add rectangle"
+
+    def __init__(self):
+        super().__init__()
+        self._preview = None
+
+    def _target(self, view, pos, shift):
+        scene = view.scene()
+        return scene.snap(pos, scene.step())
+
+    def corner_for(self, end: QPointF, square: bool) -> QPointF:
+        """The opposite corner; with `square`, moved so that all sides are equal."""
+        if not square:
+            return end
+        dx, dy = end.x() - self.start.x(), end.y() - self.start.y()
+        side = max(abs(dx), abs(dy))
+        return QPointF(
+            self.start.x() + math.copysign(side, dx or 1),
+            self.start.y() + math.copysign(side, dy or 1),
+        )
+
+    def _update_preview(self, view, end, square=False):
+        end = self.corner_for(end, square)
+        if end.x() == self.start.x() or end.y() == self.start.y():
+            if self._preview is not None:
+                self._preview.hide()
+            return
+        if self._preview is None:
+            self._preview = self.preview_class()
+            self._preview.make_path = self.item_class.make_path  # outline of this shape
+            view.scene().addItem(self._preview)
+        self._preview.show()
+        self._preview.set(rect_corners(self.start, end), view.scene().pen_style)
+
+    def _refresh(self, view, shift):
+        if self.start is not None and self._last_pos is not None:
+            self._update_preview(view, self._target(view, self._last_pos, shift), shift)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        p = self._target(view, pos, shift)
+        if self.start is None:
+            self.start = p
+            return True
+        end = self.corner_for(p, shift)
+        if end.x() != self.start.x() and end.y() != self.start.y():
+            item = self.item_class(rect_corners(self.start, end), view.scene().pen_style)
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], self.undo_text))
+            view.scene().last_shape = item  # F fills it when nothing is selected
+            self._cancel(view)
+        return True
+
+
+class CircleTool(RectTool):
+    """Circle or oval, drawn like a rectangle: the first click is one corner of its box, the
+    second click the opposite corner (both snap to the grid). Shift: a perfect circle.
+    Right click/Esc: cancel, again: Select. Color, width and line type are the pen's."""
+
+    name = "Circle"
+    shortcut = "K"
+    preview_class = EllipsePreview
+    item_class = EllipseItem
+    undo_text = "Add circle"
+
+
+class TriangleTool(RectTool):
+    """Triangle in a box: click one corner, then the opposite one. Shift: equal box sides."""
+
+    name = "Triangle"
+    shortcut = ""
+    item_class = TriangleItem
+    undo_text = "Add triangle"
+
+
+class DiamondTool(RectTool):
+    """Diamond in a box: click one corner, then the opposite one. Shift: a square diamond."""
+
+    name = "Diamond"
+    shortcut = ""
+    item_class = DiamondItem
+    undo_text = "Add diamond"
+
+
+class HexagonTool(RectTool):
+    """Hexagon in a box: click one corner, then the opposite one. Shift: equal box sides."""
+
+    name = "Hexagon"
+    shortcut = ""
+    item_class = HexagonItem
+    undo_text = "Add hexagon"
+
+
+class CurveTool(PenTool):
+    """Wave ("S" line, e.g. the ~ sign for alternating current): click = start, click = end.
+    Like the pen: horizontal/vertical snaps to the grid, Shift = slanted. Esc: cancel.
+    Right click/Esc: cancel, again: Select."""
+
+    name = "Wave"
+    shortcut = "Z"
+
+    def __init__(self):
+        super().__init__()
+        self._preview: CurvePreview | None = None
+
+    def _target(self, view, pos, shift):
+        """Horizontal or vertical from the start (Shift: any angle), snapped to the grid."""
+        scene = view.scene()
+        p = scene.snap(pos, scene.step(shift))
+        if shift or self.start is None:
+            return p
+        if abs(p.x() - self.start.x()) >= abs(p.y() - self.start.y()):
+            return QPointF(p.x(), self.start.y())
+        return QPointF(self.start.x(), p.y())
+
+    def _update_preview(self, view, end, shift=False):
+        if end == self.start:
+            return
+        if self._preview is None:
+            self._preview = CurvePreview()
+            view.scene().addItem(self._preview)
+        self._preview.set(s_curve(self.start, end), view.scene().pen_style)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        p = self._target(view, pos, bool(event.modifiers() & Qt.ShiftModifier))
+        if self.start is None:
+            self.start = p
+        elif p != self.start:
+            item = CurveItem(s_curve(self.start, p), view.scene().pen_style)
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add wave"))
+            self._cancel(view)
+        return True
+
+
+class ArrowTool(CurveTool):
+    """Arrow: click = start, click = the tip. Horizontal/vertical snaps to the grid,
+    Shift = any angle. Right click/Esc: cancel, again: Select."""
+
+    name = "Arrow"
+    shortcut = ""
+
+    def _update_preview(self, view, end, shift=False):
+        if end == self.start:
+            return
+        if self._preview is None:
+            self._preview = ArrowItem(self.start, end)
+            self._preview.setFlag(QGraphicsItem.ItemIsSelectable, False)
+            self._preview.setAcceptedMouseButtons(Qt.NoButton)
+            self._preview.setOpacity(0.7)
+            self._preview.setZValue(1000)
+            view.scene().addItem(self._preview)
+        self._preview.set_style(view.scene().pen_style)
+        self._preview.set_line(QLineF(self.start, end))
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        p = self._target(view, pos, bool(event.modifiers() & Qt.ShiftModifier))
+        if self.start is None:
+            self.start = p
+        elif p != self.start:
+            item = ArrowItem(self.start, p, view.scene().pen_style)
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add arrow"))
+            self._cancel(view)
+        return True
+
+
+class DotTool(Tool):
+    """Connection dot: every click puts a filled dot on the grid point (where lines touch),
+    in the pen color. Shift: fine grid. Right click or Esc: back to Select."""
+
+    name = "Dot"
+    shortcut = "D"
+    cursor = Qt.CrossCursor
+
+    def __init__(self):
+        self._ghost: DotItem | None = None
+
+    def deactivate(self, view):
+        if self._ghost is not None:
+            view.scene().removeItem(self._ghost)
+            self._ghost = None
+
+    def _snap(self, view, pos, event):
+        scene = view.scene()
+        return scene.snap(pos, scene.step(bool(event.modifiers() & Qt.ShiftModifier)))
+
+    def mouse_move(self, view, pos, event):
+        at = self._snap(view, pos, event)
+        color = view.scene().pen_style.color
+        if self._ghost is None:
+            self._ghost = DotItem(at, color)
+            self._ghost.setFlag(QGraphicsItem.ItemIsSelectable, False)
+            self._ghost.setAcceptedMouseButtons(Qt.NoButton)
+            self._ghost.setOpacity(0.5)
+            self._ghost.setZValue(1000)
+            view.scene().addItem(self._ghost)
+        else:
+            self._ghost.set_geometry(DotGeom(at.x(), at.y()))
+            self._ghost.set_color(color)
+        return False
+
+    @staticmethod
+    def dot_at(scene, at: QPointF):
+        for item in scene.items(at):
+            if (
+                isinstance(item, DotItem)
+                and item.parentItem() is None
+                and item.flags() & QGraphicsItem.ItemIsSelectable  # not the preview
+                and item.center() == at
+            ):
+                return item
+        return None
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            view.set_tool("select")
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        scene = view.scene()
+        at = self._snap(view, pos, event)
+        if self.dot_at(scene, at) is None:  # one dot per point is enough
+            dot = DotItem(at, scene.pen_style.color)
+            scene.undo_stack.push(AddItemsCommand(scene, [dot], "Add dot"))
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        return self.mouse_press(view, pos, event)
+
+    def key_press(self, view, event):
+        if event.key() == Qt.Key_Escape:
+            view.set_tool("select")
+            return True
+        return False
+
+
+class BucketTool(Tool):
+    """Fill (bucket): clicking inside a closed area fills it with the pen color. Clicking an
+    area that is already filled changes its color. The area must be closed by lines, circles,
+    half circles or curves. Inside a closed shape (rectangle, oval, triangle...) with nothing
+    else in it, the shape itself is filled, exactly like F. Right click: back to Select."""
+
+    name = "Fill"
+    shortcut = "B"
+    cursor = Qt.PointingHandCursor
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            view.set_tool("select")
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self.fill_at(view, pos)
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        return self.mouse_press(view, pos, event)
+
+    def fill_at(self, view, pos) -> bool:
+        scene = view.scene()
+        color = scene.pen_style.color
+        shape = shape_at(scene, pos)
+        if shape is not None:  # inside a closed shape: the shape gets the fill (exact corners)
+            if shape.fill_color != color:
+                scene.undo_stack.push(FillShapesCommand([shape], color, "Fill"))
+            return True
+        try:
+            polys = region_at(scene, pos)
+        except FillError as e:
+            view.message.emit(str(e))
+            return False
+        new = FillItem(polys, color)
+        same = new.scene_bounds()
+        for item in scene.items(pos):
+            if isinstance(item, FillItem):
+                b = item.scene_bounds()
+                if all(abs(a - c) <= 2 for a, c in zip(_rect(b), _rect(same))):
+                    if (
+                        item.color != color
+                    ):  # the same area is already filled: only change its color
+                        scene.undo_stack.push(TextColorCommand([item], [item.color], [color]))
+                    return True
+        scene.undo_stack.push(AddItemsCommand(scene, [new], "Fill"))
+        return True
+
+
+def _rect(r):
+    return (r.left(), r.top(), r.right(), r.bottom())
+
+
+class SymbolTool(Tool):
+    """Placing a symbol from a library: click = place (as many times as you like), R = turn
+    by 90°, right click or Esc = done. The symbol is picked in the Symbols panel."""
+
+    name = "Symbol"
+    toolbar = False
+    cursor = Qt.CrossCursor
+
+    def __init__(self):
+        self.symbol = None
+        self.angle = 0.0
+        self._ghost: SymbolItem | None = None
+        self._at: QPointF | None = None
+
+    def set_symbol(self, symbol):
+        self.symbol = symbol
+        self.angle = 0.0
+        self._at = None
+
+    def deactivate(self, view):
+        self._remove_ghost(view)
+
+    def _remove_ghost(self, view):
+        if self._ghost is not None:
+            view.scene().removeItem(self._ghost)
+            self._ghost = None
+
+    def _show_ghost(self, view):
+        """See-through preview of the symbol next to the mouse, on the grid point where it will go."""
+        if self.symbol is None or self._at is None:
+            return
+        geom = SymbolGeom(self._at.x(), self._at.y(), self.angle)
+        if self._ghost is None or self._ghost.definition is not self.symbol:
+            self._remove_ghost(view)
+            self._ghost = SymbolItem(self.symbol, geom)
+            self._ghost.setFlag(QGraphicsItem.ItemIsSelectable, False)
+            self._ghost.setAcceptedMouseButtons(Qt.NoButton)
+            self._ghost.setOpacity(0.6)
+            self._ghost.setZValue(1000)
+            view.scene().addItem(self._ghost)
+        else:
+            self._ghost.set_geometry(geom)
+
+    def _snap(self, view, pos):
+        scene = view.scene()
+        return scene.snap(pos, scene.step())
+
+    def mouse_move(self, view, pos, event):
+        self._at = self._snap(view, pos)
+        self._show_ghost(view)
+        return False
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            view.set_tool("select")
+            return True
+        if event.button() != Qt.LeftButton or self.symbol is None:
+            return False
+        self._at = self._snap(view, pos)
+        scene = view.scene()
+        item = SymbolItem(self.symbol, SymbolGeom(self._at.x(), self._at.y(), self.angle))
+        scene.undo_stack.push(AddItemsCommand(scene, [item], "Add symbol"))
+        self._show_ghost(view)
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        return self.mouse_press(view, pos, event)
+
+    def key_press(self, view, event):
+        if event.key() == Qt.Key_Escape:
+            view.set_tool("select")
+            return True
+        if event.key() == Qt.Key_R and not event.isAutoRepeat():
+            self.angle = (self.angle + 90) % 360
+            self._show_ghost(view)
+            return True
+        return False
+
+
+class _PasteGhost(QGraphicsItem):
+    """Holds the see-through copy that follows the mouse while pasting (draws nothing itself)."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFlag(QGraphicsItem.ItemHasNoContents, True)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+        self.setOpacity(0.55)
+        self.setZValue(1000)
+
+    def boundingRect(self):
+        return QRectF()
+
+    def paint(self, painter, option, widget=None):
+        pass
+
+
+class PasteTool(Tool):
+    """Pasting: a see-through copy of what was copied follows the mouse (on the grid);
+    every left click places a copy, R turns it by 90°, right click or Esc = done.
+    Started with Ctrl+V; it has no toolbar button."""
+
+    name = "Paste"
+    toolbar = False
+    cursor = Qt.CrossCursor
+
+    def __init__(self):
+        self.records: list[dict] = []
+        self.angle = 0.0
+        self._ghost: _PasteGhost | None = None
+        self._ghost_items: list = []  # keeps the copies alive (they belong to the ghost)
+        self._ghost_angle: float | None = None
+        self._at: QPointF | None = None
+
+    def start(self, records: list[dict], at: QPointF | None = None):
+        """What to paste, and where the mouse is now (None: not over the drawing)."""
+        self.records = records
+        self.angle = 0.0
+        self._at = at
+        self._ghost_angle = None
+
+    def activate(self, view):
+        if self._at is not None:
+            self._at = self._snap(view, self._at)
+        self._show_ghost(view)
+
+    def deactivate(self, view):
+        if self._ghost is not None:
+            view.scene().removeItem(self._ghost)
+        self._ghost, self._ghost_items, self._ghost_angle = None, [], None
+
+    def _snap(self, view, pos):
+        scene = view.scene()
+        return scene.snap(pos, scene.step())
+
+    def _show_ghost(self, view):
+        if not self.records or self._at is None:
+            return
+        if self._ghost is None or self._ghost_angle != self.angle:
+            self.deactivate(view)
+            self._ghost = _PasteGhost()
+            self._ghost_items = arranged(self.records, QPointF(0, 0), self.angle)
+            for item in self._ghost_items:
+                item.setFlag(QGraphicsItem.ItemIsSelectable, False)
+                item.setAcceptedMouseButtons(Qt.NoButton)
+                item.setParentItem(self._ghost)
+            self._ghost_angle = self.angle
+            view.scene().addItem(self._ghost)
+        self._ghost.setPos(self._at)
+
+    def place(self, view, pos) -> list:
+        """Places one copy at `pos` (snapped to the grid). Returns the new elements."""
+        self._at = self._snap(view, pos)
+        items = paste_at(view.scene(), self.records, self._at, self.angle)
+        self._show_ghost(view)
+        return items
+
+    def mouse_move(self, view, pos, event):
+        self._at = self._snap(view, pos)
+        self._show_ghost(view)
+        return False
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            view.set_tool("select")
+            return True
+        if event.button() != Qt.LeftButton or not self.records:
+            return False
+        self.place(view, pos)
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        return self.mouse_press(view, pos, event)
+
+    def key_press(self, view, event):
+        if event.key() == Qt.Key_Escape:
+            view.set_tool("select")
+            return True
+        if event.key() == Qt.Key_R and not event.isAutoRepeat():
+            self.angle = (self.angle + 90) % 360
+            self._show_ghost(view)
+            return True
+        return False

@@ -1,0 +1,91 @@
+{
+ "format": "circuit-editor-symbol",
+ "version": 1,
+ "name": "Resistor",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -40.0,
+    0.0
+   ],
+   "p2": [
+    -20.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    0.0
+   ],
+   "p2": [
+    40.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -8.0
+   ],
+   "p2": [
+    20.0,
+    -8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    -8.0
+   ],
+   "p2": [
+    20.0,
+    8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    8.0
+   ],
+   "p2": [
+    -20.0,
+    8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    8.0
+   ],
+   "p2": [
+    -20.0,
+    -8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  }
+ ]
+}

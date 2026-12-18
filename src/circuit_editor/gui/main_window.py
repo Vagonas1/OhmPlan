@@ -1,0 +1,694 @@
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, QPointF, QSize, QStandardPaths, Qt, QTimer
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QColor,
+    QCursor,
+    QKeySequence,
+    QPainter,
+    QPalette,
+    QPen,
+)
+from PySide6.QtPrintSupport import QAbstractPrintDialog, QPrintDialog, QPrinter
+from PySide6.QtWidgets import (
+    QDockWidget,
+    QFileDialog,
+    QHBoxLayout,
+    QInputDialog,
+    QLineEdit,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QSizePolicy,
+    QTabBar,
+    QToolBar,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from circuit_editor.gui import clipboard
+from circuit_editor.gui.button_order import use_yes_first
+from circuit_editor.gui.commands import FillShapesCommand
+from circuit_editor.gui.icons import make_icon
+from circuit_editor.gui.items import FILLABLE
+from circuit_editor.gui.printing import print_pages, setup_printer
+from circuit_editor.gui.project import Project
+from circuit_editor.gui.side_panel import SHAPE_TOOLS, SidePanel
+from circuit_editor.gui.symbol_panel import SymbolPanel
+from circuit_editor.gui.view import CircuitView
+from circuit_editor.io.project_file import EXTENSION, ProjectError
+from circuit_editor.io.symbol_library import SymbolError, SymbolLibrary
+
+APP_NAME = "Circuit Editor"
+FILE_FILTER = f"Circuit Editor projects (*{EXTENSION})"
+
+
+def default_library_dir() -> Path:
+    """Folder with the user's symbol libraries (e.g. ~/.local/share/circuit-editor/libraries)."""
+    return Path(QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)) / "libraries"
+
+
+class _CloseButton(QToolButton):
+    """The × on a page tab. Drawn in the text color (black in light mode, white in dark
+    mode); on hover a red circle with a white × shows that it deletes something."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(22, 22)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("Delete this page")
+        self.setAttribute(Qt.WA_Hover, True)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        rect = self.rect().adjusted(1, 1, -1, -1)
+        if self.underMouse():
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#d93025"))
+            painter.drawEllipse(rect)
+            ink = QColor("#ffffff")
+        else:
+            ink = self.palette().color(QPalette.WindowText)
+        pen = QPen(ink, 2.4)
+        pen.setCapStyle(Qt.RoundCap)
+        painter.setPen(pen)
+        c, d = rect.center(), 4.5
+        painter.drawLine(QPointF(c.x() - d, c.y() - d), QPointF(c.x() + d, c.y() + d))
+        painter.drawLine(QPointF(c.x() - d, c.y() + d), QPointF(c.x() + d, c.y() - d))
+        painter.end()
+
+
+class _TabBar(QTabBar):
+    """Page tabs: bigger than Qt's default, and the current page has a bar under it
+    (in the text color: black in light mode, white in dark mode)."""
+
+    BAR = 4  # thickness of the bar under the current page, in pixels
+
+    def __init__(self):
+        super().__init__()
+        font = self.font()
+        font.setPointSizeF(font.pointSizeF() * 1.25)
+        self.setFont(font)
+
+    def tabSizeHint(self, index):
+        hint = super().tabSizeHint(index)
+        return QSize(max(hint.width() + 48, 150), hint.height() + 14)
+
+    def minimumTabSizeHint(self, index):
+        return self.tabSizeHint(index)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        index = self.currentIndex()
+        if index < 0:
+            return
+        rect = self.tabRect(index)
+        bottom = min(rect.bottom(), self.height() - 1)  # the tab may reach past the bar's edge
+        painter = QPainter(self)
+        painter.fillRect(
+            rect.left() + 2,
+            bottom - self.BAR + 1,
+            rect.width() - 4,
+            self.BAR,
+            self.palette().color(QPalette.WindowText),
+        )
+        painter.end()
+
+    def minimumSizeHint(self):
+        # Qt always keeps room for the scroll arrows, which leaves a gap after a single tab.
+        # Never ask for more than the tabs need; with many tabs the arrows still appear.
+        hint = super().minimumSizeHint()
+        hint.setWidth(min(hint.width(), self.sizeHint().width()))
+        return hint
+
+
+class PageTabs(QWidget):
+    """Tabs under the drawing, one per page, plus a button to add a page.
+    Double-click a tab to rename it, drag tabs to reorder, right-click for more."""
+
+    def __init__(self, window):
+        super().__init__()
+        self.window_ = window
+        self.bar = _TabBar()
+        self.bar.setMovable(True)
+        self.bar.setExpanding(False)
+        self.bar.setDocumentMode(True)
+        self.bar.setShape(QTabBar.RoundedSouth)
+        self.bar.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.bar.customContextMenuRequested.connect(self._context_menu)
+        self.bar.tabBarDoubleClicked.connect(self._double_clicked)
+        self.bar.currentChanged.connect(self._current_changed)
+        self.bar.tabMoved.connect(self._moved)
+        self.add_btn = QToolButton()
+        self.add_btn.setText("+")
+        self.add_btn.setToolTip("Add a new page")
+        self.add_btn.setAutoRaise(True)
+        font = self.add_btn.font()
+        font.setPointSizeF(font.pointSizeF() * 1.8)
+        font.setBold(True)
+        self.add_btn.setFont(font)
+        self.add_btn.setFixedSize(42, 40)
+        self.add_btn.clicked.connect(lambda: window.add_page())
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(4, 0, 4, 0)
+        layout.setSpacing(2)
+        layout.addWidget(self.bar)
+        layout.addWidget(self.add_btn)
+        layout.addStretch(1)
+        self._updating = False
+
+    @property
+    def project(self):
+        return self.window_.project
+
+    def refresh(self):
+        """Tabs again from the project's pages."""
+        if self._updating:
+            return  # a tab is being dragged: the tabs already show the new order
+        self._updating = True
+        try:
+            while self.bar.count():
+                self.bar.removeTab(0)
+            for page in self.project.pages:
+                index = self.bar.addTab(page.name)
+                if len(self.project.pages) > 1:  # the last page cannot be deleted
+                    close = _CloseButton()
+                    close.clicked.connect(lambda _=False, b=close: self._close_clicked(b))
+                    self.bar.setTabButton(index, QTabBar.RightSide, close)
+            self.bar.setCurrentIndex(self.project.current)
+        finally:
+            self._updating = False
+
+    def show_current(self, index):
+        self._updating = True
+        try:
+            self.bar.setCurrentIndex(index)
+        finally:
+            self._updating = False
+
+    def _current_changed(self, index):
+        if not self._updating and index >= 0:
+            self.project.set_current(index)
+
+    def _moved(self, old, new):
+        if not self._updating:
+            self._updating = True  # (the project then sends pages_changed)
+            try:
+                self.project.move_page(old, new)
+            finally:
+                self._updating = False
+
+    def _close_clicked(self, button):
+        """The × of a tab: find its tab now (tabs may have been dragged) and ask first."""
+        for index in range(self.bar.count()):
+            if self.bar.tabButton(index, QTabBar.RightSide) is button:
+                self.window_.delete_page(index, always_ask=True)
+                return
+
+    def _double_clicked(self, index):
+        if index >= 0:
+            self.window_.rename_page_dialog(index)
+
+    def _context_menu(self, pos):
+        index = self.bar.tabAt(pos)
+        if index < 0:
+            return
+        menu = QMenu(self)
+        menu.addAction("Rename…").triggered.connect(lambda: self.window_.rename_page_dialog(index))
+        delete = menu.addAction("Delete page")
+        delete.setEnabled(len(self.project.pages) > 1)
+        delete.triggered.connect(lambda: self.window_.delete_page(index))
+        menu.addSeparator()
+        menu.addAction("Add page").triggered.connect(lambda: self.window_.add_page())
+        menu.exec(self.bar.mapToGlobal(pos))
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, library_dir=None):
+        super().__init__()
+        use_yes_first()  # dialogs: Yes on the left, No on the right
+        self.resize(1200, 800)
+        self.ask_to_save = True  # False: never ask "Save changes?" (used by tests)
+
+        self.project = Project(self)
+        self.view = CircuitView(self.project.current_page.scene)
+        self.page_tabs = PageTabs(self)
+        # floats over the right edge of the drawing, so the drawing never moves when it opens
+        self.side_panel = SidePanel(self.scene, self.view)
+        self.side_panel.hide()
+        self.view.viewport().installEventFilter(self)  # the panel follows its size
+        self.style_controls = self.side_panel.style
+        central = QWidget()
+        layout = QVBoxLayout(central)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.view, 1)
+        layout.addWidget(self.page_tabs)
+        self.setCentralWidget(central)
+        self._tool_key = "select"
+        self._panel_closed = False  # closed by clicking the tool's button again
+        self._last_shape = "rect"  # the Shapes button picks this one
+
+        self.library = SymbolLibrary(library_dir or default_library_dir())
+        self.symbol_panel = SymbolPanel(self.library, self.view)
+        self.symbol_panel.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
+        self.symbol_dock = QDockWidget("Symbols", self)
+        self.symbol_dock.setWidget(self.symbol_panel)
+        self.symbol_dock.setAllowedAreas(Qt.LeftDockWidgetArea | Qt.RightDockWidgetArea)
+        self.addDockWidget(Qt.LeftDockWidgetArea, self.symbol_dock)
+        self.symbol_dock.hide()  # opens with the Symbols button (S)
+        self.resizeDocks([self.symbol_dock], [300], Qt.Horizontal)
+
+        self._build_menus()
+        self._build_toolbar()
+        self.view.tool_changed.connect(self._on_tool_changed)
+        self.style_controls.changed.connect(self._update_side_panel)
+        self.style_controls.text_size_changed.connect(self.view.set_editor_text_size)
+        self.style_controls.editing_text_size = self.view.editing_text_size
+        self.view.text_editing.connect(self.style_controls.refresh)
+        self.view.message.connect(lambda text: self.statusBar().showMessage(text, 6000))
+        self.project.pages_changed.connect(self.page_tabs.refresh)
+        self.project.current_changed.connect(self._on_page_shown)
+        self.project.modified_changed.connect(lambda _m: self._update_title())
+        self.page_tabs.refresh()
+        self._update_title()
+        self._update_side_panel()
+        self._shown_once = False
+
+    # ------------------------------------------------------------ basics
+    @property
+    def scene(self):
+        """The page shown now."""
+        return self.project.current_page.scene
+
+    def _on_tool_changed(self, key):
+        for k, action in self._tool_actions.items():
+            action.setChecked(k == key)  # the Symbol tool has no button: then none is checked
+        self._shapes_action.setChecked(key in SHAPE_TOOLS)
+        if key != self._tool_key:
+            self._panel_closed = False  # another tool: its panel opens again
+        self._tool_key = key
+        if key in SHAPE_TOOLS:
+            self._last_shape = key
+        self._update_side_panel()
+
+    def show_shapes(self):
+        """The Shapes button: opens the shape list and takes the last used shape.
+        Clicked again while a shape is in use: closes or reopens the panel."""
+        if self._tool_key in SHAPE_TOOLS:
+            self._shapes_action.setChecked(True)
+            self.toggle_side_panel()
+            return
+        self.view.set_tool(self._last_shape)
+        self._shapes_action.setChecked(True)
+
+    def _tool_clicked(self, key):
+        """A tool button: picks the tool; clicked again while it is in use, it closes the
+        panel (or opens it again) and the tool stays."""
+        if key == self._tool_key:
+            self._tool_actions[key].setChecked(True)  # the button stays pressed
+            self.toggle_side_panel()
+            return
+        self.view.set_tool(key)
+
+    def toggle_side_panel(self):
+        if self.side_panel.isVisible():
+            self._panel_closed = True
+        elif self._panel_closed:
+            self._panel_closed = False
+        self._update_side_panel()
+
+    def _update_side_panel(self):
+        """Shows the panel on the right with what fits the tool in use and the selection,
+        and hides it when nothing fits."""
+        show = self.side_panel.update_for(self._tool_key) and not self._panel_closed
+        self.side_panel.setVisible(show)
+        if show:
+            self._place_side_panel()
+
+    def _place_side_panel(self):
+        """Along the right edge of the drawing, its full height (left of the scroll bar)."""
+        panel = self.side_panel
+        area = self.view.viewport().geometry()
+        panel.setGeometry(
+            area.right() + 1 - panel.width(), area.top(), panel.width(), area.height()
+        )
+        panel.raise_()
+
+    def eventFilter(self, obj, event):
+        if (
+            obj is self.view.viewport()
+            and event.type() == QEvent.Resize
+            and self.side_panel.isVisible()
+        ):
+            self._place_side_panel()
+        return super().eventFilter(obj, event)
+
+    def _on_page_shown(self, index):
+        self.view.set_page_scene(self.project.pages[index].scene)
+        self.style_controls.set_scene(self.scene)
+        self._update_side_panel()
+        self.page_tabs.show_current(index)
+
+    def _update_title(self):
+        self.setWindowTitle(f"{self.project.title}[*] — {APP_NAME}")
+        self.setWindowModified(self.project.is_modified())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._shown_once:
+            self._shown_once = True
+            QTimer.singleShot(0, self.view.fit_page)
+
+    # ------------------------------------------------------------ menus and toolbar
+    def _action(self, menu, text, slot, shortcut=None):
+        action = menu.addAction(text)
+        if shortcut is not None:
+            action.setShortcut(shortcut)
+        action.triggered.connect(lambda _=False: slot())
+        return action
+
+    def _build_menus(self):
+        file = self.menuBar().addMenu("&File")
+        self._action(file, "&New project", self.new_project, QKeySequence.New)
+        self._action(file, "&Open…", self.open_dialog, QKeySequence.Open)
+        file.addSeparator()
+        self._action(file, "&Save", self.save, QKeySequence.Save)
+        self._action(file, "Save &as…", self.save_as_dialog, QKeySequence.SaveAs)
+        file.addSeparator()
+        self._action(file, "&Print…", self.print_dialog, QKeySequence.Print)
+        file.addSeparator()
+        self._action(file, "&Quit", self.close, QKeySequence.Quit)
+
+        page = self.menuBar().addMenu("&Page")
+        self._page_menu = page
+        self._action(page, "&New page", self.add_page, "Ctrl+T")
+        self._action(page, "&Rename page…", lambda: self.rename_page_dialog(self.project.current))
+        self._action(page, "&Delete page", lambda: self.delete_page(self.project.current))
+        page.addSeparator()
+        self._action(page, "Ne&xt page", lambda: self._step_page(1), "Ctrl+PgDown")
+        self._action(page, "Pre&vious page", lambda: self._step_page(-1), "Ctrl+PgUp")
+
+    def _build_toolbar(self):
+        bar = QToolBar("Tools")
+        bar.setMovable(False)
+        bar.setIconSize(QSize(34, 34))
+        bar.setToolButtonStyle(Qt.ToolButtonIconOnly)
+        bar.setStyleSheet("QToolBar { padding: 5px; spacing: 4px; }")
+        self.addToolBar(bar)
+
+        group = QActionGroup(self)
+        group.setExclusionPolicy(QActionGroup.ExclusionPolicy.ExclusiveOptional)
+        self._tool_actions = {}
+        for key, tool in self.view.tools.items():
+            if not tool.toolbar:
+                continue
+            action = QAction(make_icon(key), tool.name, self)
+            action.setToolTip(f"{tool.name} ({tool.shortcut})" if tool.shortcut else tool.name)
+            action.setCheckable(True)
+            if tool.shortcut:
+                action.setShortcut(tool.shortcut)
+            action.setChecked(key == "select")
+            action.triggered.connect(lambda _=False, k=key: self._tool_clicked(k))
+            group.addAction(action)
+            self._tool_actions[key] = action
+            if key in SHAPE_TOOLS:
+                self.addAction(action)  # its key works; its button is in the Shapes list
+                continue
+            bar.addAction(action)
+            if key == "dot":  # the Shapes button comes after the pen and the dot
+                self._shapes_action = QAction(make_icon("shapes"), "Shapes", self)
+                self._shapes_action.setToolTip("Shapes: circle, rectangle, triangle, arrow…")
+                self._shapes_action.setCheckable(True)
+                self._shapes_action.triggered.connect(lambda _=False: self.show_shapes())
+                bar.addAction(self._shapes_action)
+        for key in SHAPE_TOOLS:
+            self.side_panel.add_shape(key, self._tool_actions[key])
+
+        symbols = self.symbol_dock.toggleViewAction()  # show/hide the Symbols panel
+        symbols.setIcon(make_icon("symbols"))
+        symbols.setToolTip("Symbol libraries (S)")
+        symbols.setShortcut("S")
+        bar.addAction(symbols)
+
+        bar.addSeparator()
+
+        undo = self.project.undo_group.createUndoAction(self, "Undo")
+        undo.setShortcut(QKeySequence.Undo)
+        undo.setIcon(make_icon("undo"))
+        redo = self.project.undo_group.createRedoAction(self, "Redo")
+        redo.setShortcut(QKeySequence.Redo)
+        redo.setIcon(make_icon("redo"))
+        for a in (undo, redo):
+            bar.addAction(a)
+            self.addAction(a)
+
+        # stretchy space on both ends: the buttons sit in the middle of the toolbar
+        for at_start in (True, False):
+            spacer = QWidget()
+            spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+            if at_start:
+                bar.insertWidget(bar.actions()[0], spacer)
+            else:
+                bar.addWidget(spacer)
+        self.toolbar = bar
+        # Delete: the Del or Backspace key, no button
+        # Delete: only the Del key, no button
+        delete = QAction("Delete", self)
+        delete.setShortcuts([QKeySequence(Qt.Key_Delete), QKeySequence(Qt.Key_Backspace)])
+        delete.triggered.connect(lambda: self.scene.delete_selected())
+        self.addAction(delete)
+        self._build_edit_menu(undo, redo, delete)
+
+    def _build_edit_menu(self, undo, redo, delete):
+        edit = QMenu("&Edit", self)
+        self.menuBar().insertMenu(self._page_menu.menuAction(), edit)
+        edit.addAction(undo)
+        edit.addAction(redo)
+        edit.addSeparator()
+        self._action(edit, "Cu&t", self.cut, QKeySequence.Cut)
+        self._action(edit, "&Copy", self.copy, QKeySequence.Copy)
+        self._action(edit, "&Paste", self.paste, QKeySequence.Paste)
+        edit.addAction(delete)
+        edit.addSeparator()
+        self._action(edit, "Select &all", self.select_all, QKeySequence.SelectAll)
+        edit.addSeparator()
+        self._action(edit, "&Fill shape", self.fill_shapes, "F")
+        self._action(edit, "&Remove fill", lambda: self.fill_shapes(None), "Shift+F")
+
+    # ------------------------------------------------------------ fill (F)
+    def shapes_to_fill(self) -> list:
+        """The selected closed shapes; with none selected, the last one drawn on this page."""
+        chosen = [i for i in self.scene.selectedItems() if isinstance(i, FILLABLE)]
+        if chosen or self.scene.selectedItems():
+            return chosen
+        last = self.scene.last_shape
+        if last is not None and last.scene() is self.scene:
+            return [last]
+        return []
+
+    def fill_shapes(self, color="pen") -> int:
+        """Fills the shapes (see shapes_to_fill) with the color shown in the toolbar;
+        None removes the fill."""
+        if color == "pen":
+            color = self.style_controls.current().color  # the color the toolbar button shows
+        shapes = [i for i in self.shapes_to_fill() if i.fill_color != color]
+        if not shapes:
+            if not self.shapes_to_fill():
+                self.statusBar().showMessage(
+                    "Select a closed shape (circle, oval or rectangle) to fill.", 6000
+                )
+            return 0
+        text = "Fill shape" if color is not None else "Remove fill"
+        self.scene.undo_stack.push(FillShapesCommand(shapes, color, text))
+        return len(shapes)
+
+    # ------------------------------------------------------------ clipboard
+    def copy(self) -> int:
+        count = clipboard.copy_selection(self.scene)
+        if count:
+            self.statusBar().showMessage(f"Copied: {count}", 3000)
+        return count
+
+    def cut(self) -> int:
+        self.view.finish_text(True)
+        return clipboard.cut_selection(self.scene)
+
+    def _mouse_on_drawing(self):
+        """The mouse position on the drawing, or None if the mouse is not over it."""
+        pos = self.view.viewport().mapFromGlobal(QCursor.pos())
+        if not self.view.viewport().rect().contains(pos):
+            return None
+        return self.view.mapToScene(pos)
+
+    def paste(self, at=None):
+        """Ctrl+V: a see-through copy of what was copied follows the mouse; every click
+        places a copy, right click or Esc stops. `at`: where the mouse is (default: the
+        real mouse, if it is over the drawing)."""
+        self.view.finish_text(True)
+        records = clipboard.clipboard_records()
+        if not records:
+            return
+        tool = self.view.tools["paste"]
+        tool.start(records, at if at is not None else self._mouse_on_drawing())
+        self.view.set_tool("paste")
+        self.view.setFocus()
+
+    def select_all(self):
+        self.view.finish_text(True)
+        if self.view.tool is not self.view.tools["select"]:
+            self.view.set_tool("select")
+        for item in clipboard.drawing_items(self.scene):
+            item.setSelected(True)
+
+    # ------------------------------------------------------------ pages
+    def add_page(self, name=None):
+        self.project.add_page(name, self.project.current + 1)
+        self.view.fit_page()
+
+    def rename_page_dialog(self, index):
+        old = self.project.pages[index].name
+        name, ok = QInputDialog.getText(self, "Rename page", "Page name:", QLineEdit.Normal, old)
+        if not ok or not name.strip():
+            return
+        try:
+            self.project.rename_page(index, name)
+        except SymbolError as e:
+            QMessageBox.warning(self, "Page not renamed", str(e))
+
+    def delete_page(self, index, confirm=True, always_ask=False):
+        """Deletes a page. With `confirm` it asks first if something is drawn on it;
+        with `always_ask` (the × on its tab) it asks even for an empty page."""
+        if len(self.project.pages) <= 1:
+            self.statusBar().showMessage("A project needs at least one page.", 6000)
+            return
+        page = self.project.pages[index]
+        if always_ask and not page.scene.items():
+            answer = QMessageBox.question(self, "Delete page", f'Delete the page "{page.name}"?')
+            if answer != QMessageBox.Yes:
+                return
+        elif (confirm or always_ask) and page.scene.items():
+            answer = QMessageBox.question(
+                self,
+                "Delete page",
+                f'Delete the page "{page.name}" and everything drawn on it? This cannot be undone.',
+            )
+            if answer != QMessageBox.Yes:
+                return
+        self.project.remove_page(index)
+
+    def _step_page(self, delta):
+        self.project.set_current((self.project.current + delta) % len(self.project.pages))
+
+    # ------------------------------------------------------------ files
+    def _finish_editing(self):
+        self.view.finish_text(True)
+
+    def maybe_save(self) -> bool:
+        """Before the project is closed: True if it may go (saved, discarded or unchanged)."""
+        self._finish_editing()
+        if not self.ask_to_save or not self.project.is_modified():
+            return True
+        answer = QMessageBox.question(
+            self,
+            "Save changes?",
+            f'The project "{self.project.title}" has unsaved changes. Save them?',
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
+        if answer == QMessageBox.Save:
+            return self.save()
+        return answer == QMessageBox.Discard
+
+    def new_project(self):
+        if not self.maybe_save():
+            return
+        self.project.reset()
+        self.page_tabs.refresh()
+        self._update_title()
+        self.view.fit_page()
+
+    def open_project(self, path) -> bool:
+        try:
+            self.project.load(path)
+        except ProjectError as e:
+            QMessageBox.warning(self, "Project not opened", str(e))
+            return False
+        self.page_tabs.refresh()
+        self._update_title()
+        self.view.fit_page()
+        return True
+
+    def open_dialog(self):
+        if not self.maybe_save():
+            return
+        start = str(self.project.path.parent) if self.project.path else ""
+        path, _ = QFileDialog.getOpenFileName(self, "Open project", start, FILE_FILTER)
+        if path:
+            self.open_project(path)
+
+    def save_to(self, path) -> bool:
+        self._finish_editing()
+        path = Path(path)
+        if path.suffix.lower() != EXTENSION:
+            path = path.with_name(path.name + EXTENSION)
+        try:
+            self.project.save(path)
+        except ProjectError as e:
+            QMessageBox.warning(self, "Project not saved", str(e))
+            return False
+        self._update_title()
+        self.statusBar().showMessage(f"Saved: {path}", 6000)
+        return True
+
+    def save(self) -> bool:
+        if self.project.path is None:
+            return self.save_as_dialog()
+        return self.save_to(self.project.path)
+
+    def save_as_dialog(self) -> bool:
+        start = str(self.project.path) if self.project.path else f"Untitled{EXTENSION}"
+        path, _ = QFileDialog.getSaveFileName(self, "Save project", start, FILE_FILTER)
+        return self.save_to(path) if path else False
+
+    def closeEvent(self, event):
+        if self.maybe_save():
+            event.accept()
+        else:
+            event.ignore()
+
+    # ------------------------------------------------------------ printing
+    def pages_to_print(self, printer) -> list:
+        """Pages chosen in the print dialog: all, the current one, or a range."""
+        pages = self.project.pages
+        mode = printer.printRange()
+        if mode == QPrinter.CurrentPage:
+            return [self.project.current_page]
+        if mode == QPrinter.PageRange:
+            first, last = max(1, printer.fromPage()), min(len(pages), printer.toPage())
+            return pages[first - 1 : last]
+        return list(pages)
+
+    def print_dialog(self):
+        self._finish_editing()
+        printer = QPrinter(QPrinter.HighResolution)
+        setup_printer(printer)
+        printer.setDocName(self.project.title)
+        dialog = QPrintDialog(printer, self)
+        dialog.setWindowTitle("Print")
+        dialog.setOption(QAbstractPrintDialog.PrintCurrentPage, True)
+        dialog.setOption(QAbstractPrintDialog.PrintPageRange, True)
+        dialog.setMinMax(1, len(self.project.pages))
+        if dialog.exec() != QPrintDialog.Accepted:
+            return
+        pages = self.pages_to_print(printer)
+        if not pages:
+            return
+        if not print_pages(printer, [p.scene for p in pages]):
+            QMessageBox.warning(self, "Not printed", "Printing could not be started.")
+            return
+        self.statusBar().showMessage(f"Printed pages: {len(pages)}.", 6000)

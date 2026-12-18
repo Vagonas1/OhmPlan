@@ -1,0 +1,1298 @@
+"""Drawing elements on the canvas."""
+
+import math
+from dataclasses import dataclass
+
+from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QPainterPath,
+    QPainterPathStroker,
+    QPen,
+    QPolygonF,
+    QTransform,
+)
+from PySide6.QtWidgets import QGraphicsItem
+
+from circuit_editor.gui.style import LineStyle
+
+SELECTED_COLOR = QColor("#1a73e8")
+HALO_COLOR = QColor(26, 115, 232, 90)
+S_CURVE_BULGE = 0.45  # how far the "S" line bulges (share of its length); more = wavier
+
+
+def map_line(line: QLineF, transform: QTransform) -> QLineF:
+    """A line after a transform (scaling, rotation...)."""
+    p1, p2 = transform.map(line.p1()), transform.map(line.p2())
+    return QLineF(
+        QPointF(round(p1.x(), 3), round(p1.y(), 3)),
+        QPointF(round(p2.x(), 3), round(p2.y(), 3)),
+    )
+
+
+def draw_line(painter, line: QLineF, style: LineStyle):
+    painter.setPen(style.pen())
+    painter.drawLine(line)
+    stripe = style.stripe_pen()  # two-color: stripes of the second color over the base
+    if stripe is not None:
+        painter.setPen(stripe)
+        painter.drawLine(line)
+
+
+def draw_circle(painter, center: QPointF, radius: float, style: LineStyle):
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(style.pen())
+    painter.drawEllipse(center, radius, radius)
+    stripe = style.stripe_pen()
+    if stripe is not None:
+        painter.setPen(stripe)
+        painter.drawEllipse(center, radius, radius)
+
+
+class CirclePreview(QGraphicsItem):
+    """Preview of a circle while drawing (like LinePreview: not part of the drawing, just see-through)."""
+
+    def __init__(self):
+        super().__init__()
+        self._center = QPointF()
+        self._radius = 0.0
+        self._style = LineStyle()
+        self.setOpacity(0.7)
+        self.setZValue(1000)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def set(self, center: QPointF, radius: float, style: LineStyle):
+        self.prepareGeometryChange()
+        self._center, self._radius, self._style = QPointF(center), radius, style
+        self.update()
+
+    def boundingRect(self):
+        m = self._radius + self._style.width / 2 + 2
+        return QRectF(self._center.x() - m, self._center.y() - m, 2 * m, 2 * m)
+
+    def shape(self):
+        return QPainterPath()
+
+    def paint(self, painter, option, widget=None):
+        draw_circle(painter, self._center, self._radius, self._style)
+
+
+class LinePreview(QGraphicsItem):
+    """Preview of a line while drawing: looks like the final line, just see-through.
+    It is not a WireItem, so it does not count as part of the drawing."""
+
+    def __init__(self):
+        super().__init__()
+        self._line = QLineF()
+        self._style = LineStyle()
+        self.setOpacity(0.7)
+        self.setZValue(1000)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def set(self, line: QLineF, style: LineStyle):
+        self.prepareGeometryChange()
+        self._line, self._style = QLineF(line), style
+        self.update()
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 2
+        return QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        return QPainterPath()
+
+    def paint(self, painter, option, widget=None):
+        draw_line(painter, self._line, self._style)
+
+
+class WireItem(QGraphicsItem):
+    """A straight line between two points. The handles for resizing and rotating
+    are drawn by SelectionManager (selection.py), not by the line itself."""
+
+    def __init__(self, p1: QPointF, p2: QPointF, style: LineStyle | None = None):
+        super().__init__()
+        self._line = QLineF(p1, p2)
+        self._style = style or LineStyle()
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+
+    # --- style ---
+    @property
+    def style(self) -> LineStyle:
+        return self._style
+
+    def set_style(self, style: LineStyle):
+        self.prepareGeometryChange()
+        self._style = style
+        self.update()
+
+    # --- shared API for moving/scaling/rotating (see SelectionManager) ---
+    ANGLE_MOD = 180  # a line looks the same after turning it by 180°
+
+    def geometry(self) -> QLineF:
+        return self.line()
+
+    def set_geometry(self, state: QLineF):
+        self.set_line(state)
+
+    @staticmethod
+    def mapped_geometry(state: QLineF, transform: QTransform) -> QLineF:
+        return map_line(state, transform)
+
+    @staticmethod
+    def abs_angle(state: QLineF) -> float:
+        """Angle in degrees, counterclockwise."""
+        return state.angle()
+
+    def scene_bounds(self) -> QRectF:
+        return QRectF(self._line.p1(), self._line.p2()).normalized()
+
+    def tight_rect(self) -> QRectF:
+        """Exact bounding box in item coordinates (no margins)."""
+        return self.scene_bounds()
+
+    # --- geometry ---
+    def line(self) -> QLineF:
+        return QLineF(self._line)
+
+    def set_line(self, line: QLineF):
+        self.prepareGeometryChange()
+        self._line = QLineF(line)
+        self.update()
+
+    def set_endpoint(self, index: int, point: QPointF):
+        line = QLineF(self._line)
+        if index == 0:
+            line.setP1(point)
+        else:
+            line.setP2(point)
+        self.set_line(line)
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 8
+        return QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        # Wider click zone, so a thin line is easy to select
+        path = QPainterPath(self._line.p1())
+        path.lineTo(self._line.p2())
+        stroker = QPainterPathStroker()
+        stroker.setWidth(max(10.0, self._style.width + 6))
+        return stroker.createStroke(path)
+
+    def paint(self, painter, option, widget=None):
+        if self.isSelected():
+            # Blue glow behind the line, so its real color and type stay visible
+            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo.setCapStyle(Qt.RoundCap)
+            painter.setPen(halo)
+            painter.drawLine(self._line)
+        draw_line(painter, self._line, self._style)
+
+
+@dataclass(frozen=True)
+class CircleGeom:
+    """Circle: center and radius (in scene units)."""
+
+    x: float
+    y: float
+    r: float
+
+
+class Fillable:
+    """For closed shapes (circle, oval, rectangle): an optional fill color inside the outline.
+    The fill belongs to the shape, so it moves, rotates and is copied together with it."""
+
+    _fill: str | None = None
+
+    @property
+    def fill_color(self) -> str | None:
+        return self._fill
+
+    def set_fill(self, color: str | None):
+        self.prepareGeometryChange()
+        self._fill = color
+        self.update()
+
+    def outline_path(self) -> QPainterPath:
+        raise NotImplementedError
+
+    def _with_inside(self, stroke: QPainterPath) -> QPainterPath:
+        """Click zone: the outline, plus the inside when the shape is filled."""
+        if self._fill is None:
+            return stroke
+        return stroke.united(self.outline_path())
+
+    def _paint_fill(self, painter):
+        if self._fill is not None:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(self._fill))
+            painter.drawPath(self.outline_path())
+
+
+class CircleItem(Fillable, QGraphicsItem):
+    """Circle (outline, optionally filled). Its style (color, width, type) works like a line's."""
+
+    ANGLE_MOD = 360  # rotating a circle does not change its look, it only moves the center
+
+    def __init__(
+        self,
+        center: QPointF,
+        radius: float,
+        style: LineStyle | None = None,
+        fill: str | None = None,
+    ):
+        super().__init__()
+        self._center = QPointF(center)
+        self._radius = float(radius)
+        self._style = style or LineStyle()
+        self._fill = fill
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+
+    @property
+    def style(self) -> LineStyle:
+        return self._style
+
+    def set_style(self, style: LineStyle):
+        self.prepareGeometryChange()
+        self._style = style
+        self.update()
+
+    def geometry(self) -> CircleGeom:
+        return CircleGeom(self._center.x(), self._center.y(), self._radius)
+
+    def set_geometry(self, g: CircleGeom):
+        self.prepareGeometryChange()
+        self._center = QPointF(g.x, g.y)
+        self._radius = g.r
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: CircleGeom, transform: QTransform) -> CircleGeom:
+        c = transform.map(QPointF(g.x, g.y))
+        det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
+        return CircleGeom(round(c.x(), 3), round(c.y(), 3), round(g.r * math.sqrt(abs(det)), 3))
+
+    @staticmethod
+    def abs_angle(g: CircleGeom) -> float:
+        return 0.0
+
+    def center(self) -> QPointF:
+        return QPointF(self._center)
+
+    def radius(self) -> float:
+        return self._radius
+
+    def scene_bounds(self) -> QRectF:
+        r = self._radius
+        return QRectF(self._center.x() - r, self._center.y() - r, 2 * r, 2 * r)
+
+    def tight_rect(self) -> QRectF:
+        return self.scene_bounds()
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 8
+        return self.scene_bounds().adjusted(-m, -m, m, m)
+
+    def outline_path(self) -> QPainterPath:
+        path = QPainterPath()
+        path.addEllipse(self._center, self._radius, self._radius)
+        return path
+
+    def shape(self):
+        stroker = QPainterPathStroker()
+        stroker.setWidth(max(10.0, self._style.width + 6))  # the outline (and a filled inside)
+        return self._with_inside(stroker.createStroke(self.outline_path()))
+
+    def paint(self, painter, option, widget=None):
+        self._paint_fill(painter)
+        if self.isSelected():
+            halo = QPen(HALO_COLOR, self._style.width + 8)
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(halo)
+            painter.drawEllipse(self._center, self._radius, self._radius)
+        draw_circle(painter, self._center, self._radius, self._style)
+
+
+def semicircle_path(p1: QPointF, p2: QPointF) -> QPainterPath:
+    """Half circle over the diameter p1–p2. The arc is on the left of the direction p1 -> p2
+    (with p1 on the left and p2 on the right: the arc is on top, like a dome)."""
+    center = (p1 + p2) / 2
+    r = QLineF(center, p1).length()
+    path = QPainterPath(p1)
+    if r > 0:
+        start = QLineF(center, p1).angle()  # degrees, counterclockwise (like arcTo)
+        path.arcTo(QRectF(center.x() - r, center.y() - r, 2 * r, 2 * r), start, -180)
+    return path
+
+
+def semicircle_ends(center: QPointF, r: float, apex_angle: float) -> tuple[QPointF, QPointF]:
+    """Diameter ends of a half circle with center `center` and radius `r`, whose arc top
+    points in the direction `apex_angle` (degrees, counterclockwise)."""
+    a = math.radians(apex_angle)
+    ux, uy = math.cos(a), -math.sin(a)  # direction of the arc top in the scene (y grows down)
+    dx, dy = -uy, ux  # direction p1 -> p2: the arc top is on its left
+    p1 = QPointF(round(center.x() - r * dx, 3), round(center.y() - r * dy, 3))
+    p2 = QPointF(round(center.x() + r * dx, 3), round(center.y() + r * dy, 3))
+    return p1, p2
+
+
+class SemicirclePreview(QGraphicsItem):
+    """Preview of a half circle while drawing."""
+
+    def __init__(self):
+        super().__init__()
+        self._path = QPainterPath()
+        self._style = LineStyle()
+        self.setOpacity(0.7)
+        self.setZValue(1000)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def set(self, p1: QPointF, p2: QPointF, style: LineStyle):
+        self.prepareGeometryChange()
+        self._path, self._style = semicircle_path(p1, p2), style
+        self.update()
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 2
+        return self._path.boundingRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        return QPainterPath()
+
+    def paint(self, painter, option, widget=None):
+        draw_path(painter, self._path, self._style)
+
+
+@dataclass(frozen=True)
+class SemicircleGeom:
+    """Half circle: diameter ends (x1, y1) and (x2, y2). The arc is left of the direction 1 -> 2."""
+
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+
+class SemicircleItem(QGraphicsItem):
+    """Half circle (only the arc, no diameter and no fill). Its style (color, width, type)
+    works like a line's. It is stored by its diameter ends, so it moves, scales and
+    rotates like a line."""
+
+    ANGLE_MOD = 360
+
+    def __init__(self, p1: QPointF, p2: QPointF, style: LineStyle | None = None):
+        super().__init__()
+        self._style = style or LineStyle()
+        self._geom = SemicircleGeom(0.0, 0.0, 0.0, 0.0)
+        self._path = QPainterPath()
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+        self.set_geometry(SemicircleGeom(p1.x(), p1.y(), p2.x(), p2.y()))
+
+    @property
+    def style(self) -> LineStyle:
+        return self._style
+
+    def set_style(self, style: LineStyle):
+        self.prepareGeometryChange()
+        self._style = style
+        self.update()
+
+    def geometry(self) -> SemicircleGeom:
+        return self._geom
+
+    def set_geometry(self, g: SemicircleGeom):
+        self.prepareGeometryChange()
+        self._geom = g
+        self._path = semicircle_path(QPointF(g.x1, g.y1), QPointF(g.x2, g.y2))
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: SemicircleGeom, transform: QTransform) -> SemicircleGeom:
+        p1 = transform.map(QPointF(g.x1, g.y1))
+        p2 = transform.map(QPointF(g.x2, g.y2))
+        det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
+        if det < 0:  # mirrored: the arc would switch sides, so the ends are swapped
+            p1, p2 = p2, p1
+        return SemicircleGeom(
+            round(p1.x(), 3), round(p1.y(), 3), round(p2.x(), 3), round(p2.y(), 3)
+        )
+
+    @staticmethod
+    def abs_angle(g: SemicircleGeom) -> float:
+        """Direction of the arc top in degrees, counterclockwise."""
+        return (QLineF(g.x1, g.y1, g.x2, g.y2).angle() + 90) % 360
+
+    def ends(self) -> tuple[QPointF, QPointF]:
+        g = self._geom
+        return QPointF(g.x1, g.y1), QPointF(g.x2, g.y2)
+
+    def center(self) -> QPointF:
+        p1, p2 = self.ends()
+        return (p1 + p2) / 2
+
+    def radius(self) -> float:
+        p1, p2 = self.ends()
+        return QLineF(p1, p2).length() / 2
+
+    def path(self) -> QPainterPath:
+        return QPainterPath(self._path)
+
+    def scene_bounds(self) -> QRectF:
+        return self._path.boundingRect()
+
+    def tight_rect(self) -> QRectF:
+        return self.scene_bounds()
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 8
+        return self._path.boundingRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        stroker = QPainterPathStroker()
+        stroker.setWidth(max(10.0, self._style.width + 6))  # click on the arc, not its inside
+        return stroker.createStroke(self._path)
+
+    def paint(self, painter, option, widget=None):
+        if self.isSelected():
+            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo.setCapStyle(Qt.RoundCap)
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(halo)
+            painter.drawPath(self._path)
+        draw_path(painter, self._path, self._style)
+
+
+def s_curve(p1: QPointF, p2: QPointF) -> tuple[tuple[float, float], ...]:
+    """Control points of an "S" line (one sine period, like the ~ sign) from p1 to p2:
+    it first goes to the left of the drawing direction, then to the right."""
+    dx, dy = p2.x() - p1.x(), p2.y() - p1.y()
+    length = math.hypot(dx, dy)
+    ux, uy = dx / length, dy / length
+    nx, ny = uy, -ux  # "up" relative to the drawing direction
+    h = S_CURVE_BULGE * length
+    pts = (
+        (p1.x(), p1.y()),
+        (p1.x() + ux * length * 0.3 + nx * h, p1.y() + uy * length * 0.3 + ny * h),
+        (p2.x() - ux * length * 0.3 - nx * h, p2.y() - uy * length * 0.3 - ny * h),
+        (p2.x(), p2.y()),
+    )
+    return tuple((round(x, 3), round(y, 3)) for x, y in pts)
+
+
+def curve_path(pts) -> QPainterPath:
+    path = QPainterPath(QPointF(*pts[0]))
+    path.cubicTo(QPointF(*pts[1]), QPointF(*pts[2]), QPointF(*pts[3]))
+    return path
+
+
+def draw_path(painter, path: QPainterPath, style: LineStyle):
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(style.pen())
+    painter.drawPath(path)
+    stripe = style.stripe_pen()
+    if stripe is not None:
+        painter.setPen(stripe)
+        painter.drawPath(path)
+
+
+def rect_corners(p1: QPointF, p2: QPointF) -> tuple[tuple[float, float], ...]:
+    """The 4 corners of an upright rectangle with opposite corners p1 and p2,
+    clockwise from the top left."""
+    left, right = sorted((p1.x(), p2.x()))
+    top, bottom = sorted((p1.y(), p2.y()))
+    pts = ((left, top), (right, top), (right, bottom), (left, bottom))
+    return tuple((round(x, 3), round(y, 3)) for x, y in pts)
+
+
+def rect_path(pts) -> QPainterPath:
+    path = QPainterPath(QPointF(*pts[0]))
+    for pt in pts[1:]:
+        path.lineTo(QPointF(*pt))
+    path.closeSubpath()
+    return path
+
+
+def draw_closed(painter, path: QPainterPath, style: LineStyle):
+    """Like draw_path, but with sharp corners (a rectangle should not look rounded)."""
+    painter.setBrush(Qt.NoBrush)
+    pen = style.pen()
+    pen.setJoinStyle(Qt.MiterJoin)
+    painter.setPen(pen)
+    painter.drawPath(path)
+    stripe = style.stripe_pen()
+    if stripe is not None:
+        stripe.setJoinStyle(Qt.MiterJoin)
+        painter.setPen(stripe)
+        painter.drawPath(path)
+
+
+class RectPreview(QGraphicsItem):
+    """Preview of a rectangle while drawing."""
+
+    make_path = staticmethod(rect_path)
+
+    def __init__(self):
+        super().__init__()
+        self._path = QPainterPath()
+        self._style = LineStyle()
+        self.setOpacity(0.7)
+        self.setZValue(1000)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def set(self, pts, style: LineStyle):
+        self.prepareGeometryChange()
+        self._path, self._style = self.make_path(pts), style
+        self.update()
+
+    def boundingRect(self):
+        m = self._style.width + 2
+        return self._path.boundingRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        return QPainterPath()
+
+    def paint(self, painter, option, widget=None):
+        draw_closed(painter, self._path, self._style)
+
+
+@dataclass(frozen=True)
+class RectGeom:
+    """Rectangle: its 4 corners in order (x, y). After rotating it is still 4 corners."""
+
+    pts: tuple
+
+
+class RectItem(Fillable, QGraphicsItem):
+    """Rectangle or square (outline, optionally filled). Its style (color, width, type) works
+    like a line's. It is stored by its 4 corners, so it can be moved, scaled and rotated."""
+
+    KIND = "rect"
+    ANGLE_MOD = 90  # a rectangle turned by 90° looks like a rectangle again
+    make_path = staticmethod(rect_path)
+
+    def __init__(self, pts, style: LineStyle | None = None, fill: str | None = None):
+        super().__init__()
+        self._style = style or LineStyle()
+        self._fill = fill
+        self._pts = ()
+        self._path = QPainterPath()
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+        self.set_geometry(RectGeom(tuple((float(x), float(y)) for x, y in pts)))
+
+    @property
+    def style(self) -> LineStyle:
+        return self._style
+
+    def set_style(self, style: LineStyle):
+        self.prepareGeometryChange()
+        self._style = style
+        self.update()
+
+    def geometry(self) -> RectGeom:
+        return RectGeom(self._pts)
+
+    def set_geometry(self, g: RectGeom):
+        self.prepareGeometryChange()
+        self._pts = tuple(g.pts)
+        self._path = self.make_path(self._pts)
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: RectGeom, transform: QTransform) -> RectGeom:
+        out = []
+        for x, y in g.pts:
+            p = transform.map(QPointF(x, y))
+            out.append((round(p.x(), 3), round(p.y(), 3)))
+        return RectGeom(tuple(out))
+
+    @staticmethod
+    def abs_angle(g: RectGeom) -> float:
+        """Angle of the first side, counterclockwise."""
+        return QLineF(QPointF(*g.pts[0]), QPointF(*g.pts[1])).angle()
+
+    def corners(self) -> tuple:
+        return self._pts
+
+    def path(self) -> QPainterPath:
+        return QPainterPath(self._path)
+
+    def outline_path(self) -> QPainterPath:
+        return QPainterPath(self._path)
+
+    def scene_bounds(self) -> QRectF:
+        return self._path.boundingRect()
+
+    def tight_rect(self) -> QRectF:
+        return self.scene_bounds()
+
+    def boundingRect(self):
+        m = self._style.width + 8
+        return self._path.boundingRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        stroker = QPainterPathStroker()
+        stroker.setWidth(max(10.0, self._style.width + 6))  # the outline (and a filled inside)
+        return self._with_inside(stroker.createStroke(self._path))
+
+    def paint(self, painter, option, widget=None):
+        self._paint_fill(painter)
+        if self.isSelected():
+            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo.setJoinStyle(Qt.MiterJoin)
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(halo)
+            painter.drawPath(self._path)
+        draw_closed(painter, self._path, self._style)
+
+
+def ellipse_path(pts) -> QPainterPath:
+    """The oval that fits inside the 4 corners (also after rotating or slanting them)."""
+    (x0, y0), (x1, y1), _, (x3, y3) = pts
+    unit = QPainterPath()
+    unit.addEllipse(QRectF(0, 0, 1, 1))
+    # maps the unit square onto the box: (0,0) -> corner 0, (1,0) -> corner 1, (0,1) -> corner 3
+    box = QTransform(x1 - x0, y1 - y0, x3 - x0, y3 - y0, x0, y0)
+    return box.map(unit)
+
+
+class EllipsePreview(RectPreview):
+    """Preview of a circle or oval while drawing."""
+
+    make_path = staticmethod(ellipse_path)
+
+
+class EllipseItem(RectItem):
+    """Circle or oval (outline only, no fill), drawn inside the box of its 4 corners.
+    Its style works like a line's; it moves, scales and rotates like a rectangle."""
+
+    KIND = "ellipse"
+    ANGLE_MOD = 180  # an oval turned by 180° looks the same
+    make_path = staticmethod(ellipse_path)
+
+
+def _box_polygon(unit):
+    """A path function: the polygon `unit` (points in a 1×1 square) fitted into the 4 corners."""
+
+    def make(pts) -> QPainterPath:
+        (x0, y0), (x1, y1), _, (x3, y3) = pts
+        box = QTransform(x1 - x0, y1 - y0, x3 - x0, y3 - y0, x0, y0)
+        path = QPainterPath(box.map(QPointF(*unit[0])))
+        for u in unit[1:]:
+            path.lineTo(box.map(QPointF(*u)))
+        path.closeSubpath()
+        return path
+
+    return make
+
+
+class TriangleItem(RectItem):
+    """Triangle pointing up, fitted in its box (rotate it to point another way)."""
+
+    KIND = "triangle"
+    ANGLE_MOD = 360
+    make_path = staticmethod(_box_polygon(((0.5, 0), (1, 1), (0, 1))))
+
+
+class DiamondItem(RectItem):
+    """Diamond (a square standing on a corner), fitted in its box."""
+
+    KIND = "diamond"
+    ANGLE_MOD = 180
+    make_path = staticmethod(_box_polygon(((0.5, 0), (1, 0.5), (0.5, 1), (0, 0.5))))
+
+
+class HexagonItem(RectItem):
+    """Hexagon with flat top and bottom, fitted in its box."""
+
+    KIND = "hexagon"
+    ANGLE_MOD = 180
+    make_path = staticmethod(
+        _box_polygon(((0.25, 0), (0.75, 0), (1, 0.5), (0.75, 1), (0.25, 1), (0, 0.5)))
+    )
+
+
+BOX_SHAPES = {
+    cls.KIND: cls for cls in (RectItem, EllipseItem, TriangleItem, DiamondItem, HexagonItem)
+}
+
+
+ARROW_HEAD_BASE = 10.0  # scene units (2.5 mm)...
+ARROW_HEAD_PER_WIDTH = 2.0  # ...plus this many times the line width
+
+
+def arrow_head_size(width: float) -> float:
+    """Length of the arrowhead for a line width (scene units). It depends only on the width,
+    never on how long the arrow is: 0.25 mm line -> 3 mm, 0.5 -> 3.5, 1 -> 4.5, 2 -> 6.5 mm.
+    (For a bigger arrow, draw the head yourself, e.g. with the Triangle shape.)"""
+    return ARROW_HEAD_BASE + ARROW_HEAD_PER_WIDTH * width
+
+
+def arrow_head(line: QLineF, width: float) -> QPainterPath:
+    """Filled arrowhead at the end (p2) of the line, always the same size for a line width."""
+    length = line.length()
+    if length < 1e-6:
+        return QPainterPath()
+    size = arrow_head_size(width)
+    ux, uy = line.dx() / length, line.dy() / length
+    tip = line.p2()
+    base = QPointF(tip.x() - ux * size, tip.y() - uy * size)
+    half = size * 0.4
+    path = QPainterPath(tip)
+    path.lineTo(base.x() - uy * half, base.y() + ux * half)
+    path.lineTo(base.x() + uy * half, base.y() - ux * half)
+    path.closeSubpath()
+    return path
+
+
+class ArrowItem(WireItem):
+    """A straight line with an arrowhead at its end. Never merged with plain lines."""
+
+    KIND = "arrow"
+    ANGLE_MOD = 360  # turned by 180° it points the other way
+
+    def _shaft(self) -> QLineF:
+        """The line without the part under the head, so a wide line does not poke out."""
+        head = arrow_head(self._line, self._style.width)
+        if head.isEmpty():
+            return QLineF(self._line)
+        size = QLineF(self._line.p2(), head.pointAtPercent(0.5)).length()
+        line = QLineF(self._line)
+        line.setLength(max(0.0, line.length() - size * 0.5))
+        return line
+
+    def boundingRect(self):
+        m = max(self._style.width / 2, 8) + 8
+        rect = QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
+        head = arrow_head(self._line, self._style.width).boundingRect()
+        return rect.united(head.adjusted(-8, -8, 8, 8))  # a short arrow: the head reaches back
+
+    def shape(self):
+        return super().shape().united(arrow_head(self._line, self._style.width))
+
+    def paint(self, painter, option, widget=None):
+        head = arrow_head(self._line, self._style.width)
+        if self.isSelected():
+            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo.setCapStyle(Qt.RoundCap)
+            halo.setJoinStyle(Qt.RoundJoin)
+            painter.setPen(halo)
+            painter.setBrush(HALO_COLOR)
+            painter.drawLine(self._line)
+            painter.drawPath(head)
+        draw_line(painter, self._shaft(), self._style)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(self._style.color))
+        painter.drawPath(head)
+
+
+class CurvePreview(QGraphicsItem):
+    """Preview of a curve while drawing."""
+
+    def __init__(self):
+        super().__init__()
+        self._path = QPainterPath()
+        self._style = LineStyle()
+        self.setOpacity(0.7)
+        self.setZValue(1000)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def set(self, pts, style: LineStyle):
+        self.prepareGeometryChange()
+        self._path, self._style = curve_path(pts), style
+        self.update()
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 2
+        return self._path.controlPointRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        return QPainterPath()
+
+    def paint(self, painter, option, widget=None):
+        draw_path(painter, self._path, self._style)
+
+
+@dataclass(frozen=True)
+class CurveGeom:
+    """Cubic Bézier curve: start, two control points, end."""
+
+    pts: tuple
+
+
+class CurveItem(QGraphicsItem):
+    """Curved line ("S" line, e.g. the ~ sign for alternating current).
+    Its style (color, width, type) works like a line's."""
+
+    ANGLE_MOD = 360
+
+    def __init__(self, pts, style: LineStyle | None = None):
+        super().__init__()
+        self._pts = tuple((float(x), float(y)) for x, y in pts)
+        self._path = curve_path(self._pts)
+        self._style = style or LineStyle()
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+
+    @property
+    def style(self) -> LineStyle:
+        return self._style
+
+    def set_style(self, style: LineStyle):
+        self.prepareGeometryChange()
+        self._style = style
+        self.update()
+
+    def geometry(self) -> CurveGeom:
+        return CurveGeom(self._pts)
+
+    def set_geometry(self, g: CurveGeom):
+        self.prepareGeometryChange()
+        self._pts = tuple(g.pts)
+        self._path = curve_path(self._pts)
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: CurveGeom, transform: QTransform) -> CurveGeom:
+        out = []
+        for x, y in g.pts:
+            p = transform.map(QPointF(x, y))
+            out.append((round(p.x(), 3), round(p.y(), 3)))
+        return CurveGeom(tuple(out))
+
+    @staticmethod
+    def abs_angle(g: CurveGeom) -> float:
+        """Angle from start to end, counterclockwise."""
+        return QLineF(QPointF(*g.pts[0]), QPointF(*g.pts[3])).angle()
+
+    def scene_bounds(self) -> QRectF:
+        return self._path.boundingRect()
+
+    def tight_rect(self) -> QRectF:
+        return self.scene_bounds()
+
+    def boundingRect(self):
+        m = self._style.width / 2 + 8
+        return self._path.controlPointRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        stroker = QPainterPathStroker()
+        stroker.setWidth(max(10.0, self._style.width + 6))
+        return stroker.createStroke(self._path)
+
+    def paint(self, painter, option, widget=None):
+        if self.isSelected():
+            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo.setCapStyle(Qt.RoundCap)
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(halo)
+            painter.drawPath(self._path)
+        draw_path(painter, self._path, self._style)
+
+
+@dataclass(frozen=True)
+class FillGeom:
+    """Filled area: list of polygons (outer edge and any holes), points (x, y)."""
+
+    polys: tuple
+
+
+FILL_Z = -5  # the fill is below the lines
+FILL_OVERLAP = 2.0  # the fill reaches a little under the lines, so no white gaps show at the edge
+
+
+class FillItem(QGraphicsItem):
+    """Filled closed area (Fill tool). Made from polygons taken from the drawing when
+    filling; afterwards it moves and scales like any other element."""
+
+    ANGLE_MOD = 360
+
+    def __init__(self, polys, color: str = "#d93025"):
+        super().__init__()
+        self._color = color
+        self._polys = ()
+        self._path = QPainterPath()
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+        self.setZValue(FILL_Z)
+        self.set_geometry(FillGeom(tuple(tuple(tuple(p) for p in poly) for poly in polys)))
+
+    @property
+    def color(self) -> str:
+        return self._color
+
+    def set_color(self, color: str):
+        self._color = color
+        self.update()
+
+    def geometry(self) -> FillGeom:
+        return FillGeom(self._polys)
+
+    def set_geometry(self, g: FillGeom):
+        self.prepareGeometryChange()
+        self._polys = g.polys
+        path = QPainterPath()
+        path.setFillRule(Qt.OddEvenFill)  # holes inside stay unfilled
+        for poly in g.polys:
+            path.addPolygon(QPolygonF([QPointF(x, y) for x, y in poly]))
+            path.closeSubpath()
+        self._path = path
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: FillGeom, transform: QTransform) -> FillGeom:
+        polys = []
+        for poly in g.polys:
+            pts = []
+            for x, y in poly:
+                p = transform.map(QPointF(x, y))
+                pts.append((round(p.x(), 3), round(p.y(), 3)))
+            polys.append(tuple(pts))
+        return FillGeom(tuple(polys))
+
+    @staticmethod
+    def abs_angle(g: FillGeom) -> float:
+        return 0.0
+
+    def scene_bounds(self) -> QRectF:
+        return self._path.boundingRect()
+
+    def tight_rect(self) -> QRectF:
+        return self.scene_bounds()
+
+    def boundingRect(self):
+        m = FILL_OVERLAP + 6
+        return self._path.boundingRect().adjusted(-m, -m, m, m)
+
+    def shape(self):
+        return QPainterPath(self._path)
+
+    def paint(self, painter, option, widget=None):
+        color = QColor(self._color)
+        pen = QPen(color, FILL_OVERLAP)
+        pen.setJoinStyle(Qt.RoundJoin)
+        painter.setPen(pen)
+        painter.setBrush(color)
+        painter.drawPath(self._path)
+        if self.isSelected():
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(QPen(SELECTED_COLOR, 2, Qt.DashLine))
+            painter.drawPath(self._path)
+
+
+FONT_PX = 100  # text is built as a path at this size, then scaled (same on every system)
+DEFAULT_TEXT_SIZE = 14.0  # line height in scene units (3.5 mm, a usual size on drawings)
+
+
+@dataclass(frozen=True)
+class TextGeom:
+    """Text position: center, angle (clockwise, as in Qt) and size."""
+
+    x: float
+    y: float
+    angle: float = 0.0
+    size: float = DEFAULT_TEXT_SIZE
+
+
+class TextItem(QGraphicsItem):
+    """Text on the canvas (several lines are possible). Drawn as a vector path, so it
+    is sharp at any zoom, and can be freely scaled and rotated."""
+
+    ANGLE_MOD = 360
+
+    def __init__(self, text: str, center: QPointF, color: str = "#1a1a1a", size=DEFAULT_TEXT_SIZE):
+        super().__init__()
+        self._color = color
+        self._text = ""
+        self._path = QPainterPath()
+        self._rect = QRectF()
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+        self.set_text(text)
+        self.set_geometry(TextGeom(center.x(), center.y(), 0.0, size))
+
+    # --- content ---
+    def text(self) -> str:
+        return self._text
+
+    def set_text(self, text: str):
+        self.prepareGeometryChange()
+        self._text = text
+        font = QFont()
+        font.setPixelSize(FONT_PX)
+        fm = QFontMetricsF(font)
+        lines = text.split("\n")
+        width = max(fm.horizontalAdvance(line) for line in lines)
+        height = fm.lineSpacing() * len(lines)
+        path = QPainterPath()
+        for i, line in enumerate(lines):
+            path.addText(0, i * fm.lineSpacing() + fm.ascent(), font, line)
+        path.translate(-width / 2, -height / 2)  # the origin is the middle of the text
+        self._path = path
+        self._rect = QRectF(-width / 2, -height / 2, width, height)
+        self.update()
+
+    @property
+    def color(self) -> str:
+        return self._color
+
+    def set_color(self, color: str):
+        self._color = color
+        self.update()
+
+    # --- shared API for moving/scaling/rotating ---
+    def geometry(self) -> TextGeom:
+        size = round(self.scale() * FONT_PX, 6)  # no float noise (14.000000000000002)
+        return TextGeom(self.pos().x(), self.pos().y(), self.rotation(), size)
+
+    def set_geometry(self, g: TextGeom):
+        self.setPos(g.x, g.y)
+        self.setRotation(g.angle)
+        self.setScale(g.size / FONT_PX)
+
+    @staticmethod
+    def mapped_geometry(g: TextGeom, transform: QTransform) -> TextGeom:
+        c = transform.map(QPointF(g.x, g.y))
+        det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
+        rotation = math.degrees(math.atan2(transform.m12(), transform.m11()))
+        return TextGeom(
+            round(c.x(), 3),
+            round(c.y(), 3),
+            round(g.angle + rotation, 3) % 360,
+            round(g.size * math.sqrt(abs(det)), 3),
+        )
+
+    @staticmethod
+    def abs_angle(g: TextGeom) -> float:
+        """Angle in degrees, counterclockwise."""
+        return (-g.angle) % 360
+
+    def scene_bounds(self) -> QRectF:
+        return self.sceneBoundingRect()
+
+    def tight_rect(self) -> QRectF:
+        """Exact bounding box in item coordinates (no margins)."""
+        return QRectF(self._rect)
+
+    def top_left(self) -> QPointF:
+        """Top-left corner of the text in the scene (when not rotated)."""
+        return self.mapToScene(self._rect.topLeft())
+
+    @staticmethod
+    def center_for_top_left(text: str, top_left: QPointF, size=DEFAULT_TEXT_SIZE) -> QPointF:
+        probe = TextItem(text, QPointF(0, 0), size=size)
+        s = size / FONT_PX
+        return QPointF(top_left.x() - probe._rect.left() * s, top_left.y() - probe._rect.top() * s)
+
+    # --- Qt ---
+    def boundingRect(self):
+        return self._rect.adjusted(-4, -4, 4, 4)
+
+    def shape(self):
+        path = QPainterPath()
+        path.addRect(self._rect)  # click anywhere inside the text box
+        return path
+
+    def paint(self, painter, option, widget=None):
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(self._color))
+        painter.drawPath(self._path)
+
+
+DOT_RADIUS = 3.2  # scene units: a dot 1.6 mm across, about 3 times a 0.5 mm line
+DOT_Z = 5  # dots are above the lines they join, so a click on a dot picks the dot
+
+
+@dataclass(frozen=True)
+class DotGeom:
+    """Connection dot: its center (the size is fixed)."""
+
+    x: float
+    y: float
+
+
+class DotItem(QGraphicsItem):
+    """A filled dot where lines are connected. It keeps its size when the drawing around it
+    is resized (inside a symbol it scales with the symbol). It has only a color."""
+
+    ANGLE_MOD = 360
+    KIND = "dot"
+
+    def __init__(self, center: QPointF, color: str = "#1a1a1a", radius: float = DOT_RADIUS):
+        super().__init__()
+        self._center = QPointF(center)
+        self._color = color
+        self._radius = float(radius)
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+        self.setZValue(DOT_Z)
+
+    @property
+    def color(self) -> str:
+        return self._color
+
+    def set_color(self, color: str):
+        self._color = color
+        self.update()
+
+    def radius(self) -> float:
+        return self._radius
+
+    def center(self) -> QPointF:
+        return QPointF(self._center)
+
+    def geometry(self) -> DotGeom:
+        return DotGeom(self._center.x(), self._center.y())
+
+    def set_geometry(self, g: DotGeom):
+        self.prepareGeometryChange()
+        self._center = QPointF(g.x, g.y)
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: DotGeom, transform: QTransform) -> DotGeom:
+        c = transform.map(QPointF(g.x, g.y))
+        return DotGeom(round(c.x(), 3), round(c.y(), 3))
+
+    @staticmethod
+    def abs_angle(g: DotGeom) -> float:
+        return 0.0
+
+    def scene_bounds(self) -> QRectF:
+        r = self._radius
+        return QRectF(self._center.x() - r, self._center.y() - r, 2 * r, 2 * r)
+
+    def tight_rect(self) -> QRectF:
+        return self.scene_bounds()
+
+    def boundingRect(self):
+        return self.scene_bounds().adjusted(-8, -8, 8, 8)
+
+    def shape(self):
+        path = QPainterPath()
+        r = max(self._radius, 5.0)  # small: easy to click anyway
+        path.addEllipse(self._center, r, r)
+        return path
+
+    def paint(self, painter, option, widget=None):
+        if self.isSelected():
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(HALO_COLOR)
+            painter.drawEllipse(self._center, self._radius + 4, self._radius + 4)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(self._color))
+        painter.drawEllipse(self._center, self._radius, self._radius)
+
+
+def item_from_dict(d: dict):
+    """Makes a line, circle, text... from a (validated) element record."""
+    if d["type"] == "curve":
+        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        return CurveItem(d["p"], style)
+    if d["type"] == "fill":
+        return FillItem(d["polys"], d["color"])
+    if d["type"] == "dot":
+        return DotItem(QPointF(*d["c"]), d["color"])
+    if d["type"] == "circle":
+        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        return CircleItem(QPointF(*d["c"]), d["r"], style, d.get("fill"))
+    if d["type"] in BOX_SHAPES:
+        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        return BOX_SHAPES[d["type"]](d["p"], style, d.get("fill"))
+    if d["type"] == "semicircle":
+        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        return SemicircleItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style)
+    if d["type"] in ("line", "arrow"):
+        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        cls = ArrowItem if d["type"] == "arrow" else WireItem
+        return cls(QPointF(*d["p1"]), QPointF(*d["p2"]), style)
+    item = TextItem(d["text"], QPointF(d["x"], d["y"]), d["color"], d["size"])
+    item.set_geometry(TextGeom(d["x"], d["y"], d["angle"], d["size"]))
+    return item
+
+
+@dataclass(frozen=True)
+class SymbolGeom:
+    """Symbol position: insertion point, angle (clockwise, as in Qt), scale."""
+
+    x: float
+    y: float
+    angle: float = 0.0
+    scale: float = 1.0
+
+
+class SymbolItem(QGraphicsItem):
+    """A placed symbol. It is made of lines and text (children) that cannot be
+    selected one by one: the symbol moves, scales and rotates as a whole,
+    around its insertion point."""
+
+    ANGLE_MOD = 360
+
+    def __init__(self, definition, geom: SymbolGeom | None = None):
+        super().__init__()
+        self.definition = definition
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+        rect = None
+        for d in definition.items:
+            child = item_from_dict(d)
+            child.setFlag(QGraphicsItem.ItemIsSelectable, False)
+            child.setAcceptedMouseButtons(Qt.NoButton)
+            child.setParentItem(self)
+            r = child.mapRectToParent(child.tight_rect())
+            rect = r if rect is None else rect.united(r)
+        self._rect = rect if rect is not None else QRectF(-10, -10, 20, 20)
+        self.set_geometry(geom or SymbolGeom(0.0, 0.0))
+
+    # --- shared API for moving/scaling/rotating ---
+    def geometry(self) -> SymbolGeom:
+        return SymbolGeom(self.pos().x(), self.pos().y(), self.rotation(), self.scale())
+
+    def set_geometry(self, g: SymbolGeom):
+        self.setPos(g.x, g.y)
+        self.setRotation(g.angle)
+        self.setScale(g.scale)
+
+    @staticmethod
+    def mapped_geometry(g: SymbolGeom, transform: QTransform) -> SymbolGeom:
+        c = transform.map(QPointF(g.x, g.y))
+        det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
+        rotation = math.degrees(math.atan2(transform.m12(), transform.m11()))
+        return SymbolGeom(
+            round(c.x(), 3),
+            round(c.y(), 3),
+            round(g.angle + rotation, 3) % 360,
+            round(g.scale * math.sqrt(abs(det)), 4),
+        )
+
+    @staticmethod
+    def abs_angle(g: SymbolGeom) -> float:
+        """Angle in degrees, counterclockwise."""
+        return (-g.angle) % 360
+
+    def scene_bounds(self) -> QRectF:
+        return self.mapRectToScene(self._rect)
+
+    # --- Qt ---
+    def boundingRect(self):
+        return self._rect.adjusted(-8, -8, 8, 8)
+
+    def shape(self):
+        path = QPainterPath()
+        path.addRect(self._rect.adjusted(-3, -3, 3, 3))  # click anywhere inside the symbol box
+        return path
+
+    def paint(self, painter, option, widget=None):
+        pass  # drawn by its children
+
+
+TRANSFORMABLE = (
+    WireItem,
+    CircleItem,
+    SemicircleItem,
+    RectItem,
+    CurveItem,
+    FillItem,
+    DotItem,
+    TextItem,
+    SymbolItem,
+)
+# elements with a color, width and line type
+STYLED = (WireItem, CircleItem, SemicircleItem, RectItem, CurveItem)
+FILLABLE = (CircleItem, RectItem)  # closed shapes that can be filled (F); ovals are RectItems

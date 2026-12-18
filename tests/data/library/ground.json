@@ -1,0 +1,63 @@
+{
+ "format": "circuit-editor-symbol",
+ "version": 1,
+ "name": "Ground",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -20.0
+   ],
+   "p2": [
+    0.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    0.0
+   ],
+   "p2": [
+    20.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -12.0,
+    6.0
+   ],
+   "p2": [
+    12.0,
+    6.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -4.0,
+    12.0
+   ],
+   "p2": [
+    4.0,
+    12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  }
+ ]
+}

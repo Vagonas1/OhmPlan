@@ -1,0 +1,91 @@
+{
+ "format": "circuit-editor-symbol",
+ "version": 1,
+ "name": "Diode",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -40.0,
+    0.0
+   ],
+   "p2": [
+    -10.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    0.0
+   ],
+   "p2": [
+    40.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -12.0
+   ],
+   "p2": [
+    -10.0,
+    12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    12.0
+   ],
+   "p2": [
+    10.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    0.0
+   ],
+   "p2": [
+    -10.0,
+    -12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    -12.0
+   ],
+   "p2": [
+    10.0,
+    12.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.0,
+   "dash": "solid"
+  }
+ ]
+}

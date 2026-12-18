@@ -1,0 +1,256 @@
+from dataclasses import replace
+from types import SimpleNamespace
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import QGraphicsView
+
+from circuit_editor.gui.commands import AddItemsCommand, ChangeTextCommand, TransformItemsCommand
+from circuit_editor.gui.constants import PAGE
+from circuit_editor.gui.items import TextItem
+from circuit_editor.gui.text_edit import TextEditor
+from circuit_editor.gui.tools import (
+    ArrowTool,
+    BucketTool,
+    CircleTool,
+    CurveTool,
+    DiamondTool,
+    DotTool,
+    HexagonTool,
+    PasteTool,
+    PenTool,
+    RectTool,
+    SelectTool,
+    SemicircleTool,
+    SymbolTool,
+    TextTool,
+    Tool,
+    TriangleTool,
+)
+
+ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
+
+
+class CircuitView(QGraphicsView):
+    text_editing = Signal()  # the text editor opened or closed (the panel shows its size)
+    tool_changed = Signal(str)  # tool key, whenever the tool changes (also from code)
+    message = Signal(str)  # short message for the status bar (e.g. "area is not closed")
+
+    def __init__(self, scene):
+        super().__init__(scene)
+        self.setRenderHint(QPainter.Antialiasing)
+        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
+        self.setViewportUpdateMode(QGraphicsView.SmartViewportUpdate)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setMouseTracking(True)
+
+        self.tools = {
+            "select": SelectTool(),
+            "pen": PenTool(),
+            "dot": DotTool(),
+            "circle": CircleTool(),
+            "semicircle": SemicircleTool(),
+            "rect": RectTool(),
+            "triangle": TriangleTool(),
+            "diamond": DiamondTool(),
+            "hexagon": HexagonTool(),
+            "curve": CurveTool(),
+            "arrow": ArrowTool(),
+            "bucket": BucketTool(),
+            "text": TextTool(),
+            "symbol": SymbolTool(),
+            "paste": PasteTool(),
+        }
+        self._text_edit = None
+        self.tool: Tool = self.tools["select"]
+        self._panning = False
+        self._space = False
+        self._pan_last = None
+        self.set_tool("select")
+
+    # --- pages ---
+    def set_page_scene(self, scene):
+        """Shows another page. The current tool stays, but anything half drawn is dropped
+        (a text being typed is kept)."""
+        if scene is self.scene():
+            return
+        self.finish_text(True)
+        self.tool.deactivate(self)
+        self.setScene(scene)
+        self.tool.activate(self)
+
+    # --- tools ---
+    def set_tool(self, key: str):
+        self.tool.deactivate(self)
+        if key != "select":
+            self.scene().clearSelection()
+        self.tool = self.tools[key]
+        self.setDragMode(self.tool.drag_mode)
+        self.viewport().setCursor(self.tool.cursor)
+        self.tool.activate(self)
+        self.tool_changed.emit(key)
+
+    # --- text: editor on the canvas ---
+    def edit_text(self, item=None, anchor=None):
+        """Opens the editor: for existing text (item) or new text at point `anchor`."""
+        self.finish_text(True)
+        scene = self.scene()
+        if item is not None:
+            text, color, size = item.text(), item.color, item.geometry().size
+            top_left = item.top_left()
+            item.setVisible(False)  # while editing, the editor is shown instead
+        else:
+            text, color, size = "", scene.pen_style.color, scene.text_size
+            top_left = anchor
+        editor = TextEditor(self.viewport(), text, color, size * self.transform().m11())
+        editor.committed.connect(lambda: self.finish_text(True))
+        editor.cancelled.connect(lambda: self.finish_text(False))
+        self._text_edit = SimpleNamespace(
+            editor=editor, item=item, anchor=anchor, top_left=top_left, size=size
+        )
+        self._place_editor()
+        editor.show()
+        editor.setFocus()
+        self.text_editing.emit()
+
+    def editing_text_size(self) -> float | None:
+        """Size of the text being typed, or None when no text is being typed."""
+        return None if self._text_edit is None else self._text_edit.size
+
+    def set_editor_text_size(self, size: float):
+        """The text size was changed in the panel: the text being typed takes it."""
+        st = self._text_edit
+        if st is not None:
+            st.size = size
+            self._place_editor()
+
+    def _place_editor(self):
+        """The editor is tied to a point of the drawing, so it follows zoom and panning."""
+        st = self._text_edit
+        if st is None:
+            return
+        st.editor.set_pixel_size(st.size * self.transform().m11())
+        st.editor.move(self.mapFromScene(st.top_left))
+
+    def scrollContentsBy(self, dx, dy):
+        super().scrollContentsBy(dx, dy)
+        self._place_editor()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_editor()
+
+    def finish_text(self, commit: bool):
+        st, self._text_edit = self._text_edit, None
+        if st is None:
+            return
+        self.text_editing.emit()
+        text = st.editor.toPlainText().strip("\n")
+        st.editor.finish()
+        st.editor.hide()
+        st.editor.deleteLater()
+        scene = self.scene()
+        if st.item is not None:
+            st.item.setVisible(True)
+            old_geom = st.item.geometry()
+            resized = abs(old_geom.size - st.size) > 1e-9
+            if commit and text.strip() and (text != st.item.text() or resized):
+                scene.undo_stack.beginMacro("Edit text")
+                if text != st.item.text():
+                    scene.undo_stack.push(ChangeTextCommand(st.item, st.item.text(), text))
+                if resized:  # the top-left corner stays where it was
+                    c = TextItem.center_for_top_left(text, st.top_left, st.size)
+                    new_geom = replace(old_geom, x=c.x(), y=c.y(), size=st.size)
+                    scene.undo_stack.push(
+                        TransformItemsCommand([st.item], [old_geom], [new_geom], "Text size")
+                    )
+                scene.undo_stack.endMacro()
+        elif commit and text.strip():
+            center = TextItem.center_for_top_left(text, st.anchor, st.size)
+            item = TextItem(text, center, scene.pen_style.color, st.size)
+            scene.undo_stack.push(AddItemsCommand(scene, [item], "Add text"))
+        self.setFocus()
+
+    # --- zoom ---
+    def fit_page(self):
+        self.fitInView(PAGE.adjusted(-60, -60, 60, 60), Qt.KeepAspectRatio)
+        self._zoom_changed()
+
+    def wheelEvent(self, event):
+        factor = 1.15 ** (event.angleDelta().y() / 120)
+        current = self.transform().m11()
+        factor = max(ZOOM_MIN / current, min(ZOOM_MAX / current, factor))
+        self.scale(factor, factor)
+        self._zoom_changed()
+
+    def _zoom_changed(self):
+        self._place_editor()
+        self.scene().selection.queue_rebuild()  # the selection box keeps its gap on screen
+
+    # --- pan: middle button, or space + left button ---
+    def _start_pan(self, event):
+        self._panning = True
+        self._pan_last = event.position().toPoint()
+        self.viewport().setCursor(Qt.ClosedHandCursor)
+
+    def _end_pan(self):
+        self._panning = False
+        self.viewport().setCursor(Qt.OpenHandCursor if self._space else self.tool.cursor)
+
+    # --- events ---
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MiddleButton or (event.button() == Qt.LeftButton and self._space):
+            self._start_pan(event)
+            return
+        if self.tool.mouse_press(self, self.mapToScene(event.position().toPoint()), event):
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._panning:
+            pos = event.position().toPoint()
+            delta = pos - self._pan_last
+            self._pan_last = pos
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta.x())
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
+            return
+        self.tool.mouse_move(self, self.mapToScene(event.position().toPoint()), event)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._panning:
+            self._end_pan()
+            return
+        if self.tool.mouse_release(self, self.mapToScene(event.position().toPoint()), event):
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def mouseDoubleClickEvent(self, event):
+        if self.tool.mouse_double_click(self, self.mapToScene(event.position().toPoint()), event):
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Space and not event.isAutoRepeat():
+            self._space = True
+            self.viewport().setCursor(Qt.OpenHandCursor)
+            return
+        if self.tool.key_press(self, event):
+            return
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event):
+        if event.key() == Qt.Key_Space and not event.isAutoRepeat():
+            self._space = False
+            if not self._panning:
+                self.viewport().setCursor(self.tool.cursor)
+            return
+        if self.tool.key_release(self, event):
+            return
+        super().keyReleaseEvent(event)
