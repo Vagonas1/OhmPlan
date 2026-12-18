@@ -634,7 +634,7 @@ class DotTool(Tool):
             self._ghost.setZValue(1000)
             view.scene().addItem(self._ghost)
         else:
-            self._ghost.set_geometry(DotGeom(at.x(), at.y()))
+            self._ghost.set_geometry(DotGeom(at.x(), at.y(), self._ghost.radius()))
             self._ghost.set_color(color)
         return False
 

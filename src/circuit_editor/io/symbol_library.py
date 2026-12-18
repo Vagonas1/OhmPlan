@@ -139,7 +139,13 @@ def validate_item(d) -> dict:
             raise SymbolError("an arrow needs two different ends")
         return {"type": kind, "p1": p1, "p2": p2, **style}
     if kind == "dot":
-        return {"type": "dot", "c": _point(d, "c"), "color": _color(d, "color", "#1a1a1a")}
+        clean = {"type": "dot", "c": _point(d, "c"), "color": _color(d, "color", "#1a1a1a")}
+        if d.get("r") is not None:  # a resized dot (otherwise the usual size)
+            radius = _number(d, "r")
+            if not 0 < radius <= 1000:
+                raise SymbolError("dot radius must be between 0 and 1000")
+            clean["r"] = radius
+        return clean
     if kind == "text":
         text = d.get("text")
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:

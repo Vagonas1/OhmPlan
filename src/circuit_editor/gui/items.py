@@ -1098,20 +1098,22 @@ class TextItem(QGraphicsItem):
 
 
 DOT_RADIUS = 3.2  # scene units: a dot 1.6 mm across, about 3 times a 0.5 mm line
+DOT_MIN_RADIUS = 0.5  # a dot never shrinks to nothing
 DOT_Z = 5  # dots are above the lines they join, so a click on a dot picks the dot
 
 
 @dataclass(frozen=True)
 class DotGeom:
-    """Connection dot: its center (the size is fixed)."""
+    """Connection dot: its center and radius."""
 
     x: float
     y: float
+    r: float = DOT_RADIUS
 
 
 class DotItem(QGraphicsItem):
-    """A filled dot where lines are connected. It keeps its size when the drawing around it
-    is resized (inside a symbol it scales with the symbol). It has only a color."""
+    """A filled dot where lines are connected. New dots are DOT_RADIUS; resizing with the
+    selection handles makes it bigger or smaller, like a circle. It has only a color."""
 
     ANGLE_MOD = 360
     KIND = "dot"
@@ -1139,17 +1141,20 @@ class DotItem(QGraphicsItem):
         return QPointF(self._center)
 
     def geometry(self) -> DotGeom:
-        return DotGeom(self._center.x(), self._center.y())
+        return DotGeom(self._center.x(), self._center.y(), self._radius)
 
     def set_geometry(self, g: DotGeom):
         self.prepareGeometryChange()
         self._center = QPointF(g.x, g.y)
+        self._radius = g.r
         self.update()
 
     @staticmethod
     def mapped_geometry(g: DotGeom, transform: QTransform) -> DotGeom:
         c = transform.map(QPointF(g.x, g.y))
-        return DotGeom(round(c.x(), 3), round(c.y(), 3))
+        det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
+        r = max(DOT_MIN_RADIUS, g.r * math.sqrt(abs(det)))  # stretched one way: in between
+        return DotGeom(round(c.x(), 3), round(c.y(), 3), round(r, 3))
 
     @staticmethod
     def abs_angle(g: DotGeom) -> float:
@@ -1189,7 +1194,7 @@ def item_from_dict(d: dict):
     if d["type"] == "fill":
         return FillItem(d["polys"], d["color"])
     if d["type"] == "dot":
-        return DotItem(QPointF(*d["c"]), d["color"])
+        return DotItem(QPointF(*d["c"]), d["color"], d.get("r", DOT_RADIUS))
     if d["type"] == "circle":
         style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
         return CircleItem(QPointF(*d["c"]), d["r"], style, d.get("fill"))

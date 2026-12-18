@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QGraphicsItem
 
 from circuit_editor.gui.items import (
     BOX_SHAPES,
+    DOT_RADIUS,
     TRANSFORMABLE,
     CircleItem,
     CurveItem,
@@ -89,7 +90,10 @@ def _fill_dict(g, color) -> dict:
 
 
 def _dot_dict(g, color) -> dict:
-    return {"type": "dot", "c": [round(g.x, 3), round(g.y, 3)], "color": color}
+    d = {"type": "dot", "c": [round(g.x, 3), round(g.y, 3)], "color": color}
+    if abs(g.r - DOT_RADIUS) > 1e-9:  # only a resized dot stores its size
+        d["r"] = round(g.r, 3)
+    return d
 
 
 def _text_dict(text, g, color) -> dict:

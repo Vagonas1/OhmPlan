@@ -3205,7 +3205,7 @@ def test_dot_select_recolor_move_resize_copy_and_delete(win):
     settle()
     h = side_handle(win, 1)
     drag_handle(win, h, QPointF(h.pos().x() + 200, h.pos().y()))
-    assert dot.radius() == r  # the dot keeps its size when the drawing is stretched
+    assert dot.radius() > r  # the dot is resized with the rest of the selection
     assert dot.center().x() > 200
     win.scene.clearSelection()
     dot.setSelected(True)
@@ -3556,3 +3556,61 @@ def test_shift_moves_shapes_and_lines_finer_at_every_zoom(win):
             win.scene.undo_stack.undo()  # one undo step, back where it was
             assert item.scene_bounds().topLeft() == before
             win.scene.removeItem(item)
+
+
+def test_a_dot_can_be_resized_with_its_handles(win, tmp_path):
+    from circuit_editor.gui.items import DOT_RADIUS, DotItem
+    from circuit_editor.gui.serialize import page_records
+
+    dot = DotItem(QPointF(300, 300))
+    win.scene.addItem(dot)
+    dot.setSelected(True)
+    settle()
+    sel = win.scene.selection
+    corner = next(h for h in sel._handles if h.kind == "corner" and h.index == 2)
+    drag_handle(win, corner, QPointF(corner.pos().x() + 30, corner.pos().y() + 30), shift=True)
+    big = dot.radius()
+    assert big > DOT_RADIUS * 2  # bigger
+    assert win.scene.undo_stack.undoText() == "Resize"
+    rec = page_records(win.scene)[0]
+    assert rec["r"] == pytest.approx(big, abs=0.001)  # a resized dot stores its size
+    path = tmp_path / "dot.cep"
+    assert win.save_to(path)
+    assert win.open_project(path)
+    (back,) = placed_dots(win)
+    assert back.radius() == pytest.approx(big, abs=0.001)
+    back.setSelected(True)
+    settle()
+    side = side_handle(win, 1)  # a side handle works too (smaller here)
+    drag_handle(win, side, QPointF(side.pos().x() - 8, side.pos().y()), shift=True)
+    assert back.radius() < big
+    win.scene.undo_stack.undo()
+    assert back.radius() == pytest.approx(big, abs=0.001)
+
+
+def test_dot_size_validation_and_default_records():
+    from circuit_editor.io.symbol_library import SymbolError, validate_item
+
+    assert "r" not in validate_item({"type": "dot", "c": [0, 0]})  # the usual size
+    assert validate_item({"type": "dot", "c": [0, 0], "r": 6})["r"] == 6
+    for bad in (0, -1, 5000, "x"):
+        with pytest.raises(SymbolError):
+            validate_item({"type": "dot", "c": [0, 0], "r": bad})
+
+
+def test_dot_resizes_smoothly_around_its_middle_without_shift(win):
+    from circuit_editor.gui.items import DOT_RADIUS, DotItem
+
+    dot = DotItem(QPointF(300, 300))
+    win.scene.addItem(dot)
+    dot.setSelected(True)
+    settle()
+    sel = win.scene.selection
+    corner = next(h for h in sel._handles if h.kind == "corner" and h.index == 2)
+    drag_handle(win, corner, QPointF(corner.pos().x() + 1.6, corner.pos().y() + 1.6))
+    # a small drag: a little bigger (not a jump to the next 5 mm grid point)...
+    assert DOT_RADIUS < dot.radius() < DOT_RADIUS * 1.8
+    assert dot.center() == QPointF(300, 300)  # ...and it stays on its junction
+    left = side_handle(win, 3)
+    drag_handle(win, left, QPointF(left.pos().x() + 2, left.pos().y()))  # inward: smaller
+    assert dot.radius() < DOT_RADIUS * 1.8 and dot.center() == QPointF(300, 300)

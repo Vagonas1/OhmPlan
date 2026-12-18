@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from circuit_editor.gui.commands import TransformItemsCommand
 from circuit_editor.gui.constants import MM, snap
-from circuit_editor.gui.items import SELECTED_COLOR, TRANSFORMABLE, WireItem
+from circuit_editor.gui.items import SELECTED_COLOR, TRANSFORMABLE, DotItem, WireItem
 
 SCALE, ROTATE = "scale", "rotate"
 ROTATE_COLOR = QColor("#e37400")
@@ -28,6 +28,7 @@ HANDLE_SIZE = 12  # screen pixels, independent of zoom
 BOX_PAD = 8.0  # gap between the box and the elements (scene units), at least...
 HANDLE_GAP = 4  # ...half a handle plus this many screen pixels, so handles never cover them
 MIN_SCALE = 0.1
+DOT_RESIZE_STEP = 0.25  # scene units: dots alone are resized in fine steps
 ANGLE_STEP = 15.0  # rotation snaps to 15°, with Shift to 1°
 
 
@@ -238,6 +239,9 @@ class SelectionManager(QObject):
         states = [w.geometry() for w in self._items]
         bounds = self._bounds()
         d = SimpleNamespace(handle=handle, states=states, single=len(states) == 1)
+        # Only connection dots: they grow and shrink around their middle (so they stay on
+        # their junction), smoothly, not in grid steps (a dot is much smaller than the grid).
+        d.dots_only = all(isinstance(i, DotItem) for i in self._items)
         if self.mode == ROTATE:
             d.kind = "rotate"
             d.center = bounds.center()
@@ -257,6 +261,8 @@ class SelectionManager(QObject):
             sides = self._sides(self._tight())
             d.edge = sides[handle.index]
             d.anchor = sides[(handle.index + 2) % 4]  # the opposite side stays in place
+            if d.dots_only:
+                d.anchor = self._tight().center()
             d.vertical = handle.index in (0, 2)  # top/bottom: changes the height
         else:
             d.kind = "scale"
@@ -264,6 +270,8 @@ class SelectionManager(QObject):
             corners = self._corners(self._tight())
             d.corner = corners[handle.index]
             d.anchor = corners[(handle.index + 2) % 4]
+            if d.dots_only:
+                d.anchor = self._tight().center()
         self._drag = d
         self._label = Label()
         self.scene.addItem(self._label)
@@ -304,9 +312,12 @@ class SelectionManager(QObject):
         self._refresh_geometry()
         return f"{self._items[0].line().length() / MM:.1f} mm"
 
+    def _resize_step(self, d, shift) -> float:
+        return DOT_RESIZE_STEP if d.dots_only else self.scene.step(shift)
+
     def _drag_scale(self, d, pos, shift):
         # the dragged corner of the elements follows the mouse, on the grid
-        c = snap(d.corner + (pos - d.start), self.scene.step(shift))
+        c = snap(d.corner + (pos - d.start), self._resize_step(d, shift))
         a, k = d.anchor, d.corner
         dx, dy = k.x() - a.x(), k.y() - a.y()
         if dx == 0 and dy == 0:
@@ -330,7 +341,7 @@ class SelectionManager(QObject):
     def _drag_side(self, d, pos, shift):
         """A side handle: only the width (left/right) or only the height (top/bottom)
         changes; the opposite side stays where it is."""
-        c = snap(d.edge + (pos - d.start), self.scene.step(shift))
+        c = snap(d.edge + (pos - d.start), self._resize_step(d, shift))
         a, e = d.anchor, d.edge
         size = (e.y() - a.y()) if d.vertical else (e.x() - a.x())
         if abs(size) < 1e-9:  # e.g. only horizontal lines: they have no height to stretch

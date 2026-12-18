@@ -84,7 +84,8 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
   the same style fields as a line. The Wave tool makes an "S" line (the ~ sign).
 - `fill`: `polys` = a list of polygons (outer edge and holes, each with at least 3 points) and
   `color`. Made by the Fill tool; drawn below the lines.
-- `dot`: `c` (center) and `color`: a filled connection dot, 1.6 mm across. Made by the
+- `dot`: `c` (center), `color` and optional `r` (radius; without it 3.2 = a dot 1.6 mm across):
+  a filled connection dot; resize it with the selection handles. Made by the
   Dot tool (D).
 - `text`: `text`, `x`, `y` (middle of the text) are required; `angle` (degrees, clockwise),
   `size` (line height in scene units, 4 = 1 mm; new text is 14 = 3.5 mm), `color`.
