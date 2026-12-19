@@ -3614,3 +3614,77 @@ def test_dot_resizes_smoothly_around_its_middle_without_shift(win):
     left = side_handle(win, 3)
     drag_handle(win, left, QPointF(left.pos().x() + 2, left.pos().y()))  # inward: smaller
     assert dot.radius() < DOT_RADIUS * 1.8 and dot.center() == QPointF(300, 300)
+
+
+# --- moving leaves no traces: everything is drawn inside its drawing area ---
+def drawn_outside(item, zoom=3):
+    """How far (scene units) the drawing of an element reaches outside its boundingRect."""
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene
+
+    scene = QGraphicsScene()
+    scene.addItem(item)
+    if item.flags() & QGraphicsItem.ItemIsSelectable:
+        item.setSelected(True)  # with the blue glow
+    br = item.sceneBoundingRect()
+    area = br.adjusted(-30, -30, 30, 30)
+    img = QImage(int(area.width() * zoom), int(area.height() * zoom), QImage.Format_ARGB32)
+    img.fill(Qt.white)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.Antialiasing)
+    scene.render(p, QRectF(img.rect()), area)
+    p.end()
+    worst = 0.0
+    for y in range(img.height()):
+        for x in range(img.width()):
+            if img.pixel(x, y) != 0xFFFFFFFF:
+                sx, sy = area.left() + x / zoom, area.top() + y / zoom
+                dx = max(br.left() - sx, 0.0, sx - br.right())
+                dy = max(br.top() - sy, 0.0, sy - br.bottom())
+                worst = max(worst, dx, dy)
+    scene.removeItem(item)
+    return worst
+
+
+def test_selected_elements_draw_only_inside_their_area(win):
+    from circuit_editor.gui.items import (
+        ArrowItem,
+        CircleItem,
+        CurveItem,
+        DiamondItem,
+        DotItem,
+        EllipseItem,
+        HexagonItem,
+        RectItem,
+        RectPreview,
+        SemicircleItem,
+        TriangleItem,
+        WireItem,
+        rect_corners,
+        s_curve,
+    )
+    from circuit_editor.gui.style import LineStyle
+
+    for width in (1.0, 2.0, 8.0):
+        st = LineStyle(width=width)
+        thin = rect_corners(QPointF(0, 0), QPointF(20, 120))  # very sharp corners
+        preview = RectPreview()
+        preview.make_path = TriangleItem.make_path
+        preview.set(thin, st)
+        items = {
+            "line": WireItem(QPointF(0, 0), QPointF(100, 0), st),
+            "arrow": ArrowItem(QPointF(0, 0), QPointF(100, 0), st),
+            "short arrow": ArrowItem(QPointF(0, 0), QPointF(5, 0), st),
+            "circle": CircleItem(QPointF(0, 0), 30, st),
+            "rect": RectItem(rect_corners(QPointF(0, 0), QPointF(100, 60)), st),
+            "oval": EllipseItem(rect_corners(QPointF(0, 0), QPointF(100, 60)), st),
+            "triangle": TriangleItem(thin, st),
+            "diamond": DiamondItem(thin, st),
+            "hexagon": HexagonItem(rect_corners(QPointF(0, 0), QPointF(100, 60)), st),
+            "half circle": SemicircleItem(QPointF(0, 0), QPointF(60, 0), st),
+            "wave": CurveItem(s_curve(QPointF(0, 0), QPointF(100, 0)), st),
+            "dot": DotItem(QPointF(0, 0)),
+            "triangle preview": preview,
+        }
+        leaks = {name: drawn_outside(item) for name, item in items.items()}
+        assert all(v == 0 for v in leaks.values()), (width, leaks)

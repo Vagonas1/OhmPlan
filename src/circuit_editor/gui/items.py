@@ -20,6 +20,8 @@ from circuit_editor.gui.style import LineStyle
 
 SELECTED_COLOR = QColor("#1a73e8")
 HALO_COLOR = QColor(26, 115, 232, 90)
+HALO_EXTRA = 8  # the blue glow of a selected element is this much wider than its line
+MITER_LIMIT = 2.0  # Qt's default: a sharp corner reaches at most 2 pen widths out
 S_CURVE_BULGE = 0.45  # how far the "S" line bulges (share of its length); more = wavier
 
 
@@ -547,7 +549,7 @@ class RectPreview(QGraphicsItem):
         self.update()
 
     def boundingRect(self):
-        m = self._style.width + 2
+        m = MITER_LIMIT * self._style.width + 2  # sharp corners reach out (see RectItem)
         return self._path.boundingRect().adjusted(-m, -m, m, m)
 
     def shape(self):
@@ -628,7 +630,10 @@ class RectItem(Fillable, QGraphicsItem):
         return self.scene_bounds()
 
     def boundingRect(self):
-        m = self._style.width + 8
+        # The blue glow of a selected shape has sharp (mitered) corners, and Qt lets a miter
+        # reach up to 2 pen widths out from a corner. The area must cover all of it, or a
+        # moving triangle or diamond leaves blue traces behind.
+        m = MITER_LIMIT * (self._style.width + HALO_EXTRA) + 2
         return self._path.boundingRect().adjusted(-m, -m, m, m)
 
     def shape(self):
@@ -639,8 +644,9 @@ class RectItem(Fillable, QGraphicsItem):
     def paint(self, painter, option, widget=None):
         self._paint_fill(painter)
         if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo = QPen(HALO_COLOR, self._style.width + HALO_EXTRA)
             halo.setJoinStyle(Qt.MiterJoin)
+            halo.setMiterLimit(MITER_LIMIT)
             painter.setBrush(Qt.NoBrush)
             painter.setPen(halo)
             painter.drawPath(self._path)
@@ -766,7 +772,8 @@ class ArrowItem(WireItem):
         m = max(self._style.width / 2, 8) + 8
         rect = QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
         head = arrow_head(self._line, self._style.width).boundingRect()
-        return rect.united(head.adjusted(-8, -8, 8, 8))  # a short arrow: the head reaches back
+        g = (self._style.width + HALO_EXTRA) / 2 + 4  # the glow around the head
+        return rect.united(head.adjusted(-g, -g, g, g))  # a short arrow: the head reaches back
 
     def shape(self):
         return super().shape().united(arrow_head(self._line, self._style.width))
@@ -774,8 +781,9 @@ class ArrowItem(WireItem):
     def paint(self, painter, option, widget=None):
         head = arrow_head(self._line, self._style.width)
         if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + 8)
+            halo = QPen(HALO_COLOR, self._style.width + HALO_EXTRA)
             halo.setCapStyle(Qt.RoundCap)
+            halo.setJoinStyle(Qt.RoundJoin)  # no sharp glow points around the head
             halo.setJoinStyle(Qt.RoundJoin)
             painter.setPen(halo)
             painter.setBrush(HALO_COLOR)
