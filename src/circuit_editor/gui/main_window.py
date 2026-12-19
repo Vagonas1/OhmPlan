@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QInputDialog,
-    QLabel,
     QLineEdit,
     QMainWindow,
     QMenu,
@@ -40,7 +39,7 @@ from circuit_editor.gui.printing import print_pages, setup_printer
 from circuit_editor.gui.project import Project
 from circuit_editor.gui.side_panel import SHAPE_TOOLS, SidePanel
 from circuit_editor.gui.symbol_panel import SymbolPanel
-from circuit_editor.gui.title_block import TitleBlockDialog, zone_at
+from circuit_editor.gui.title_block import TitleBlockDialog
 from circuit_editor.gui.view import CircuitView
 from circuit_editor.io.project_file import EXTENSION, ProjectError
 from circuit_editor.io.symbol_library import SymbolError, SymbolLibrary
@@ -275,12 +274,6 @@ class MainWindow(QMainWindow):
         self.view.text_editing.connect(self.style_controls.refresh)
         self.view.message.connect(lambda text: self.statusBar().showMessage(text, 6000))
         self.view.title_block_clicked.connect(self.title_block_dialog)
-        # The coordinate under the mouse ("D6"), at the right of the status bar
-        self.zone_label = QLabel()
-        self.zone_label.setMinimumWidth(80)
-        self.zone_label.setToolTip("Where the mouse is, by the letters and numbers on the frame")
-        self.statusBar().addPermanentWidget(self.zone_label)
-        self.view.mouse_at.connect(self._show_zone)
         self.project.pages_changed.connect(self.page_tabs.refresh)
         self.project.current_changed.connect(self._on_page_shown)
         self.project.modified_changed.connect(lambda _m: self._update_title())
@@ -562,10 +555,6 @@ class MainWindow(QMainWindow):
     def add_page(self, name=None):
         self.project.add_page(name, self.project.current + 1)
         self.view.fit_page()
-
-    def _show_zone(self, pos):
-        zone = zone_at(pos) if self.project.title_block.show else None
-        self.zone_label.setText(f"Zone {zone}" if zone else "")
 
     def title_block_dialog(self):
         """Edits the title block (company, project, drawn by, date) of every page."""

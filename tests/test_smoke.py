@@ -4128,25 +4128,8 @@ def test_title_block_prints_and_double_click_opens_its_dialog(win, monkeypatch):
     assert opened and opened[0].company == "ACME"
 
 
-def test_title_block_button_zones_and_zone_under_the_mouse(win, monkeypatch):
+def test_title_block_button_opens_the_editor(win, monkeypatch):
     from circuit_editor.gui import main_window
-    from circuit_editor.gui.title_block import FRAME, OUTER, TitleBlock, zone_at
-
-    # the corners of the frame
-    assert zone_at(FRAME.topLeft() + QPointF(1, 1)) == "A1"
-    assert zone_at(FRAME.bottomRight() - QPointF(1, 1)) == "H8"
-    assert zone_at(OUTER.topLeft() + QPointF(1, 1)) == "A1"  # in the band: its zone
-    assert zone_at(QPointF(-10, -10)) is None
-    # the 4th column from the left, the 6th row of 8
-    col_w, row_h = FRAME.width() / 8, FRAME.height() / 8
-    assert zone_at(QPointF(FRAME.left() + 3.5 * col_w, FRAME.top() + 5.5 * row_h)) == "D6"
-
-    # the coordinate under the mouse, in the status bar
-    hover(win.view, FRAME.left() + 3.5 * col_w, FRAME.top() + 5.5 * row_h)
-    assert win.zone_label.text() == "Zone D6"
-    win.project.set_title_block(TitleBlock(show=False))
-    hover(win.view, FRAME.left() + 10, FRAME.top() + 10)
-    assert win.zone_label.text() == ""
 
     # the Title block button in the menu bar opens the editor
     opened = []

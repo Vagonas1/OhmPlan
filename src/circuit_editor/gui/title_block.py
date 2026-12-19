@@ -33,10 +33,12 @@ from circuit_editor.gui.constants import MM, PAGE
 
 MAX_TEXT = 120  # longest text in a field
 
-# Layout (scene units, 1 mm = 4): the outer frame line 7 mm inside the paper edge (printers
-# leave about 5 mm blank), the coordinate band, then the inner frame line around the drawing
-# area; the box sits in the drawing area's lower right corner
-OUTER = PAGE.adjusted(7 * MM, 7 * MM, -7 * MM, -7 * MM)
+# Layout (scene units, 1 mm = 4): the outer frame line hugs the paper edge (printing scales
+# the whole sheet into the printer's printable area, so nothing is cut off), then the
+# coordinate band, then the inner frame line around the drawing area; the box sits in the
+# drawing area's lower right corner
+EDGE = 2 * MM
+OUTER = PAGE.adjusted(EDGE, EDGE, -EDGE, -EDGE)
 BAND = 5 * MM
 FRAME = OUTER.adjusted(BAND, BAND, 0, 0)  # the band runs along the top and the left only
 COLUMNS = "ABCDEFGH"  # across
@@ -153,16 +155,6 @@ def _text(painter, rect: QRectF, text: str, size: float, bold=False, color=INK, 
     painter.scale(k, k)
     painter.drawText(QPointF(0, metrics.ascent()), shown)
     painter.restore()
-
-
-def zone_at(point: QPointF) -> str | None:
-    """The coordinate of a point on the paper, like "D6" (None outside the frame)."""
-    if not OUTER.contains(point):
-        return None
-    col_w, row_h = FRAME.width() / len(COLUMNS), FRAME.height() / ROWS
-    col = min(max(int((point.x() - FRAME.left()) // col_w), 0), len(COLUMNS) - 1)
-    row = min(max(int((point.y() - FRAME.top()) // row_h), 0), ROWS - 1)
-    return f"{COLUMNS[col]}{row + 1}"
 
 
 def _draw_zones(painter, thin: QPen):

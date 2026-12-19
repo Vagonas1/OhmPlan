@@ -23,7 +23,7 @@ A simple, open-source editor for electrical schematics, in the spirit of a simpl
   Page) or by double-clicking it; it is printed with the page. Each field can be switched
   off, and "+ Add field" adds your own (Checked by, Revision…); the box grows to fit.
   Coordinates run along the frame: letters A–H across the top, numbers 1–8
-  down the left, so "look at D6" points to one spot; the status bar shows the zone under the mouse.
+  down the left, so on paper "look at D6" points to one spot.
 
 ## Run it
 

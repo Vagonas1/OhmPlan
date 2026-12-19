@@ -1,7 +1,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
-from PySide6.QtCore import QPointF, Qt, Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QGraphicsView
 
@@ -39,7 +39,6 @@ class CircuitView(QGraphicsView):
     tool_changed = Signal(str)  # tool key, whenever the tool changes (also from code)
     message = Signal(str)  # short message for the status bar (e.g. "area is not closed")
     title_block_clicked = Signal()  # double-click on the title block: edit it
-    mouse_at = Signal(QPointF)  # the mouse moved over the drawing (scene point)
 
     def __init__(self, scene):
         super().__init__(scene)
@@ -238,7 +237,6 @@ class CircuitView(QGraphicsView):
             self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
             return
         pos = self.mapToScene(event.position().toPoint())
-        self.mouse_at.emit(pos)
         self.tool.mouse_move(self, pos, event)
         super().mouseMoveEvent(event)
 
