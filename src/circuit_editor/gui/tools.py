@@ -52,6 +52,7 @@ from circuit_editor.gui.items import (
 )
 from circuit_editor.gui.merge import add_lines
 from circuit_editor.gui.selection import Handle
+from circuit_editor.gui.title_block import box_rect
 
 
 class Tool:
@@ -168,6 +169,12 @@ class SelectTool(Tool):
         if isinstance(hit, TextItem) and event.button() == Qt.LeftButton:
             self._press = None
             view.edit_text(item=hit)
+            return True
+        scene = view.scene()
+        shown = scene.title_block() if scene.title_block is not None else None
+        if hit is None and shown is not None and box_rect(shown[0]).contains(pos):
+            self._press = None
+            view.title_block_clicked.emit()
             return True
         # Qt reports a quick second click as a double-click: treat it as a normal click
         return self.mouse_press(view, pos, event)

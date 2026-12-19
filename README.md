@@ -18,6 +18,12 @@ A simple, open-source editor for electrical schematics, in the spirit of a simpl
 - A project has several pages (papers): add, rename, reorder and delete them with the tabs
   under the drawing, and switch between them. The × on a tab deletes that page after asking.
 - Save and open projects (`.cep` files), and print one page or all of them.
+- A frame and title block on every page: company, project, drawn by, date and the page
+  number ("2 / 5"), which counts by itself. Edit it with the Title block button (next to
+  Page) or by double-clicking it; it is printed with the page. Each field can be switched
+  off, and "+ Add field" adds your own (Checked by, Revision…); the box grows to fit.
+  Coordinates run along the frame: letters A–H across the top, numbers 1–8
+  down the left, so "look at D6" points to one spot; the status bar shows the zone under the mouse.
 
 ## Run it
 

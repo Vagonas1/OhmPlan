@@ -10,6 +10,7 @@ from circuit_editor.gui.constants import snap as snap_point
 from circuit_editor.gui.items import DEFAULT_TEXT_SIZE
 from circuit_editor.gui.selection import SelectionManager
 from circuit_editor.gui.style import LineStyle
+from circuit_editor.gui.title_block import draw_title_block
 
 MIN_DOT_SPACING_PX = 8  # below this the grid is drawn sparser, so it stays fast and readable
 
@@ -43,6 +44,9 @@ class CircuitScene(QGraphicsScene):
         self.text_size = DEFAULT_TEXT_SIZE  # size of new text (scene units)
         self.last_shape = None  # the last closed shape drawn (F fills it)
         self.printing = False  # while printing: white paper only, no grid, shadow or border
+        # The title block shown on this page: a function returning (TitleBlock, cell texts),
+        # or None (set by the project, which knows the page number and the project name)
+        self.title_block = None
         self._dot_pen = QPen(QColor("#8a9099"), 2.5)
         self._dot_pen.setCosmetic(True)  # width does not depend on zoom
         self._mid_pen = QPen(QColor("#8f959c"), 2.2)
@@ -79,6 +83,13 @@ class CircuitScene(QGraphicsScene):
         items = self.selectedItems()
         if items:
             self.undo_stack.push(RemoveItemsCommand(self, items))
+
+    def drawForeground(self, painter, rect):
+        if self.title_block is None or not rect.intersects(PAGE):
+            return
+        shown = self.title_block()
+        if shown is not None:
+            draw_title_block(painter, *shown)
 
     def drawBackground(self, painter, rect):
         if self.printing:

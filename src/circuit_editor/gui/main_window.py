@@ -13,10 +13,12 @@ from PySide6.QtGui import (
 )
 from PySide6.QtPrintSupport import QAbstractPrintDialog, QPrintDialog, QPrinter
 from PySide6.QtWidgets import (
+    QDialog,
     QDockWidget,
     QFileDialog,
     QHBoxLayout,
     QInputDialog,
+    QLabel,
     QLineEdit,
     QMainWindow,
     QMenu,
@@ -38,6 +40,7 @@ from circuit_editor.gui.printing import print_pages, setup_printer
 from circuit_editor.gui.project import Project
 from circuit_editor.gui.side_panel import SHAPE_TOOLS, SidePanel
 from circuit_editor.gui.symbol_panel import SymbolPanel
+from circuit_editor.gui.title_block import TitleBlockDialog, zone_at
 from circuit_editor.gui.view import CircuitView
 from circuit_editor.io.project_file import EXTENSION, ProjectError
 from circuit_editor.io.symbol_library import SymbolError, SymbolLibrary
@@ -271,6 +274,13 @@ class MainWindow(QMainWindow):
         self.style_controls.editing_text_size = self.view.editing_text_size
         self.view.text_editing.connect(self.style_controls.refresh)
         self.view.message.connect(lambda text: self.statusBar().showMessage(text, 6000))
+        self.view.title_block_clicked.connect(self.title_block_dialog)
+        # The coordinate under the mouse ("D6"), at the right of the status bar
+        self.zone_label = QLabel()
+        self.zone_label.setMinimumWidth(80)
+        self.zone_label.setToolTip("Where the mouse is, by the letters and numbers on the frame")
+        self.statusBar().addPermanentWidget(self.zone_label)
+        self.view.mouse_at.connect(self._show_zone)
         self.project.pages_changed.connect(self.page_tabs.refresh)
         self.project.current_changed.connect(self._on_page_shown)
         self.project.modified_changed.connect(lambda _m: self._update_title())
@@ -392,6 +402,10 @@ class MainWindow(QMainWindow):
         page.addSeparator()
         self._action(page, "Ne&xt page", lambda: self._step_page(1), "Ctrl+PgDown")
         self._action(page, "Pre&vious page", lambda: self._step_page(-1), "Ctrl+PgUp")
+        # A button of its own in the menu bar, right after Page: one click opens the editor
+        self.title_block_action = self.menuBar().addAction("&Title block")
+        self.title_block_action.setToolTip("Company, project, drawn by, date, page numbers")
+        self.title_block_action.triggered.connect(lambda _=False: self.title_block_dialog())
 
     def _build_toolbar(self):
         bar = QToolBar("Tools")
@@ -457,7 +471,6 @@ class MainWindow(QMainWindow):
                 bar.addWidget(spacer)
         self.toolbar = bar
         # Delete: the Del or Backspace key, no button
-        # Delete: only the Del key, no button
         delete = QAction("Delete", self)
         delete.setShortcuts([QKeySequence(Qt.Key_Delete), QKeySequence(Qt.Key_Backspace)])
         delete.triggered.connect(lambda: self.scene.delete_selected())
@@ -549,6 +562,16 @@ class MainWindow(QMainWindow):
     def add_page(self, name=None):
         self.project.add_page(name, self.project.current + 1)
         self.view.fit_page()
+
+    def _show_zone(self, pos):
+        zone = zone_at(pos) if self.project.title_block.show else None
+        self.zone_label.setText(f"Zone {zone}" if zone else "")
+
+    def title_block_dialog(self):
+        """Edits the title block (company, project, drawn by, date) of every page."""
+        dialog = TitleBlockDialog(self, self.project.title_block, self.project.title)
+        if dialog.exec() == QDialog.Accepted:
+            self.project.set_title_block(dialog.value())
 
     def rename_page_dialog(self, index):
         old = self.project.pages[index].name

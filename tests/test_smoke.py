@@ -728,13 +728,13 @@ def test_text_editor_follows_scroll_and_zoom(win):
     size_before = st.editor.font().pixelSize()
     centre = view.viewport().rect().center()
     ev = QWheelEvent(
-        QPointF(centre), QPointF(centre), QPoint(0, 0), QPoint(0, 240),
+        QPointF(centre), QPointF(centre), QPoint(0, 0), QPoint(0, 720),
         Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False,
     )  # fmt: skip
     QApplication.sendEvent(view.viewport(), ev)
     settle()
     assert st.editor.pos() == view.mapFromScene(st.top_left)
-    assert st.editor.font().pixelSize() > size_before  # grows with zoom
+    assert st.editor.font().pixelSize() > size_before  # grows with zoom (past its minimum)
     QTest.keyClick(st.editor, Qt.Key_Escape)
 
 
@@ -2069,7 +2069,9 @@ def test_printed_page_has_no_grid(win):
     from PySide6.QtGui import QImage, QPainter
 
     from circuit_editor.gui.printing import render_page
+    from circuit_editor.gui.title_block import TitleBlock
 
+    win.project.set_title_block(TitleBlock(show=False))
     img = QImage(594, 420, QImage.Format_RGB32)
     img.fill(0)
     p = QPainter(img)
@@ -2239,7 +2241,12 @@ def test_edit_menu_has_the_usual_shortcuts(win):
     keys = {a.text(): a.shortcut().toString() for a in edit.actions() if a.text()}
     assert keys["Cu&t"] == "Ctrl+X" and keys["&Copy"] == "Ctrl+C"
     assert keys["&Paste"] == "Ctrl+V" and keys["Select &all"] == "Ctrl+A"
-    assert [a.text() for a in win.menuBar().actions()] == ["&File", "&Edit", "&Page"]
+    assert [a.text() for a in win.menuBar().actions()] == [
+        "&File",
+        "&Edit",
+        "&Page",
+        "&Title block",
+    ]
 
 
 # --- rectangle ---
@@ -4002,3 +4009,222 @@ def test_lamp_fill_does_not_spill_past_a_thinner_x(win):
                     continue  # under the thick circle line
                 past = max(-s1 * (u - v), -s2 * (u + v)) / math.sqrt(2)
                 assert past <= 0.5  # at most to the middle of the X line (half width 1)
+
+
+# --- zooming out stops at the paper ---
+def test_zooming_out_stops_when_the_paper_is_shown_whole(win):
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QWheelEvent
+
+    from circuit_editor.gui.constants import PAGE
+
+    view = win.view
+    centre = QPointF(view.viewport().rect().center())
+    for _ in range(60):  # roll the wheel far out
+        ev = QWheelEvent(centre, view.mapToGlobal(centre), QPoint(0, 0), QPoint(0, -120),
+                         Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)  # fmt: skip
+        view.wheelEvent(ev)
+    zoom = view.transform().m11()
+    assert zoom == pytest.approx(view.min_zoom())
+    vp = view.viewport()
+    # the paper still fills a good part of the view (2/3 of its width or height)
+    assert max(PAGE.width() * zoom / vp.width(), PAGE.height() * zoom / vp.height()) > 0.6
+
+
+# --- title block ---
+def title_values(win, page=0):
+    scene = win.project.pages[page].scene
+    shown = scene.title_block()
+    return None if shown is None else shown[1]
+
+
+def test_title_block_shows_project_fields_and_counts_pages(win):
+    from circuit_editor.gui.title_block import TitleBlock
+
+    v = title_values(win)
+    assert v["page"] == "1 / 1" and v["date"]  # dated today
+    assert "title" not in v  # no page title row (the page number says enough)
+    assert v["project"] == "Untitled"  # the project's name until one is typed in
+    win.project.set_title_block(
+        TitleBlock(company="ACME Elektro", drawn_by="E. K.", date="19.12.2026", project="Lamp")
+    )
+    assert win.project.is_modified()
+    win.add_page()
+    win.add_page()
+    assert [title_values(win, i)["page"] for i in range(3)] == ["1 / 3", "2 / 3", "3 / 3"]
+    assert title_values(win, 1)["company"] == "ACME Elektro"
+    win.project.rename_page(1, "Power supply")
+    win.project.move_page(2, 0)  # the numbers follow the order of the tabs
+    assert win.project.pages[2].name == "Power supply"
+    assert title_values(win, 2)["page"] == "3 / 3"
+    win.project.remove_page(0)
+    assert title_values(win, 1)["page"] == "2 / 2"
+    win.project.set_title_block(TitleBlock(show=False))
+    assert title_values(win) is None
+
+
+def test_title_block_is_saved_loaded_and_old_files_have_none(win, tmp_path):
+    import json
+
+    from circuit_editor.gui.title_block import TitleBlock
+
+    block = TitleBlock(company="ACME", drawn_by="EK", date="1.2.2027", project="")
+    win.project.set_title_block(block)
+    path = tmp_path / "p.cep"
+    win.project.save(path)
+    data = json.loads(path.read_text())
+    assert data["title_block"] == {"show": True, "company": "ACME", "drawn_by": "EK",
+                                   "date": "1.2.2027", "project": "",
+                                   "hidden": [], "fields": []}  # fmt: skip
+    assert title_values(win)["project"] == "p"  # the file's name, now that it has one
+    win.project.reset()
+    assert win.project.title_block.company == "ACME"  # kept for the next project
+    assert win.project.title_block.project == ""
+    win.project.load(path)
+    assert win.project.title_block == block
+    del data["title_block"]  # a file from before the title block
+    path.write_text(json.dumps(data))
+    win.project.load(path)
+    assert title_values(win) is None
+
+
+def test_title_block_prints_and_double_click_opens_its_dialog(win, monkeypatch):
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    from circuit_editor.gui import main_window
+    from circuit_editor.gui.printing import render_page
+    from circuit_editor.gui.title_block import TitleBlock, box_rect
+
+    win.project.set_title_block(TitleBlock(company="ACME", date="1.2.2027"))
+    BOX = box_rect(win.project.title_block)
+    img = QImage(594, 420, QImage.Format_RGB32)
+    img.fill(0xFFFFFFFF)
+    p = QPainter(img)
+    render_page(p, win.scene, QRect(0, 0, 594, 420).toRectF())
+    p.end()
+    k = 594 / 1188  # image pixels per scene unit
+    dark = [
+        (x, y)
+        for x in range(int(BOX.left() * k), int(BOX.right() * k))
+        for y in range(int(BOX.top() * k), int(BOX.bottom() * k))
+        if QColor(img.pixel(x, y)).lightness() < 128
+    ]
+    assert len(dark) > 200  # its lines and text are printed
+
+    opened = []
+
+    class FakeDialog:
+        def __init__(self, parent, block, title):
+            opened.append(block)
+
+        def exec(self):
+            return 0  # cancelled
+
+    monkeypatch.setattr(main_window, "TitleBlockDialog", FakeDialog)
+    win.view.set_tool("select")
+    c = BOX.center()
+    QTest.mouseDClick(win.view.viewport(), Qt.LeftButton, Qt.NoModifier, win.view.mapFromScene(c))
+    assert opened and opened[0].company == "ACME"
+
+
+def test_title_block_button_zones_and_zone_under_the_mouse(win, monkeypatch):
+    from circuit_editor.gui import main_window
+    from circuit_editor.gui.title_block import FRAME, OUTER, TitleBlock, zone_at
+
+    # the corners of the frame
+    assert zone_at(FRAME.topLeft() + QPointF(1, 1)) == "A1"
+    assert zone_at(FRAME.bottomRight() - QPointF(1, 1)) == "H8"
+    assert zone_at(OUTER.topLeft() + QPointF(1, 1)) == "A1"  # in the band: its zone
+    assert zone_at(QPointF(-10, -10)) is None
+    # the 4th column from the left, the 6th row of 8
+    col_w, row_h = FRAME.width() / 8, FRAME.height() / 8
+    assert zone_at(QPointF(FRAME.left() + 3.5 * col_w, FRAME.top() + 5.5 * row_h)) == "D6"
+
+    # the coordinate under the mouse, in the status bar
+    hover(win.view, FRAME.left() + 3.5 * col_w, FRAME.top() + 5.5 * row_h)
+    assert win.zone_label.text() == "Zone D6"
+    win.project.set_title_block(TitleBlock(show=False))
+    hover(win.view, FRAME.left() + 10, FRAME.top() + 10)
+    assert win.zone_label.text() == ""
+
+    # the Title block button in the menu bar opens the editor
+    opened = []
+
+    class FakeDialog:
+        def __init__(self, parent, block, title):
+            opened.append(block)
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr(main_window, "TitleBlockDialog", FakeDialog)
+    win.title_block_action.trigger()
+    assert opened
+
+
+def test_coordinates_run_only_along_the_top_and_left(win):
+    from circuit_editor.gui.title_block import BAND, COLUMNS, FRAME, OUTER, ROWS
+
+    assert COLUMNS == "ABCDEFGH" and ROWS == 8
+    assert FRAME.left() == OUTER.left() + BAND and FRAME.top() == OUTER.top() + BAND
+    assert FRAME.right() == OUTER.right() and FRAME.bottom() == OUTER.bottom()  # no band there
+
+
+# --- your own title block fields, and switching fields off ---
+def test_title_block_own_fields_and_hidden_fields_change_the_box(win, tmp_path):
+    from circuit_editor.gui.title_block import ROW1, ROW3, TitleBlock, _layout, box_rect
+
+    plain = TitleBlock(company="ACME")
+    assert box_rect(plain).height() == ROW1 + ROW3  # company+project, then 3 small cells
+    keys = [k for _c, k, _r, _s, _b in _layout(plain)]
+    assert keys == ["company", "project", "drawn_by", "date", "page"]
+
+    more = TitleBlock(
+        company="ACME",
+        fields=(("Checked by", "M. M.", True), ("Revision", "B", True), ("Note", "x", False)),
+    )
+    keys = [k for _c, k, _r, _s, _b in _layout(more)]
+    assert keys == ["company", "project", "drawn_by", "date", "field0", "field1", "page"]
+    assert box_rect(more).height() == ROW1 + 2 * ROW3  # 5 small cells: grew a row upward
+    assert box_rect(more).bottom() == box_rect(plain).bottom()  # still on the corner
+
+    win.project.set_title_block(more)
+    v = title_values(win)
+    assert v["field0"] == "M. M." and v["field1"] == "B"
+
+    off = TitleBlock(company="ACME", hidden=("project", "date"))
+    keys = [k for _c, k, _r, _s, _b in _layout(off)]
+    assert keys == ["company", "drawn_by", "page"]
+    everything_off = TitleBlock(hidden=("company", "project", "drawn_by", "date", "page"))
+    assert box_rect(everything_off).isEmpty()  # only the frame and coordinates remain
+
+    # saved and loaded
+    both = TitleBlock(company="ACME", hidden=("date",), fields=(("Revision", "C", True),))
+    win.project.set_title_block(both)
+    path = tmp_path / "f.cep"
+    win.project.save(path)
+    win.project.reset()
+    win.project.load(path)
+    assert win.project.title_block == both
+
+
+def test_title_block_dialog_adds_removes_and_switches_fields(win):
+    from circuit_editor.gui.title_block import TitleBlock, TitleBlockDialog
+
+    block = TitleBlock(company="ACME", fields=(("Revision", "A", True),))
+    d = TitleBlockDialog(win, block, "Untitled")
+    assert len(d.extra) == 1
+    d.checks["date"].setChecked(False)  # switch the date off
+    d.add_button.click()
+    _check, name, value, _remove = d.extra[-1]
+    name.setText("Checked by")
+    value.setText("M. M.")
+    d.add_button.click()  # an empty row is dropped
+    d.remove_field(d.extra[0])  # Revision removed
+    out = d.value()
+    assert out.hidden == ("date",)
+    assert out.fields == (("Checked by", "M. M.", True),)
+    assert out.company == "ACME" and out.show
+    d.show_box.setChecked(False)  # the whole block off
+    assert not d.value().show and not d.add_button.isEnabled()

@@ -1,7 +1,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QGraphicsView
 
@@ -31,12 +31,15 @@ from circuit_editor.gui.tools import (
 )
 
 ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
+ZOOM_OUT_ROOM = 1.5  # zoomed out the most, the paper fills 1/1.5 of the view
 
 
 class CircuitView(QGraphicsView):
     text_editing = Signal()  # the text editor opened or closed (the panel shows its size)
     tool_changed = Signal(str)  # tool key, whenever the tool changes (also from code)
     message = Signal(str)  # short message for the status bar (e.g. "area is not closed")
+    title_block_clicked = Signal()  # double-click on the title block: edit it
+    mouse_at = Signal(QPointF)  # the mouse moved over the drawing (scene point)
 
     def __init__(self, scene):
         super().__init__(scene)
@@ -187,10 +190,18 @@ class CircuitView(QGraphicsView):
         self.fitInView(PAGE.adjusted(-60, -60, 60, 60), Qt.KeepAspectRatio)
         self._zoom_changed()
 
+    def min_zoom(self) -> float:
+        """Zooming out stops when the whole paper is shown with some room around it:
+        farther out only makes the drawing smaller, never more useful."""
+        vp = self.viewport()
+        fit = min(vp.width() / PAGE.width(), vp.height() / PAGE.height())
+        return max(ZOOM_MIN, fit / ZOOM_OUT_ROOM)
+
     def wheelEvent(self, event):
         factor = 1.15 ** (event.angleDelta().y() / 120)
         current = self.transform().m11()
-        factor = max(ZOOM_MIN / current, min(ZOOM_MAX / current, factor))
+        lowest = min(self.min_zoom(), current)  # (a very small window: no jump)
+        factor = max(lowest / current, min(ZOOM_MAX / current, factor))
         self.scale(factor, factor)
         self._zoom_changed()
 
@@ -226,7 +237,9 @@ class CircuitView(QGraphicsView):
             self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta.x())
             self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
             return
-        self.tool.mouse_move(self, self.mapToScene(event.position().toPoint()), event)
+        pos = self.mapToScene(event.position().toPoint())
+        self.mouse_at.emit(pos)
+        self.tool.mouse_move(self, pos, event)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
