@@ -20,7 +20,18 @@ from PySide6.QtWidgets import (
 from circuit_editor.gui.style_controls import StyleControls, heading
 
 # tools listed under Shapes, in this order
-SHAPE_TOOLS = ("circle", "semicircle", "rect", "triangle", "diamond", "hexagon", "curve", "arrow")
+SHAPE_TOOLS = (
+    "circle",
+    "ellipse",
+    "semicircle",
+    "rect",
+    "triangle",
+    "diamond",
+    "hexagon",
+    "cross",
+    "curve",
+    "arrow",
+)
 # tools that draw lines: they show all line options
 LINE_TOOLS = ("pen", *SHAPE_TOOLS)
 # tools that only use a color

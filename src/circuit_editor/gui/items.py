@@ -577,7 +577,7 @@ class RectItem(Fillable, QGraphicsItem):
     def __init__(self, pts, style: LineStyle | None = None, fill: str | None = None):
         super().__init__()
         self._style = style or LineStyle()
-        self._fill = fill
+        self._fill = fill if self.KIND != "cross" else None
         self._pts = ()
         self._path = QPainterPath()
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
@@ -719,8 +719,33 @@ class HexagonItem(RectItem):
     )
 
 
+def cross_path(pts) -> QPainterPath:
+    """The two diagonals of the box: an X."""
+    a, b, c, d = (QPointF(x, y) for x, y in pts)
+    path = QPainterPath(a)
+    path.lineTo(c)
+    path.moveTo(b)
+    path.lineTo(d)
+    return path
+
+
+class CrossItem(RectItem):
+    """An X: the two diagonals of its box. It is not closed, so it cannot be filled."""
+
+    KIND = "cross"
+    ANGLE_MOD = 180
+    make_path = staticmethod(cross_path)
+
+    def set_fill(self, color):
+        pass  # an X has no inside
+
+    def outline_path(self) -> QPainterPath:
+        return QPainterPath()  # no inside: nothing to fill, not a closed area for the bucket
+
+
 BOX_SHAPES = {
-    cls.KIND: cls for cls in (RectItem, EllipseItem, TriangleItem, DiamondItem, HexagonItem)
+    cls.KIND: cls
+    for cls in (RectItem, EllipseItem, TriangleItem, DiamondItem, HexagonItem, CrossItem)
 }
 
 
@@ -900,9 +925,13 @@ class CurveItem(QGraphicsItem):
 
 @dataclass(frozen=True)
 class FillGeom:
-    """Filled area: list of polygons (outer edge and any holes), points (x, y)."""
+    """Filled area: list of polygons (outer edge and any holes), points (x, y).
+    `centered`: the edge lies on the middle of the lines around it, so the lines hide it
+    (bucket fills since this was added). Otherwise (older fills) it lies a little inside
+    the lines, and a strip is drawn around it to reach under them."""
 
     polys: tuple
+    centered: bool = False
 
 
 FILL_Z = -5  # the fill is below the lines
@@ -940,13 +969,27 @@ def smooth_ring(pts, step: float = 1.0, reach: int = 6) -> list[QPointF]:
     return out
 
 
+def _shift_between(old, new):
+    """(dx, dy) when the polygons `new` are `old` moved by it, else None."""
+    if not old or len(old) != len(new) or not old[0] or len(old[0]) != len(new[0]):
+        return None
+    dx, dy = new[0][0][0] - old[0][0][0], new[0][0][1] - old[0][0][1]
+    for a, b in zip(old, new):
+        if len(a) != len(b):
+            return None
+        for (x0, y0), (x1, y1) in zip(a, b):
+            if abs(x1 - x0 - dx) > 1e-3 or abs(y1 - y0 - dy) > 1e-3:
+                return None
+    return dx, dy
+
+
 class FillItem(QGraphicsItem):
     """Filled closed area (Fill tool). Made from polygons taken from the drawing when
     filling; afterwards it moves and scales like any other element."""
 
     ANGLE_MOD = 360
 
-    def __init__(self, polys, color: str = "#d93025"):
+    def __init__(self, polys, color: str = "#d93025", centered: bool = False):
         super().__init__()
         self._color = color
         self._polys = ()
@@ -955,7 +998,8 @@ class FillItem(QGraphicsItem):
         self._glow = None  # the selection glow, made when first needed
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
         self.setZValue(FILL_Z)
-        self.set_geometry(FillGeom(tuple(tuple(tuple(p) for p in poly) for poly in polys)))
+        polys = tuple(tuple(tuple(p) for p in poly) for poly in polys)
+        self.set_geometry(FillGeom(polys, centered))
 
     @property
     def color(self) -> str:
@@ -966,11 +1010,13 @@ class FillItem(QGraphicsItem):
         self.update()
 
     def geometry(self) -> FillGeom:
-        return FillGeom(self._polys)
+        return FillGeom(self._polys, self._centered)
 
     def set_geometry(self, g: FillGeom):
         self.prepareGeometryChange()
+        shift = _shift_between(self._polys, g.polys)  # a plain move: the glow moves along
         self._polys = g.polys
+        self._centered = g.centered
         path = QPainterPath()
         path.setFillRule(Qt.OddEvenFill)  # holes inside stay unfilled
         for poly in g.polys:
@@ -979,24 +1025,35 @@ class FillItem(QGraphicsItem):
         self._path = path
         # The strip that reaches under the lines, made once here, not on every repaint.
         # Square corners: rounded ones on a long stepped edge made panning stutter.
-        stroker = QPainterPathStroker()
-        stroker.setWidth(FILL_OVERLAP)
-        stroker.setJoinStyle(Qt.MiterJoin)
-        self._edge = stroker.createStroke(path)
-        self._glow = None
+        if g.centered:
+            self._edge = QPainterPath()  # the lines already cover its edge
+        else:
+            stroker = QPainterPathStroker()
+            stroker.setWidth(FILL_OVERLAP)
+            stroker.setJoinStyle(Qt.MiterJoin)
+            self._edge = stroker.createStroke(path)
+        if shift is not None and self._glow is not None:
+            self._glow = self._glow.translated(*shift)
+        else:
+            self._glow = None
         self.update()
 
     def _make_glow(self) -> QPainterPath:
         """A smooth band along the edge. A filled area is traced on a pixel grid, so its
         edge is a staircase; the glow follows a smoothed copy of it, so it looks even."""
-        outline = QPainterPath()
-        for poly in self._polys:
-            outline.addPolygon(QPolygonF(smooth_ring(poly)))
-            outline.closeSubpath()
+        if self._centered:
+            outline = self._path  # already smooth
+        else:
+            outline = QPainterPath()
+            for poly in self._polys:
+                outline.addPolygon(QPolygonF(smooth_ring(poly)))
+                outline.closeSubpath()
         stroker = QPainterPathStroker()
         stroker.setWidth(FILL_GLOW)
         stroker.setJoinStyle(Qt.RoundJoin)
         stroker.setCapStyle(Qt.RoundCap)
+        # merged into one plain outline: made once, it then draws many times faster, which
+        # matters when zoomed in (moving the fill only shifts it, see set_geometry)
         return stroker.createStroke(outline).simplified()
 
     @staticmethod
@@ -1008,7 +1065,7 @@ class FillItem(QGraphicsItem):
                 p = transform.map(QPointF(x, y))
                 pts.append((round(p.x(), 3), round(p.y(), 3)))
             polys.append(tuple(pts))
-        return FillGeom(tuple(polys))
+        return FillGeom(tuple(polys), g.centered)
 
     @staticmethod
     def abs_angle(g: FillGeom) -> float:
@@ -1254,7 +1311,7 @@ def item_from_dict(d: dict):
         style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
         return CurveItem(d["p"], style)
     if d["type"] == "fill":
-        return FillItem(d["polys"], d["color"])
+        return FillItem(d["polys"], d["color"], d.get("edge") == "center")
     if d["type"] == "dot":
         return DotItem(QPointF(*d["c"]), d["color"], d.get("r", DOT_RADIUS))
     if d["type"] == "circle":
@@ -1363,3 +1420,8 @@ TRANSFORMABLE = (
 # elements with a color, width and line type
 STYLED = (WireItem, CircleItem, SemicircleItem, RectItem, CurveItem)
 FILLABLE = (CircleItem, RectItem)  # closed shapes that can be filled (F); ovals are RectItems
+
+
+def fillable(item) -> bool:
+    """A closed shape that F can fill (not an X: it has no inside)."""
+    return isinstance(item, FILLABLE) and not isinstance(item, CrossItem)

@@ -8,6 +8,14 @@ closed. Otherwise the rows are joined into polygons (outer edge and holes).
 A click inside a closed shape (rectangle, oval, triangle...) with nothing else inside it
 fills the shape itself instead (see shape_at): that fill is exact, also in sharp corners,
 where the pixel flood stops a little short.
+
+One pixel per unit is coarse: with thin lines the edge was a visible staircase that poked
+out past the line here and left white slivers there. So the area found that way is traced
+again, finer (up to FINE_SCALE pixels per unit), inside a slightly grown copy of itself,
+with the lines at their real width (so an area that looks closed is closed, even where thick
+lines only overlap). Then the area is extended into the lines around it, up to their middle
+and no further ("centered"): the line always hides that edge, also after the drawing is
+made bigger or smaller (the line keeps its width, the fill grows with the drawing).
 """
 
 from __future__ import annotations
@@ -20,15 +28,33 @@ from PySide6.QtGui import (
     QPainterPath,
     QPainterPathStroker,
     QPen,
+    QPolygonF,
     QTransform,
 )
 
 from circuit_editor.gui.constants import PAGE
-from circuit_editor.gui.items import CircleItem, CurveItem, RectItem, SemicircleItem, WireItem
+from circuit_editor.gui.items import (
+    CircleItem,
+    CurveItem,
+    RectItem,
+    SemicircleItem,
+    WireItem,
+)
 
 MARGIN = 8  # the image is a little larger than the paper
 MIN_BLOCK_WIDTH = 2.0  # thinnest line that stops the flood (scene units)
 SEED_SEARCH = 3  # click right next to a line: look for a free pixel within this radius
+FINE_SCALE = 16  # pixels per unit for the second, fine tracing
+FINE_MAX_PIXELS = 4_000_000  # large areas are traced less finely, to stay quick
+MIN_PIECE = 0.5  # crumbs left by joining the pieces (square units, under a line) are dropped
+FINE_ROOM = 3.0  # the fine tracing may grow the coarse area by this much past the lines
+
+
+class Region(list):
+    """The polygons of a filled area. `centered`: the edge lies on the middle of the lines
+    (see the top of this file); otherwise it lies a little inside them."""
+
+    centered = False
 
 
 BLOCKING = (WireItem, CircleItem, SemicircleItem, RectItem, CurveItem)  # they close areas
@@ -38,13 +64,25 @@ class FillError(Exception):
     """The area cannot be filled; the message is for the user."""
 
 
-def _blocked_rows(scene, area: QRectF):
-    w, h = int(area.width()), int(area.height())
+def _blocked_rows(
+    scene, area: QRectF, scale: float = 1.0, allowed: QPainterPath | None = None, hair=False
+):
+    """The area as rows of pixels (`scale` per unit): 1 = blocked by a line, 0 = free.
+    With `allowed`, everything outside that path is blocked too. `hair`: every line 2 pixels
+    thin (just its middle)."""
+    w, h = int(area.width() * scale), int(area.height() * scale)
     img = QImage(w, h, QImage.Format_Grayscale8)
-    img.fill(255)
     p = QPainter(img)
     p.setRenderHint(QPainter.Antialiasing, False)
-    base = QTransform.fromTranslate(-area.left(), -area.top())
+    base = QTransform.fromTranslate(-area.left(), -area.top()) * QTransform.fromScale(scale, scale)
+    if allowed is None:
+        img.fill(255)
+    else:
+        img.fill(0)
+        p.setTransform(base)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("white"))
+        p.drawPath(allowed)
     for item in scene.items():
         if not isinstance(item, BLOCKING) or not item.isVisible():
             continue
@@ -52,7 +90,14 @@ def _blocked_rows(scene, area: QRectF):
             item.effectiveOpacity() < 1
         ):  # see-through previews (e.g. the symbol ghost) are not part of the drawing
             continue
-        pen = QPen(QColor("black"), max(item.style.width, MIN_BLOCK_WIDTH))
+        if scale == 1.0:
+            width = max(item.style.width, MIN_BLOCK_WIDTH)
+        else:
+            # the real width, at least 2 pixels (in the item's own units: a symbol may be scaled)
+            grow = abs(item.sceneTransform().determinant()) ** 0.5 or 1.0
+            hairline = 2 / (scale * grow)
+            width = hairline if hair else max(item.style.width, hairline)
+        pen = QPen(QColor("black"), width)
         pen.setCapStyle(Qt.RoundCap)
         pen.setJoinStyle(Qt.RoundJoin)
         p.setPen(pen)
@@ -104,7 +149,7 @@ def _flood(rows, w, h, sx, sy):
     return spans
 
 
-def _polygons(spans, origin: QPointF):
+def _polygons(spans, origin: QPointF, scale: float = 1.0):
     # Neighbouring rows of the same width are joined into one rectangle (less work for Qt)
     by_key: dict[tuple[int, int], list[int]] = {}
     for y, x0, x1 in sorted(spans, key=lambda s: (s[1], s[2], s[0])):
@@ -120,13 +165,162 @@ def _polygons(spans, origin: QPointF):
     path = path.simplified()
     polys = []
     for poly in path.toSubpathPolygons():
-        pts = [(p.x() + origin.x(), p.y() + origin.y()) for p in poly]
+        pts = [(p.x() / scale + origin.x(), p.y() / scale + origin.y()) for p in poly]
         if len(pts) > 1 and pts[0] == pts[-1]:
             pts.pop()
         pts = _drop_collinear(pts)
+        if scale > 1:  # the fine staircase becomes straight pieces (far fewer points)
+            pts = _simplify_ring(pts, 1 / scale)
         if len(pts) >= 3:
             polys.append(tuple((round(x, 3), round(y, 3)) for x, y in pts))
     return polys
+
+
+def _spans_path(spans) -> QPainterPath:
+    path = QPainterPath()
+    for y, x0, x1 in spans:
+        path.addRect(QRectF(x0, y, x1 - x0, 1))
+    return path
+
+
+def _line_distance(p, a, b) -> float:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = (dx * dx + dy * dy) ** 0.5
+    if length == 0:
+        return ((p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2) ** 0.5
+    return abs(dx * (a[1] - p[1]) - dy * (a[0] - p[0])) / length
+
+
+def _simplify(pts, tolerance):
+    """Douglas-Peucker for an open run of points (both ends are kept)."""
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        best, far = 0.0, -1
+        for k in range(i + 1, j):
+            d = _line_distance(pts[k], pts[i], pts[j])
+            if d > best:
+                best, far = d, k
+        if far >= 0 and best > tolerance:
+            keep[far] = True
+            stack += [(i, far), (far, j)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def _simplify_ring(pts, tolerance):
+    if len(pts) < 5:
+        return pts
+    a = pts[0]
+    far = max(range(len(pts)), key=lambda k: (pts[k][0] - a[0]) ** 2 + (pts[k][1] - a[1]) ** 2)
+    out = _simplify(pts[: far + 1], tolerance)[:-1] + _simplify([*pts[far:], a], tolerance)[:-1]
+    return out if len(out) >= 3 else pts
+
+
+def _refine(scene, spans, area: QRectF, seed: QPointF):
+    """The coarse area (spans, 1 px = 1 unit) traced again finely. None if that fails."""
+    coarse = _spans_path(spans).translated(area.topLeft())
+    # Room past the coarse edge, enough to reach the middle of the thickest line near it,
+    # also where two lines cross (the real-width lines keep the fine area itself closed)
+    near = coarse.boundingRect().adjusted(-50, -50, 50, 50)
+    widest = max(
+        (
+            i.style.width * (abs(i.sceneTransform().determinant()) ** 0.5)
+            for i in scene.items()
+            if isinstance(i, BLOCKING) and i.sceneBoundingRect().intersects(near)
+        ),
+        default=0.0,
+    )
+    room = FINE_ROOM + 1.5 * widest
+    box = coarse.boundingRect().adjusted(-room - 1, -room - 1, room + 1, room + 1)
+    scale = min(FINE_SCALE, (FINE_MAX_PIXELS / max(box.width() * box.height(), 1)) ** 0.5)
+    if scale < 2:
+        return None  # a very large area: the coarse tracing is fine at that size
+    stroker = QPainterPathStroker()
+    stroker.setWidth(2 * room)
+    allowed = coarse.united(stroker.createStroke(coarse.simplified()))
+    w, h, rows = _blocked_rows(scene, box, scale, allowed)
+    sx, sy = int((seed.x() - box.left()) * scale), int((seed.y() - box.top()) * scale)
+    if not (0 <= sx < w and 0 <= sy < h) or rows[sy][sx]:
+        return None
+    fine = _flood(rows, w, h, sx, sy)
+    if not fine:
+        return None
+    traced = QPainterPath()
+    traced.setFillRule(Qt.OddEvenFill)
+    for poly in _polygons(fine, box.topLeft(), scale):
+        traced.addPolygon(QPolygonF([QPointF(x, y) for x, y in poly]))
+        traced.closeSubpath()
+    if traced.isEmpty():
+        return None
+    # The area up to the middle of the lines, traced with hair-thin lines: it keeps the
+    # extended corners from poking past a line's middle. (Where the middles of two lines do
+    # not meet, it runs on past them; then it limits nothing, and the half width rule holds.)
+    middle = None
+    w, h, hair_rows = _blocked_rows(scene, box, scale, allowed, hair=True)
+    if not hair_rows[sy][sx]:
+        hair = _flood(hair_rows, w, h, sx, sy)
+        if hair:
+            middle = QPainterPath()
+            middle.setFillRule(Qt.OddEvenFill)
+            for poly in _polygons(hair, box.topLeft(), scale):
+                middle.addPolygon(QPolygonF([QPointF(x, y) for x, y in poly]))
+                middle.closeSubpath()
+            edge = QPainterPathStroker()
+            edge.setWidth(3 / scale)  # the hair line's own half width, and a bit
+            middle = middle.united(edge.createStroke(middle))
+    grown = _into_lines(scene, traced.simplified(), 1 / scale, middle)
+    region = Region()
+    # one clean outline (holes by odd-even, as the fill draws them; no overlapping copies)
+    for poly in grown.simplified().toSubpathPolygons():
+        pts = [(p.x(), p.y()) for p in poly]
+        if len(pts) > 1 and pts[0] == pts[-1]:
+            pts.pop()
+        pts = _simplify_ring(_drop_collinear(pts), 0.05)
+        if len(pts) >= 3 and abs(_area(pts)) >= MIN_PIECE:
+            region.append(tuple((round(x, 3), round(y, 3)) for x, y in pts))
+    region.centered = True
+    return region or None
+
+
+def _into_lines(scene, area: QPainterPath, slack: float, middle=None) -> QPainterPath:
+    """`area` (which stops at the edge of the lines around it) extended into those lines up
+    to their middle: by half of each line's width, and only where the line is. So the line
+    covers the new edge, and nothing reaches past a line into the next area. Corners are
+    extended sharp (mitered), so a corner's tip lands where the two lines' middles meet;
+    `middle` (when given) is the farthest the result may reach."""
+    near = area.boundingRect()
+    by_width: dict[float, QPainterPath] = {}  # the lines, by drawn width (scene units)
+    for item in scene.items():
+        if not isinstance(item, BLOCKING) or not _part_of_drawing(item):
+            continue
+        width = item.style.width * (abs(item.sceneTransform().determinant()) ** 0.5)
+        if not item.sceneBoundingRect().adjusted(-width, -width, width, width).intersects(near):
+            continue
+        key = round(width, 3)
+        outline = _drawn_outline(item, exact=True)
+        # merged, not just added: where two lines overlap, added outlines cancel out
+        by_width[key] = by_width[key].united(outline) if key in by_width else outline
+    # The area a hair bigger (it is bordered by lines only, so it grows just under them):
+    # it then overlaps the pieces in the lines, and they join without a seam.
+    seam = QPainterPathStroker()
+    seam.setWidth(2 * slack)
+    result = area.united(seam.createStroke(area))
+    for width, lines in by_width.items():
+        stroker = QPainterPathStroker()
+        stroker.setJoinStyle(Qt.MiterJoin)
+        stroker.setMiterLimit(2)  # square-ish corners reach their tip; no long spikes
+        stroker.setWidth(width + 2 * slack)  # reaches the middle (plus the tracing's slack)
+        reach = area.united(stroker.createStroke(area))
+        if middle is not None:
+            reach = reach.intersected(middle)
+        result = result.united(reach.intersected(lines))
+    return result
+
+
+def _area(pts) -> float:
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])) / 2
 
 
 def _drop_collinear(pts):
@@ -146,6 +340,7 @@ def region_at(scene, point: QPointF):
         raise FillError("Click on the paper.")
     w, h, rows = _blocked_rows(scene, area)
     sx, sy = int(point.x() - area.left()), int(point.y() - area.top())
+    seed = QPointF(sx + 0.5, sy + 0.5)
     if not rows[sy][sx]:
         spans = _flood(rows, w, h, sx, sy)
     else:
@@ -166,16 +361,19 @@ def region_at(scene, point: QPointF):
         for _dist, x, y in sorted(seeds):
             spans = _flood(rows, w, h, x, y)
             if spans is not None:
+                seed = QPointF(x + 0.5, y + 0.5)
                 break
     if spans is None:
         raise FillError("The area is not closed (it has a gap or no border).")
-    polys = _polygons(spans, area.topLeft())
+    polys = _refine(scene, spans, area, seed + area.topLeft()) or Region(
+        _polygons(spans, area.topLeft())
+    )
     if not polys:
         raise FillError("The area is too small.")
     return polys
 
 
-def _drawn_outline(item) -> QPainterPath:
+def _drawn_outline(item, exact: bool = False, extra: float = 0.0) -> QPainterPath:
     """The line of an element as it is drawn (its real width), in scene coordinates."""
     path = QPainterPath()
     if isinstance(item, WireItem):
@@ -188,7 +386,8 @@ def _drawn_outline(item) -> QPainterPath:
     else:
         path = QPainterPath(item._path)
     stroker = QPainterPathStroker()
-    stroker.setWidth(max(item.style.width, MIN_BLOCK_WIDTH))
+    width = item.style.width if exact else max(item.style.width, MIN_BLOCK_WIDTH)
+    stroker.setWidth(width + extra)
     stroker.setCapStyle(Qt.RoundCap)
     stroker.setJoinStyle(Qt.RoundJoin)
     return item.sceneTransform().map(stroker.createStroke(path))
@@ -207,6 +406,7 @@ def shape_at(scene, point: QPointF):
         # (an unfilled shape is clickable only on its line, so look by its box)
         for item in scene.items(point, Qt.IntersectsItemBoundingRect)
         if isinstance(item, (CircleItem, RectItem))
+        and not item.outline_path().isEmpty()  # an X has no inside
         and item.parentItem() is None
         and _part_of_drawing(item)
         and item.outline_path().contains(point)

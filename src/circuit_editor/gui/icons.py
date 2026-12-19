@@ -1,8 +1,8 @@
 """Tool icons.
 
 If resources/icons/<name>.svg exists (e.g. pen.svg), it is used.
-Otherwise a simple built-in icon is drawn. Names: select, pen, circle, semicircle, rect, triangle,
-diamond, hexagon, curve, arrow, shapes, bucket, text, symbols, undo, redo, fit.
+Otherwise a simple built-in icon is drawn. Names: select, pen, circle, ellipse, semicircle, rect, triangle,
+diamond, hexagon, cross, curve, arrow, shapes, bucket, text, symbols, undo, redo, fit.
 """
 
 from pathlib import Path
@@ -62,6 +62,10 @@ def _circle(p):
     p.drawEllipse(QRectF(12, 12, 40, 40))
 
 
+def _ellipse(p):
+    p.drawEllipse(QRectF(8, 18, 48, 28))  # a squashed circle
+
+
 def _semicircle(p):
     path = QPainterPath(QPointF(12, 44))
     path.arcTo(QRectF(12, 24, 40, 40), 180, -180)
@@ -86,6 +90,11 @@ def _diamond(p):
 
 def _hexagon(p):
     _poly(p, [(20, 12), (44, 12), (56, 32), (44, 52), (20, 52), (8, 32)])
+
+
+def _cross(p):
+    p.drawLine(QLineF(12, 12, 52, 52))
+    p.drawLine(QLineF(52, 12, 12, 52))
 
 
 def _arrow(p):
@@ -157,11 +166,13 @@ _DRAWN = {
     "pen": (_pen, False),
     "dot": (_dot, False),
     "circle": (_circle, False),
+    "ellipse": (_ellipse, False),
     "semicircle": (_semicircle, False),
     "rect": (_rect, False),
     "triangle": (_triangle, False),
     "diamond": (_diamond, False),
     "hexagon": (_hexagon, False),
+    "cross": (_cross, False),
     "arrow": (_arrow, False),
     "shapes": (_shapes, False),
     "curve": (_curve, False),

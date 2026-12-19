@@ -33,7 +33,7 @@ from circuit_editor.gui import clipboard
 from circuit_editor.gui.button_order import use_yes_first
 from circuit_editor.gui.commands import FillShapesCommand
 from circuit_editor.gui.icons import make_icon
-from circuit_editor.gui.items import FILLABLE
+from circuit_editor.gui.items import fillable
 from circuit_editor.gui.printing import print_pages, setup_printer
 from circuit_editor.gui.project import Project
 from circuit_editor.gui.side_panel import SHAPE_TOOLS, SidePanel
@@ -483,11 +483,11 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ fill (F)
     def shapes_to_fill(self) -> list:
         """The selected closed shapes; with none selected, the last one drawn on this page."""
-        chosen = [i for i in self.scene.selectedItems() if isinstance(i, FILLABLE)]
+        chosen = [i for i in self.scene.selectedItems() if fillable(i)]
         if chosen or self.scene.selectedItems():
             return chosen
         last = self.scene.last_shape
-        if last is not None and last.scene() is self.scene:
+        if last is not None and last.scene() is self.scene and fillable(last):
             return [last]
         return []
 

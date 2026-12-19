@@ -2,8 +2,8 @@
 
 A simple, open-source editor for electrical schematics, in the spirit of a simplified sPlan.
 
-- Draw with lines, circles and ovals, half circles, rectangles, triangles, diamonds, hexagons,
-  waves, arrows, connection dots, text and fills, on a grid. The Shapes button lists all the shapes.
+- Draw with lines, circles, ellipses, half circles, rectangles, triangles, diamonds, hexagons,
+  X shapes, waves, arrows, connection dots, text and fills, on a grid. The Shapes button lists all the shapes.
 - A panel opens on the right of the drawing with line thickness, line shape and line
   color while you draw, and for the lines and shapes you select (changing them edits the
   selection). Line shapes: solid, dashed, dotted, and two-color stripes, dashes or dots.
@@ -37,7 +37,8 @@ Run the tests with `uv run pytest`.
 | V | Select |
 | W | Pen: click point after point (L-shaped paths), right click or Esc to stop (Shift: any angle) |
 | D | Dot: a filled connection dot where lines touch (click on each point) |
-| K | Circle or oval (Shift: perfect circle) |
+| K | Circle, from its center out (click the center, then a point on the circle) |
+| E | Ellipse (oval), corner to corner (Shift: perfect circle) |
 | H | Half circle |
 | Q | Rectangle (Shift: square) |
 | Z | Wave |

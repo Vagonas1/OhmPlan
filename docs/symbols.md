@@ -76,6 +76,8 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
   filled with it. Set it with F, remove it with Shift+F.
 - `triangle`, `diamond`, `hexagon`: like `rect` (`p` = the 4 corners of the box the shape
   fits in; optional `fill`).
+- `cross`: an X, the two diagonals of its box; like `rect` (`p` = the 4 corners) but it has
+  no inside, so no `fill`.
 - `arrow`: like `line` (`p1`, `p2`, style); the arrowhead is at `p2`. Its size depends only on
   the line width (2.5 mm + 2 × width: 3.5 mm for a 0.5 mm line), not on the arrow's length.
 - `rect`: `p` = its 4 corners in order (a rectangle or square, outline only), and the same
@@ -83,7 +85,10 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 - `curve`: `p` = exactly 4 points of a cubic Bézier curve (start, two control points, end), and
   the same style fields as a line. The Wave tool makes an "S" line (the ~ sign).
 - `fill`: `polys` = a list of polygons (outer edge and holes, each with at least 3 points) and
-  `color`. Made by the Fill tool; drawn below the lines.
+  `color`. Made by the Fill tool; drawn below the lines. Optional `edge`: `"center"` when
+  the polygons' edge lies on the middle of the lines around them (fills made now; they stay
+  hidden under the lines when the drawing is resized), `"inside"` (the default, older
+  fills) when it lies a little inside the lines.
 - `dot`: `c` (center), `color` and optional `r` (radius; without it 3.2 = a dot 1.6 mm across):
   a filled connection dot; resize it with the selection handles. Made by the
   Dot tool (D).

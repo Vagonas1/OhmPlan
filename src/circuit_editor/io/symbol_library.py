@@ -76,7 +76,7 @@ def _color(d: dict, key: str, default: str) -> str:
 
 
 # shapes stored as the 4 corners of their box
-BOX_KINDS = ("rect", "ellipse", "triangle", "diamond", "hexagon")
+BOX_KINDS = ("rect", "ellipse", "triangle", "diamond", "hexagon", "cross")
 
 
 def _fill(d: dict) -> dict:
@@ -103,7 +103,11 @@ def validate_item(d) -> dict:
             if total > MAX_POLY_POINTS:
                 raise SymbolError("the filled area has too many points")
             clean.append([_point({"v": pt}, "v") for pt in poly])
-        return {"type": "fill", "polys": clean, "color": _color(d, "color", "#d93025")}
+        edge = d.get("edge", "inside")
+        if edge not in ("inside", "center"):
+            raise SymbolError("a filled area's 'edge' must be 'inside' or 'center'")
+        out = {"type": "fill", "polys": clean, "color": _color(d, "color", "#d93025")}
+        return {**out, "edge": "center"} if edge == "center" else out
     if kind in ("line", "arrow", "circle", "semicircle", "curve", *BOX_KINDS):
         width = _number(d, "width", 2.0)
         if not 0 < width <= 100:
@@ -124,7 +128,8 @@ def validate_item(d) -> dict:
             clean = [_point({"v": pt}, "v") for pt in pts]
             if kind != "curve" and len({tuple(pt) for pt in clean}) < 3:
                 raise SymbolError(f"a {kind} must not be flat")
-            return {"type": kind, "p": clean, **style, **_fill(d)}
+            fill = _fill(d) if kind != "cross" else {}  # an X has no inside
+            return {"type": kind, "p": clean, **style, **fill}
         if kind == "circle":
             radius = _number(d, "r")
             if not 0 < radius <= 100000:

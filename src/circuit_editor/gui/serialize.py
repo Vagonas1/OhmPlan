@@ -86,6 +86,7 @@ def _fill_dict(g, color) -> dict:
         "type": "fill",
         "polys": [[[round(x, 3), round(y, 3)] for x, y in poly] for poly in g.polys],
         "color": color,
+        **({"edge": "center"} if g.centered else {}),
     }
 
 

@@ -24,6 +24,9 @@ from circuit_editor.gui.fill import FillError, region_at, shape_at
 from circuit_editor.gui.items import (
     TRANSFORMABLE,
     ArrowItem,
+    CircleItem,
+    CirclePreview,
+    CrossItem,
     CurveItem,
     CurvePreview,
     DiamondItem,
@@ -480,16 +483,75 @@ class RectTool(PenTool):
         return True
 
 
-class CircleTool(RectTool):
-    """Circle or oval, drawn like a rectangle: the first click is one corner of its box, the
+class EllipseTool(RectTool):
+    """Ellipse (oval), drawn like a rectangle: the first click is one corner of its box, the
     second click the opposite corner (both snap to the grid). Shift: a perfect circle.
     Right click/Esc: cancel, again: Select. Color, width and line type are the pen's."""
 
-    name = "Circle"
-    shortcut = "K"
+    name = "Ellipse"
+    shortcut = "E"
     preview_class = EllipsePreview
     item_class = EllipseItem
-    undo_text = "Add circle"
+    undo_text = "Add ellipse"
+
+
+class CircleTool(PenTool):
+    """Circle from its middle: the first click is the center, the second click a point on
+    the circle; it grows evenly in every direction. The radius snaps to the grid
+    (Shift: finer). Right click/Esc: cancel, again: Select. Color, width and line type are
+    the pen's."""
+
+    name = "Circle"
+    shortcut = "K"
+
+    def __init__(self):
+        super().__init__()
+        self._preview: CirclePreview | None = None
+
+    def _target(self, view, pos, shift):
+        scene = view.scene()
+        return scene.snap(pos, scene.step(shift))
+
+    def radius_for(self, view, end: QPointF, shift=False) -> float:
+        """The radius for the mouse at `end`: its distance from the center, on the grid."""
+        step = view.scene().step(shift)
+        dist = math.hypot(end.x() - self.start.x(), end.y() - self.start.y())
+        return round(dist / step) * step
+
+    def _update_preview(self, view, end, shift=False):
+        r = self.radius_for(view, end, shift)
+        if r <= 0:
+            if self._preview is not None:
+                self._preview.hide()
+            return
+        if self._preview is None:
+            self._preview = CirclePreview()
+            view.scene().addItem(self._preview)
+        self._preview.show()
+        self._preview.set(self.start, r, view.scene().pen_style)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        if self.start is None:
+            self.start = self._target(view, pos, shift)
+            return True
+        r = self.radius_for(view, pos, shift)  # the real mouse point: also small circles
+        if r > 0:
+            item = CircleItem(self.start, r, view.scene().pen_style)
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add circle"))
+            view.scene().last_shape = item  # F fills it when nothing is selected
+            self._cancel(view)
+        return True
+
+    def _refresh(self, view, shift):
+        if self.start is not None and self._last_pos is not None:
+            self._update_preview(view, self._last_pos, shift)
 
 
 class TriangleTool(RectTool):
@@ -517,6 +579,15 @@ class HexagonTool(RectTool):
     shortcut = ""
     item_class = HexagonItem
     undo_text = "Add hexagon"
+
+
+class CrossTool(RectTool):
+    """X in a box: click one corner, then the opposite one. Shift: equal box sides."""
+
+    name = "X"
+    shortcut = ""
+    item_class = CrossItem
+    undo_text = "Add X"
 
 
 class CurveTool(PenTool):
@@ -708,7 +779,7 @@ class BucketTool(Tool):
         except FillError as e:
             view.message.emit(str(e))
             return False
-        new = FillItem(polys, color)
+        new = FillItem(polys, color, getattr(polys, "centered", False))
         same = new.scene_bounds()
         for item in scene.items(pos):
             if isinstance(item, FillItem):

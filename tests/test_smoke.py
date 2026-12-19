@@ -1192,62 +1192,62 @@ def ellipses(win):
     return [i for i in win.scene.items() if isinstance(i, EllipseItem) and i.parentItem() is None]
 
 
-def test_circle_tool_draws_an_oval_in_a_box_and_undoes(win):
+def test_ellipse_tool_draws_an_oval_in_a_box_and_undoes(win):
     assert (
-        "circle" in win._tool_actions and win._tool_actions["circle"].shortcut().toString() == "K"
+        "ellipse" in win._tool_actions and win._tool_actions["ellipse"].shortcut().toString() == "E"
     )
-    win.view.set_tool("circle")
+    win.view.set_tool("ellipse")
     click(win.view, 203, 197)  # one corner of the box snaps to (200, 200)
-    assert win.view.tools["circle"].start == QPointF(200, 200)
+    assert win.view.tools["ellipse"].start == QPointF(200, 200)
     click(win.view, 397, 283)  # opposite corner (400, 280): an oval 200 wide, 80 high
     (e,) = ellipses(win)
     assert e.corners() == ((200, 200), (400, 200), (400, 280), (200, 280))
     b = e.scene_bounds()
     assert (b.left(), b.top(), b.right(), b.bottom()) == pytest.approx((200, 200, 400, 280))
-    assert win.view.tools["circle"]._preview is None  # the preview is removed
+    assert win.view.tools["ellipse"]._preview is None  # the preview is removed
     win.scene.undo_stack.undo()
     assert ellipses(win) == []
     win.scene.undo_stack.redo()
     assert len(ellipses(win)) == 1
 
 
-def test_circle_tool_right_click_returns_to_select_and_empty_box_adds_nothing(win):
-    win.view.set_tool("circle")
+def test_ellipse_tool_right_click_returns_to_select_and_empty_box_adds_nothing(win):
+    win.view.set_tool("ellipse")
     click(win.view, 200, 200)
     click(win.view, 200, 200)  # same click: an empty box
     click(win.view, 400, 200)  # a box with no height
-    assert ellipses(win) == [] and win.view.tools["circle"].start is not None
+    assert ellipses(win) == [] and win.view.tools["ellipse"].start is not None
     QTest.mouseClick(
         win.view.viewport(), Qt.RightButton, Qt.NoModifier, win.view.mapFromScene(QPointF(300, 300))
     )
-    assert win.view.tools["circle"].start is None and ellipses(win) == []
-    assert win.view.tool is win.view.tools["circle"]  # the first right click drops the circle
+    assert win.view.tools["ellipse"].start is None and ellipses(win) == []
+    assert win.view.tool is win.view.tools["ellipse"]  # the first right click drops the circle
     QTest.mouseClick(
         win.view.viewport(), Qt.RightButton, Qt.NoModifier, win.view.mapFromScene(QPointF(300, 300))
     )
     assert win.view.tool is win.view.tools["select"]  # the second goes back to Select
-    assert win._tool_actions["select"].isChecked() and not win._tool_actions["circle"].isChecked()
-    # also with nothing being drawn: right click in the Circle tool goes back to Select
-    win.view.set_tool("circle")
+    assert win._tool_actions["select"].isChecked() and not win._tool_actions["ellipse"].isChecked()
+    # also with nothing being drawn: right click in the Ellipse tool goes back to Select
+    win.view.set_tool("ellipse")
     QTest.mouseClick(
         win.view.viewport(), Qt.RightButton, Qt.NoModifier, win.view.mapFromScene(QPointF(300, 300))
     )
     assert win.view.tool is win.view.tools["select"]
     # Esc only drops the circle, the tool stays
-    win.view.set_tool("circle")
+    win.view.set_tool("ellipse")
     click(win.view, 200, 200)
     QTest.keyClick(win.view, Qt.Key_Escape)
-    assert win.view.tools["circle"].start is None and win.view.tool is win.view.tools["circle"]
+    assert win.view.tools["ellipse"].start is None and win.view.tool is win.view.tools["ellipse"]
     QTest.keyClick(win.view, Qt.Key_Escape)  # Esc again: back to Select
     assert win.view.tool is win.view.tools["select"]
 
 
-def test_circle_tool_shift_makes_a_perfect_circle(win):
-    win.view.set_tool("circle")
+def test_ellipse_tool_shift_makes_a_perfect_circle(win):
+    win.view.set_tool("ellipse")
     click(win.view, 200, 200)
     hover(win.view, 260, 380)
     QTest.keyPress(win.view, Qt.Key_Shift)  # the preview turns into a circle at once
-    preview = win.view.tools["circle"]._preview.boundingRect()
+    preview = win.view.tools["ellipse"]._preview.boundingRect()
     assert preview.width() == pytest.approx(preview.height())
     QTest.keyRelease(win.view, Qt.Key_Shift)
     click(win.view, 260, 380, Qt.ShiftModifier)  # the longer side wins: 180 × 180
@@ -1256,7 +1256,7 @@ def test_circle_tool_shift_makes_a_perfect_circle(win):
     b = e.scene_bounds()
     assert b.width() == pytest.approx(180) and b.height() == pytest.approx(180)
     assert b.center() == QPointF(290, 290)
-    win.view.set_tool("circle")
+    win.view.set_tool("ellipse")
     click(win.view, 600, 400)
     click(win.view, 500, 380, Qt.ShiftModifier)  # up and to the left works too: 100 × 100
     e2 = next(i for i in ellipses(win) if i is not e)
@@ -1264,11 +1264,11 @@ def test_circle_tool_shift_makes_a_perfect_circle(win):
     assert (b.left(), b.top(), b.right(), b.bottom()) == pytest.approx((500, 300, 600, 400))
 
 
-def test_circle_uses_pen_style_and_style_controls_change_it(win):
+def test_ellipse_uses_pen_style_and_style_controls_change_it(win):
     from circuit_editor.gui.style import DASHED
 
     win.style_controls.apply(color="#d93025", width=4.0, dash=DASHED)
-    win.view.set_tool("circle")
+    win.view.set_tool("ellipse")
     click(win.view, 200, 200)
     click(win.view, 300, 300)
     (c,) = ellipses(win)
@@ -2434,11 +2434,13 @@ def test_toolbar_has_one_shapes_button_and_no_style_buttons(win):
         assert gone not in texts
     assert set(win.side_panel.shape_buttons) == {
         "circle",
+        "ellipse",
         "semicircle",
         "rect",
         "triangle",
         "diamond",
         "hexagon",
+        "cross",
         "curve",
         "arrow",
     }
@@ -3790,3 +3792,213 @@ def test_selected_fill_glow_is_smooth_cached_and_follows_moves(win):
     f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromTranslate(50, 0)))
     win.view.viewport().repaint()
     assert abs(f._glow.boundingRect().center().x() - 350) < 1  # moved with the fill
+
+
+# --- fills follow thin lines closely (fine second tracing) ---
+def test_lamp_wedge_fill_stays_inside_thin_lines_without_gaps(win):
+    import math
+
+    from circuit_editor.gui.fill import region_at
+    from circuit_editor.gui.items import CircleItem, WireItem
+    from circuit_editor.gui.style import LineStyle
+
+    thin = LineStyle(width=1.0)
+    c, r = QPointF(300, 300), 40
+    d = r / math.sqrt(2)
+    win.scene.addItem(CircleItem(c, r, thin))
+    win.scene.addItem(WireItem(QPointF(300 - d, 300 - d), QPointF(300 + d, 300 + d), thin))
+    win.scene.addItem(WireItem(QPointF(300 - d, 300 + d), QPointF(300 + d, 300 - d), thin))
+    polys = region_at(win.scene, QPointF(300, 280))  # the top wedge of the X
+    assert polys.centered  # its edge lies on the middle of the lines: no strip around it
+    reach = 0.0
+    for poly in polys:
+        assert len(poly) < 300  # straight pieces, not a fine staircase
+        for x, y in poly:
+            dist = math.hypot(x - 300, y - 300)
+            assert dist + reach <= r + 0.5  # never past the outer edge of the thin circle
+            # never past the far edge of the X lines (the wedge is above both)
+            for sgn in (1, -1):
+                side = ((y - 300) + sgn * (x - 300)) / math.sqrt(2)  # < 0 above the line
+                assert side - reach <= 0.5
+    # and it reaches under the lines everywhere along the arc: no white sliver
+    path_pts = [p for poly in polys for p in poly]
+    on_arc = [
+        p
+        for p in path_pts
+        if abs(math.hypot(p[0] - 300, p[1] - 300) - r) < 1.5
+        and min(abs(p[0] - p[1]), abs(p[0] + p[1] - 600)) / math.sqrt(2) > 1.5  # not at the X
+    ]
+    assert len(on_arc) > 5
+    assert all(math.hypot(x - 300, y - 300) + reach >= r - 0.45 for x, y in on_arc)  # edge: r-0.5
+
+
+# --- the X shape ---
+def test_x_shape_is_drawn_from_the_shapes_list_and_saved(win):
+    from circuit_editor.gui.items import CrossItem
+    from circuit_editor.gui.serialize import item_from_record, item_record
+    from circuit_editor.io.symbol_library import validate_item
+
+    win.side_panel.shape_buttons["cross"].click()
+    assert win.view.tool is win.view.tools["cross"]
+    click(win.view, 200, 200)
+    click(win.view, 260, 240)
+    (x,) = [i for i in win.scene.items() if isinstance(i, CrossItem)]
+    b = x.scene_bounds()
+    assert (b.left(), b.top(), b.right(), b.bottom()) == (200, 200, 260, 240)
+    # the click zone is the two diagonals, not the empty corners of the box
+    assert x.shape().contains(QPointF(230, 220))  # where they cross
+    assert not x.shape().contains(QPointF(230, 203))  # top middle: empty
+    # an X has no inside: F does not fill it, the bucket does not take it as a shape
+    QTest.keyClick(win.view, Qt.Key_F)
+    assert x.fill_color is None
+    x.setSelected(True)
+    QTest.keyClick(win.view, Qt.Key_F)
+    assert x.fill_color is None
+    # saved and loaded back
+    rec = item_record(x)
+    assert rec["type"] == "cross" and "fill" not in rec
+    again = item_from_record(validate_item({**rec, "fill": "#ff0000"}))  # fill is ignored
+    assert again.fill_color is None
+    assert isinstance(again, CrossItem) and again.corners() == x.corners()
+
+
+def test_x_splits_a_box_into_four_areas_for_the_bucket(win):
+    from circuit_editor.gui.items import CrossItem, rect_corners
+
+    _keep = add_box(win, 200, 200, 280, 280)
+    win.scene.addItem(CrossItem(rect_corners(QPointF(200, 200), QPointF(280, 280))))
+    win.view.set_tool("bucket")
+    click(win.view, 240, 210)  # the top wedge
+    (f,) = fills(win)
+    b = f.scene_bounds()
+    assert b.top() < 205 and b.bottom() < 242 and b.left() < 205 and b.right() > 275
+
+
+# --- fills keep touching the lines when the drawing is made bigger ---
+def test_lamp_fills_stay_on_the_lines_when_enlarged(win):
+    import math
+
+    from circuit_editor.gui.items import CircleItem, FillItem, WireItem
+    from circuit_editor.gui.serialize import item_from_record, item_record
+    from circuit_editor.gui.style import LineStyle
+    from circuit_editor.io.symbol_library import validate_item
+
+    thin = LineStyle(width=1.0)
+    d = 20 / math.sqrt(2)
+    win.scene.addItem(CircleItem(QPointF(300, 300), 20, thin))
+    win.scene.addItem(WireItem(QPointF(300 - d, 300 - d), QPointF(300 + d, 300 + d), thin))
+    win.scene.addItem(WireItem(QPointF(300 - d, 300 + d), QPointF(300 + d, 300 - d), thin))
+    win.view.set_tool("bucket")
+    for x, y in ((300, 290), (310, 300), (300, 310), (290, 300)):
+        click(win.view, x, y)
+    assert len(fills(win)) == 4 and all(f.geometry().centered for f in fills(win))
+    win.view.set_tool("select")
+    for item in win.scene.items():
+        if item.parentItem() is None:
+            item.setSelected(True)
+    sel = win.scene.selection
+    sel.rebuild_now()
+    corner = max(sel._handles, key=lambda h: h.pos().x() + h.pos().y())
+    sel.begin_drag(corner, corner.pos())
+    sel.drag(corner.pos() + QPointF(160, 160), False)  # 5 times bigger
+    sel.end_drag()
+    settle()
+    (circle,) = [i for i in win.scene.items() if isinstance(i, CircleItem)]
+    c, r = circle.center(), circle.radius()
+    assert r > 90
+    # each fill reaches the middle of the circle line, and never past its outside edge
+    for f in fills(win):
+        dists = [math.hypot(x - c.x(), y - c.y()) for poly in f.geometry().polys for x, y in poly]
+        assert max(dists) <= r + 0.5
+        assert max(dists) >= r - 0.5  # (the line is 1 unit wide: hidden under it)
+    # saved and loaded, it stays centered
+    rec = item_record(fills(win)[0])
+    assert rec["edge"] == "center"
+    again = item_from_record(validate_item(rec))
+    assert isinstance(again, FillItem) and again.geometry().centered
+    # older fills (without "edge") keep the strip that reaches under the lines
+    old = item_from_record(validate_item({k: v for k, v in rec.items() if k != "edge"}))
+    assert not old.geometry().centered and not old._edge.isEmpty()
+
+
+def test_moving_a_selected_fill_shifts_its_glow_instead_of_rebuilding_it(win):
+    from PySide6.QtGui import QTransform
+
+    from circuit_editor.gui.items import FillItem
+
+    f = FillItem([staircase_circle(300, 300, 60)], "#d93025", centered=True)
+    win.scene.addItem(f)
+    f.setSelected(True)
+    win.view.viewport().repaint()
+    glow = f._glow
+    calls = []
+    f._make_glow = lambda: calls.append(1) or glow  # would be a rebuild
+    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromTranslate(30, -10)))
+    win.view.viewport().repaint()
+    assert not calls  # just shifted along
+    assert f._glow.boundingRect().center() == glow.boundingRect().center() + QPointF(30, -10)
+    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromScale(1.5, 1.5)))
+    win.view.viewport().repaint()
+    assert calls  # resized: made again
+
+
+# --- Circle grows from its middle ---
+def test_circle_tool_grows_from_the_center_and_can_be_filled(win):
+    assert win._tool_actions["circle"].shortcut().toString() == "K"
+    win.side_panel.shape_buttons["circle"].click()
+    assert win.view.tool is win.view.tools["circle"]
+    click(win.view, 302, 298)  # the center snaps to (300, 300)
+    hover(win.view, 300, 361)
+    preview = win.view.tools["circle"]._preview.boundingRect()
+    assert preview.center() == QPointF(300, 300)  # the preview grows from the middle
+    click(win.view, 341, 342)  # 41 * sqrt(2) = 58 from the center: radius 60 (grid)
+    (c,) = circles(win)
+    assert c.center() == QPointF(300, 300) and c.radius() == 60
+    assert win.view.tools["circle"]._preview is None and ellipses(win) == []
+    QTest.keyClick(win.view, Qt.Key_F)  # F fills the circle just drawn
+    assert c.fill_color is not None
+    win.scene.undo_stack.undo()
+    win.scene.undo_stack.undo()
+    assert circles(win) == []
+
+
+def test_circle_tool_shift_gives_a_finer_radius_and_right_click_stops(win):
+    win.view.set_tool("circle")
+    click(win.view, 300, 300)
+    click(win.view, 300, 300)  # no radius: nothing is drawn, still waiting
+    assert circles(win) == [] and win.view.tools["circle"].start is not None
+    click(win.view, 300, 333, Qt.ShiftModifier)  # fine step (5): radius 35
+    (c,) = circles(win)
+    assert c.radius() == 35
+    QTest.mouseClick(
+        win.view.viewport(), Qt.RightButton, Qt.NoModifier, win.view.mapFromScene(QPointF(300, 300))
+    )
+    assert win.view.tool is win.view.tools["select"]  # nothing in progress: back to Select
+
+
+def test_lamp_fill_does_not_spill_past_a_thinner_x(win):
+    """Thick circle, thin X whose ends stop just short of the circle's middle (they still
+    touch the thick line): each wedge stays on its own side of the X lines."""
+    import math
+
+    from circuit_editor.gui.fill import region_at
+    from circuit_editor.gui.items import CircleItem, WireItem
+    from circuit_editor.gui.style import LineStyle
+
+    thick, thin = LineStyle(width=8.0), LineStyle(width=2.0)
+    win.scene.addItem(CircleItem(QPointF(300, 300), 60, thick))
+    a = 40  # the X's ends are 56.6 from the center: inside the circle line (56..64)
+    win.scene.addItem(WireItem(QPointF(300 - a, 300 - a), QPointF(300 + a, 300 + a), thin))
+    win.scene.addItem(WireItem(QPointF(300 - a, 300 + a), QPointF(300 + a, 300 - a), thin))
+    for seed, (hu, hv) in ((QPointF(300, 270), (0, -1)), (QPointF(330, 300), (1, 0))):
+        polys = region_at(win.scene, seed)
+        assert polys.centered
+        s1 = 1 if hu - hv > 0 else -1
+        s2 = 1 if hu + hv > 0 else -1
+        for poly in polys:
+            for x, y in poly:
+                u, v = x - 300, y - 300
+                if math.hypot(u, v) > 56 - 0.05:
+                    continue  # under the thick circle line
+                past = max(-s1 * (u - v), -s2 * (u + v)) / math.sqrt(2)
+                assert past <= 0.5  # at most to the middle of the X line (half width 1)
