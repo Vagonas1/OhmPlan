@@ -42,6 +42,9 @@ class CircuitView(QGraphicsView):
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
         self.setViewportUpdateMode(QGraphicsView.SmartViewportUpdate)
+        # The paper and its dot grid are kept as a picture: when panning, only the newly
+        # shown strip is drawn, not every dot again (zooming redraws it all, as it must).
+        self.setCacheMode(QGraphicsView.CacheBackground)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -80,6 +83,7 @@ class CircuitView(QGraphicsView):
         self.finish_text(True)
         self.tool.deactivate(self)
         self.setScene(scene)
+        self.resetCachedContent()  # the kept picture of the paper belongs to the old page
         self.tool.activate(self)
 
     # --- tools ---

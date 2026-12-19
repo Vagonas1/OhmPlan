@@ -907,6 +907,37 @@ class FillGeom:
 
 FILL_Z = -5  # the fill is below the lines
 FILL_OVERLAP = 2.0  # the fill reaches a little under the lines, so no white gaps show at the edge
+FILL_GLOW = 6.0  # width of the blue glow along the edge of a selected fill
+
+
+def smooth_ring(pts, step: float = 1.0, reach: int = 6) -> list[QPointF]:
+    """A closed polygon traced on a pixel grid (a staircase) as an even, smooth line:
+    points every `step` along the edge, each the average of its neighbours up to `reach`
+    steps away on both sides. Small steps vanish; the shape stays (corners get rounded
+    a little)."""
+    ring = [QPointF(x, y) for x, y in pts]
+    samples, carry = [], 0.0
+    for i, a in enumerate(ring):
+        b = ring[(i + 1) % len(ring)]
+        length = QLineF(a, b).length()
+        t = carry
+        while t < length:
+            samples.append(a + (b - a) * (t / length))
+            t += step
+        carry = t - length
+    n = len(samples)
+    if n < 2 * reach + 3:
+        return ring
+    k = 2 * reach + 1
+    out = []
+    sx = sum(p.x() for p in samples[-reach:] + samples[: reach + 1])
+    sy = sum(p.y() for p in samples[-reach:] + samples[: reach + 1])
+    for i in range(n):  # a running sum: one pass, whatever the size
+        out.append(QPointF(sx / k, sy / k))
+        leaving, entering = samples[(i - reach) % n], samples[(i + reach + 1) % n]
+        sx += entering.x() - leaving.x()
+        sy += entering.y() - leaving.y()
+    return out
 
 
 class FillItem(QGraphicsItem):
@@ -920,6 +951,8 @@ class FillItem(QGraphicsItem):
         self._color = color
         self._polys = ()
         self._path = QPainterPath()
+        self._edge = QPainterPath()
+        self._glow = None  # the selection glow, made when first needed
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
         self.setZValue(FILL_Z)
         self.set_geometry(FillGeom(tuple(tuple(tuple(p) for p in poly) for poly in polys)))
@@ -944,7 +977,27 @@ class FillItem(QGraphicsItem):
             path.addPolygon(QPolygonF([QPointF(x, y) for x, y in poly]))
             path.closeSubpath()
         self._path = path
+        # The strip that reaches under the lines, made once here, not on every repaint.
+        # Square corners: rounded ones on a long stepped edge made panning stutter.
+        stroker = QPainterPathStroker()
+        stroker.setWidth(FILL_OVERLAP)
+        stroker.setJoinStyle(Qt.MiterJoin)
+        self._edge = stroker.createStroke(path)
+        self._glow = None
         self.update()
+
+    def _make_glow(self) -> QPainterPath:
+        """A smooth band along the edge. A filled area is traced on a pixel grid, so its
+        edge is a staircase; the glow follows a smoothed copy of it, so it looks even."""
+        outline = QPainterPath()
+        for poly in self._polys:
+            outline.addPolygon(QPolygonF(smooth_ring(poly)))
+            outline.closeSubpath()
+        stroker = QPainterPathStroker()
+        stroker.setWidth(FILL_GLOW)
+        stroker.setJoinStyle(Qt.RoundJoin)
+        stroker.setCapStyle(Qt.RoundCap)
+        return stroker.createStroke(outline).simplified()
 
     @staticmethod
     def mapped_geometry(g: FillGeom, transform: QTransform) -> FillGeom:
@@ -976,15 +1029,16 @@ class FillItem(QGraphicsItem):
 
     def paint(self, painter, option, widget=None):
         color = QColor(self._color)
-        pen = QPen(color, FILL_OVERLAP)
-        pen.setJoinStyle(Qt.RoundJoin)
-        painter.setPen(pen)
+        painter.setPen(Qt.NoPen)
         painter.setBrush(color)
         painter.drawPath(self._path)
+        painter.drawPath(self._edge)
         if self.isSelected():
-            painter.setBrush(Qt.NoBrush)
-            painter.setPen(QPen(SELECTED_COLOR, 2, Qt.DashLine))
-            painter.drawPath(self._path)
+            # The same soft blue glow as selected lines and shapes, along the whole edge
+            if self._glow is None:
+                self._glow = self._make_glow()
+            painter.setBrush(HALO_COLOR)
+            painter.drawPath(self._glow)
 
 
 FONT_PX = 100  # text is built as a path at this size, then scaled (same on every system)

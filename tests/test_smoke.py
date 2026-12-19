@@ -3688,3 +3688,105 @@ def test_selected_elements_draw_only_inside_their_area(win):
         }
         leaks = {name: drawn_outside(item) for name, item in items.items()}
         assert all(v == 0 for v in leaks.values()), (width, leaks)
+
+
+# --- smooth panning: fills keep a ready edge, the paper is cached ---
+def test_fill_edge_is_built_once_and_follows_moves(win):
+    from PySide6.QtGui import QTransform
+
+    from circuit_editor.gui.items import FILL_OVERLAP, FillItem
+
+    f = FillItem([[(0, 0), (100, 0), (100, 60), (0, 60)]], "#1a73e8")
+    win.scene.addItem(f)
+    edge = f._edge.boundingRect()
+    assert edge.left() == pytest.approx(-FILL_OVERLAP / 2)  # reaches a little under the lines
+    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromTranslate(40, 20)))
+    assert f._edge.boundingRect().left() == pytest.approx(40 - FILL_OVERLAP / 2)  # moved along
+
+
+def test_panned_view_looks_the_same_as_a_fresh_redraw(win):
+    from PySide6.QtWidgets import QGraphicsView
+
+    from circuit_editor.gui.items import CircleItem, CurveItem, s_curve
+
+    assert win.view.cacheMode() == QGraphicsView.CacheBackground
+    win.scene.addItem(CircleItem(QPointF(300, 300), 100))
+    win.scene.addItem(CurveItem(s_curve(QPointF(300, 200), QPointF(300, 400))))
+    win.view.set_tool("bucket")
+    click(win.view, 250, 300)
+    click(win.view, 350, 300)
+    assert len(fills(win)) == 2
+    win.view.set_tool("select")
+    for zoom in (1, 8):
+        win.view.resetTransform()
+        win.view.scale(zoom, zoom)
+        win.view.centerOn(QPointF(300, 300))
+        settle()
+        hb, vb = win.view.horizontalScrollBar(), win.view.verticalScrollBar()
+        for i in range(15):  # pan in small steps, as with the middle button
+            hb.setValue(hb.value() + 7)
+            vb.setValue(vb.value() + (3 if i % 3 else -5))
+            QApplication.processEvents()
+        panned = win.view.viewport().grab().toImage()
+        win.view.resetCachedContent()
+        win.view.viewport().repaint()
+        fresh = win.view.viewport().grab().toImage()
+        assert panned == fresh, zoom  # no seams or leftovers from the cached paper
+
+
+# --- a selected fill gets a smooth, even blue glow ---
+def staircase_circle(cx, cy, r):
+    """A circle as the bucket traces it: a staircase of whole-unit steps."""
+    import math
+
+    pts = []
+    for k in range(720):
+        a = 2 * math.pi * k / 720
+        p = (round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))
+        if not pts or p != pts[-1]:
+            if pts and p[0] != pts[-1][0] and p[1] != pts[-1][1]:
+                pts.append((p[0], pts[-1][1]))  # a step: across, then down
+            pts.append(p)
+    return pts[:-1] if pts[0] == pts[-1] else pts
+
+
+def test_smooth_ring_irons_out_the_pixel_steps():
+    import math
+
+    from circuit_editor.gui.items import smooth_ring
+
+    steps = staircase_circle(0, 0, 60)
+    smooth = smooth_ring(steps)
+    # it stays on the circle...
+    assert all(abs(math.hypot(p.x(), p.y()) - 60) < 1.0 for p in smooth)
+
+    # ...and turns evenly: no sharp corners left from the steps
+    def turn(a, b, c):
+        d1 = math.atan2(b.y() - a.y(), b.x() - a.x())
+        d2 = math.atan2(c.y() - b.y(), c.x() - b.x())
+        return abs((d2 - d1 + math.pi) % (2 * math.pi) - math.pi)
+
+    n = len(smooth)
+    worst = max(turn(smooth[i - 1], smooth[i], smooth[(i + 1) % n]) for i in range(n))
+    assert math.degrees(worst) < 10  # the staircase itself turns by 90° at every step
+
+
+def test_selected_fill_glow_is_smooth_cached_and_follows_moves(win):
+    from PySide6.QtGui import QTransform
+
+    from circuit_editor.gui.items import FillItem
+
+    f = FillItem([staircase_circle(300, 300, 60)], "#d93025")
+    win.scene.addItem(f)
+    assert f._glow is None  # nothing is made until it is selected
+    f.setSelected(True)
+    win.view.viewport().repaint()
+    glow = f._glow
+    assert glow is not None and not glow.isEmpty()
+    win.view.viewport().repaint()
+    assert f._glow is glow  # made once, reused for every repaint
+    b = glow.boundingRect()
+    assert abs(b.center().x() - 300) < 1 and abs(b.width() - (120 + 6)) < 3  # along the edge
+    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromTranslate(50, 0)))
+    win.view.viewport().repaint()
+    assert abs(f._glow.boundingRect().center().x() - 350) < 1  # moved with the fill
