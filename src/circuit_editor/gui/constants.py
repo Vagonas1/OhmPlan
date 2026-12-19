@@ -1,5 +1,7 @@
 """Shared constants and helper functions."""
 
+import math
+
 from PySide6.QtCore import QPointF, QRectF
 
 # Scene units: 1 mm = 4 units
@@ -36,3 +38,39 @@ def shift_step(zoom: float) -> float:
 
 def snap(point: QPointF, step: float = GRID) -> QPointF:
     return QPointF(round(point.x() / step) * step, round(point.y() / step) * step)
+
+
+# --- staying on the paper: nothing is drawn, moved or placed outside it ---
+def on_paper(p: QPointF) -> QPointF:
+    """The point, moved onto the paper if it is off it."""
+    return QPointF(
+        min(max(p.x(), PAGE.left()), PAGE.right()), min(max(p.y(), PAGE.top()), PAGE.bottom())
+    )
+
+
+def into_paper(rect: QRectF, step: float) -> QPointF:
+    """How far to move `rect` (in whole grid steps) so it lies on the paper; (0, 0) when it
+    already does. Wider than the paper: its left/top edge goes on the paper."""
+
+    def shift(low, high, page_low, page_high):
+        if low < page_low or high - low > page_high - page_low:
+            return math.ceil((page_low - low) / step - 1e-9) * step
+        if high > page_high:
+            return -math.ceil((high - page_high) / step - 1e-9) * step
+        return 0.0
+
+    return QPointF(
+        shift(rect.left(), rect.right(), PAGE.left(), PAGE.right()),
+        shift(rect.top(), rect.bottom(), PAGE.top(), PAGE.bottom()),
+    )
+
+
+def room_on_paper(center: QPointF, step: float) -> float:
+    """The largest radius (in whole grid steps) around `center` that stays on the paper."""
+    room = min(
+        center.x() - PAGE.left(),
+        PAGE.right() - center.x(),
+        center.y() - PAGE.top(),
+        PAGE.bottom() - center.y(),
+    )
+    return max(0.0, math.floor(room / step + 1e-9) * step)

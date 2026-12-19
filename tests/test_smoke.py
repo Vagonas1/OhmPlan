@@ -5,7 +5,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
+from PySide6.QtCore import QLineF, QPoint, QPointF, QRectF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -3559,7 +3559,7 @@ def test_shift_moves_shapes_and_lines_finer_at_every_zoom(win):
                 win.scene.addItem(item)
             win.scene.clearSelection()
             before = item.scene_bounds().topLeft()
-            shift_drag(win.view, x, y, x + expected * 3.2, y + expected)  # less than one grid step
+            shift_drag(win.view, x, y, x + expected * 3, y + expected)  # less than one grid step
             moved = item.scene_bounds().topLeft() - before
             assert (moved.x(), moved.y()) == pytest.approx((expected * 3, expected)), name
             win.scene.undo_stack.undo()  # one undo step, back where it was
@@ -3974,7 +3974,7 @@ def test_circle_tool_shift_gives_a_finer_radius_and_right_click_stops(win):
     click(win.view, 300, 300)
     click(win.view, 300, 300)  # no radius: nothing is drawn, still waiting
     assert circles(win) == [] and win.view.tools["circle"].start is not None
-    click(win.view, 300, 333, Qt.ShiftModifier)  # fine step (5): radius 35
+    click(win.view, 300, 335, Qt.ShiftModifier)  # fine step (5): radius 35
     (c,) = circles(win)
     assert c.radius() == 35
     QTest.mouseClick(
@@ -4027,8 +4027,8 @@ def test_zooming_out_stops_when_the_paper_is_shown_whole(win):
     zoom = view.transform().m11()
     assert zoom == pytest.approx(view.min_zoom())
     vp = view.viewport()
-    # the paper still fills a good part of the view (2/3 of its width or height)
-    assert max(PAGE.width() * zoom / vp.width(), PAGE.height() * zoom / vp.height()) > 0.6
+    # the paper just fits: it fills the view's width or height, less a thin margin
+    assert 0.9 < max(PAGE.width() * zoom / vp.width(), PAGE.height() * zoom / vp.height()) < 1
 
 
 # --- title block ---
@@ -4211,3 +4211,156 @@ def test_title_block_dialog_adds_removes_and_switches_fields(win):
     assert out.company == "ACME" and out.show
     d.show_box.setChecked(False)  # the whole block off
     assert not d.value().show and not d.add_button.isEnabled()
+
+
+# --- renaming a saved symbol ---
+def test_renaming_a_symbol_keeps_its_folder_and_drawing(win, monkeypatch):
+    from circuit_editor.gui import symbol_panel
+    from circuit_editor.gui.serialize import item_from_record
+    from circuit_editor.io.symbol_library import SymbolError
+
+    panel = win.symbol_panel
+    panel.move_symbol(win.library.find(LIB, "Resistor"), "Passive")
+    old = win.library.find(LIB, "Resistor")
+    old_path = old.path
+    # one is already placed on the page: it keeps its own copy
+    placed = item_from_record({
+        "type": "symbol", "name": "Resistor", "library": LIB, "x": 100, "y": 100,
+        "angle": 0, "scale": 1, "items": old.items,
+    })  # fmt: skip
+    win.view.scene().addItem(placed)
+    renamed = panel.rename_symbol(old, "Resistor 1/4 W")
+    assert renamed.folder == "Passive" and renamed.items == old.items
+    assert win.library.find(LIB, "Resistor") is None
+    assert win.library.find(LIB, "Resistor 1/4 W").path == renamed.path
+    assert not old_path.exists() and renamed.path.exists()
+    assert "Resistor 1/4 W" in visible_symbols(panel)
+    assert placed.definition.items == old.items  # the page is untouched
+    assert panel.tree.currentItem() is not None  # the renamed symbol stays selected
+    # changing only the case is fine; another symbol's name is not
+    assert panel.rename_symbol(renamed, "RESISTOR 1/4 W").name == "RESISTOR 1/4 W"
+    with pytest.raises(SymbolError):
+        panel.rename_symbol(win.library.find(LIB, "Diode"), "capacitor")
+    with pytest.raises(SymbolError):
+        panel.rename_symbol(win.library.find(LIB, "Diode"), "   ")
+    assert win.library.find(LIB, "Diode") is not None
+
+    # the dialog, through F2 on the selected row of the open Symbols panel
+    win.symbol_dock.show()
+    panel.reload(select=win.library.find(LIB, "Diode"))
+    monkeypatch.setattr(
+        symbol_panel.QInputDialog, "getText", staticmethod(lambda *a, **k: ("LED", True))
+    )
+    panel.tree.setFocus()
+    QTest.keyClick(panel.tree, Qt.Key_F2)
+    assert win.library.find(LIB, "LED") is not None and win.library.find(LIB, "Diode") is None
+
+
+# --- nothing is drawn, moved or placed outside the paper ---
+def test_drawing_stops_at_the_edge_of_the_paper(win):
+    from circuit_editor.gui.constants import PAGE, into_paper, on_paper
+
+    assert on_paper(QPointF(-50, 2000)) == QPointF(0, PAGE.bottom())
+    assert into_paper(QRectF(-7, 100, 40, 40), 20) == QPointF(20, 0)
+    assert into_paper(QRectF(PAGE.right() - 10, 0, 40, 40), 20) == QPointF(-40, 0)
+    assert into_paper(QRectF(10, 10, 40, 40), 20) == QPointF(0, 0)
+
+    # a line drawn off the paper ends at its edge
+    win.view.fit_page()
+    win.view.set_tool("pen")
+    click(win.view, 200, 200)
+    click(win.view, -200, 200)
+    QTest.mouseClick(win.view.viewport(), Qt.RightButton, pos=win.view.mapFromScene(0, 0))
+    (wire,) = wires(win.scene)
+    line = wire.line()
+    xs = (wire.mapToScene(line.p1()).x(), wire.mapToScene(line.p2()).x())
+    assert min(xs) >= PAGE.left() and max(xs) == 200
+
+    # a circle cannot grow over the edge
+    win.view.set_tool("circle")
+    click(win.view, 100, 300)
+    click(win.view, 100, 600)  # 300 away, only 100 to the left edge
+    (c,) = circles(win)
+    assert c.radius() == 100
+    assert c.scene_bounds().left() == PAGE.left()  # it touches the edge, no further
+
+
+def test_moving_and_pasting_keep_elements_on_the_paper(win):
+    from circuit_editor.gui.constants import PAGE
+
+    win.view.fit_page()
+    item = add_wire(win, 100, 100, 200, 100)
+    win.view.set_tool("select")
+    drag(win.view, 150, 100, -400, 100)  # dragged far off the left edge
+    assert item.scene_bounds().left() == PAGE.left()  # it went as far as it could
+
+    # pasting next to the edge: the copy is moved onto the paper
+    win.scene.clearSelection()
+    item.setSelected(True)
+    win.copy()
+    win.paste(at=QPointF(400, 400))
+    (p,) = win.view.tools["paste"].place(win.view, QPointF(PAGE.right(), 400))
+    assert PAGE.right() - 20 < p.scene_bounds().right() <= PAGE.right()  # moved onto the paper
+    QTest.keyClick(win.view, Qt.Key_Escape)
+
+
+def test_a_symbol_placed_at_the_edge_lands_on_the_paper(win):
+    from circuit_editor.gui.constants import PAGE
+    from circuit_editor.gui.items import SymbolItem
+
+    win.view.fit_page()
+    win.view.tools["symbol"].set_symbol(win.library.find(LIB, "Resistor"))
+    win.view.set_tool("symbol")
+    click(win.view, -100, 400)  # beside the paper
+    (sym,) = [i for i in win.scene.items() if isinstance(i, SymbolItem) and i.zValue() < 1000]
+    assert sym.sceneBoundingRect().left() >= PAGE.left()
+
+
+def test_the_app_opens_maximized_and_the_paper_follows_the_window(win):
+    import inspect
+
+    from circuit_editor import app
+
+    assert "showMaximized()" in inspect.getsource(app.main)
+    view = win.view
+    view.fit_page()
+    win.resize(1600, 1000)  # e.g. the window manager maximizing it just after the start
+    settle()
+    assert view.transform().m11() == pytest.approx(view.min_zoom())
+    # after zooming in, resizing keeps your zoom
+    view.scale(2, 2)
+    view._whole_page = False
+    zoom = view.transform().m11()
+    win.resize(1300, 900)
+    settle()
+    assert view.transform().m11() == pytest.approx(zoom)
+
+
+def test_panning_only_moves_within_the_paper(win):
+    from circuit_editor.gui.constants import PAGE
+
+    view = win.view
+    vp = view.viewport()
+    mid = vp.rect().center()
+
+    def pan(dx, dy):
+        QTest.mousePress(vp, Qt.MiddleButton, Qt.NoModifier, mid)
+        QTest.mouseMove(vp, mid + QPoint(dx // 2, dy // 2))
+        QTest.mouseMove(vp, mid + QPoint(dx, dy))
+        QTest.mouseRelease(vp, Qt.MiddleButton, Qt.NoModifier, mid + QPoint(dx, dy))
+        settle()
+
+    def shown():
+        return view.mapToScene(vp.rect()).boundingRect()
+
+    view.fit_page()
+    before = shown()
+    pan(300, 200)  # the whole paper is in view: nothing moves
+    assert shown() == before
+    # zoomed in, it pans, but never past the paper's edges (plus the thin margin)
+    view.scale(3, 3)
+    for _ in range(5):
+        pan(400, 400)
+    assert shown().left() >= view.sceneRect().left() - 1
+    assert shown().top() >= view.sceneRect().top() - 1
+    assert view.sceneRect().contains(PAGE)

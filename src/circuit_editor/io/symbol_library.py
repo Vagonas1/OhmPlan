@@ -426,6 +426,26 @@ class SymbolLibrary:
             old.path.unlink(missing_ok=True)  # it moved to another folder
         return symbol
 
+    def rename(self, symbol: SymbolDef, new: str) -> SymbolDef:
+        """Gives a saved symbol a new name (in the same library and folder). Drawings that
+        use it keep their own copy, so they are not affected."""
+        if symbol.path is None:
+            raise SymbolError("This symbol is not stored in a library.")
+        new = check_name(new, "Symbol name")
+        if new == symbol.name:
+            return symbol
+        other = self.find(symbol.library, new)
+        if other is not None and other.path != symbol.path:
+            raise SymbolError(
+                f'There is already a symbol named "{other.name}" in "{symbol.library}".'
+            )
+        old = symbol.path
+        renamed = SymbolDef(new, symbol.library, symbol.items, folder=symbol.folder)
+        self._write(renamed)
+        if old != renamed.path:
+            old.unlink(missing_ok=True)
+        return renamed
+
     def delete(self, symbol: SymbolDef) -> None:
         if symbol.path is None:
             raise SymbolError("This symbol is not stored in a library.")

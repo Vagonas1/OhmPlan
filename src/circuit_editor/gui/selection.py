@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from circuit_editor.gui.commands import TransformItemsCommand
-from circuit_editor.gui.constants import MM, snap
+from circuit_editor.gui.constants import MM, on_paper, snap
 from circuit_editor.gui.items import SELECTED_COLOR, TRANSFORMABLE, DotItem, WireItem
 
 SCALE, ROTATE = "scale", "rotate"
@@ -64,7 +64,8 @@ class Handle(QGraphicsPathItem):
             event.ignore()
 
     def mouseMoveEvent(self, event):
-        self.manager.drag(event.scenePos(), bool(event.modifiers() & Qt.ShiftModifier))
+        pos = on_paper(event.scenePos())  # resizing stops at the edge of the paper
+        self.manager.drag(pos, bool(event.modifiers() & Qt.ShiftModifier))
 
     def mouseReleaseEvent(self, event):
         self.manager.end_drag()

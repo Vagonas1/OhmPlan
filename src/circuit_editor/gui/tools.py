@@ -19,7 +19,7 @@ from circuit_editor.gui.commands import (
     TextColorCommand,
     TransformItemsCommand,
 )
-from circuit_editor.gui.constants import snap
+from circuit_editor.gui.constants import into_paper, room_on_paper, snap
 from circuit_editor.gui.fill import FillError, region_at, shape_at
 from circuit_editor.gui.items import (
     TRANSFORMABLE,
@@ -61,6 +61,7 @@ class Tool:
     toolbar = True  # False: the tool has no toolbar button (e.g. symbols are picked in the panel)
     cursor = Qt.ArrowCursor
     drag_mode = QGraphicsView.NoDrag
+    on_paper = True  # the mouse point is kept on the paper: nothing is drawn outside it
 
     def activate(self, view):
         pass
@@ -87,6 +88,25 @@ class Tool:
         return False
 
 
+def _drawn(item) -> QRectF:
+    """What an element covers on the paper (its own coordinates), without the extra room
+    around it for clicking and the selection."""
+    if hasattr(item, "scene_bounds") and item.pos().isNull():  # drawn in its own coordinates
+        return item.scene_bounds()
+    return item.boundingRect()
+
+
+def _bounds(items) -> QRectF:
+    """What the elements cover on the paper (scene coordinates)."""
+    rect = QRectF()
+    for item in items:
+        if hasattr(item, "scene_bounds"):
+            rect = rect.united(item.scene_bounds())
+        else:
+            rect = rect.united(item.sceneBoundingRect())
+    return rect
+
+
 class SelectTool(Tool):
     """Click or drag a box to select. Dragging a selected element moves it (snaps to the grid).
     Clicking what is already selected switches between resizing and rotating
@@ -96,6 +116,7 @@ class SelectTool(Tool):
     shortcut = "V"
     cursor = Qt.ArrowCursor
     drag_mode = QGraphicsView.RubberBandDrag
+    on_paper = False  # the real point; moved elements are kept on the paper instead
 
     def __init__(self):
         self._press = None  # state between mouse press and release
@@ -130,6 +151,7 @@ class SelectTool(Tool):
             was_selected=was_selected,
             items=items,
             states=[i.geometry() for i in items],
+            bounds=_bounds(items),
             moved=False,
         )
         return True
@@ -145,6 +167,7 @@ class SelectTool(Tool):
         scene = view.scene()
         step = scene.step(bool(event.modifiers() & Qt.ShiftModifier))
         delta = snap(pos - st.pos, step)
+        delta += into_paper(st.bounds.translated(delta), step)  # never off the paper
         t = QTransform.fromTranslate(delta.x(), delta.y())
         for item, state in zip(st.items, st.states):
             item.set_geometry(item.mapped_geometry(state, t))
@@ -380,7 +403,7 @@ class SemicircleTool(PenTool):
             dist, angle = abs(dx), 0.0 if dx >= 0 else 180.0
         else:  # arc top up or down
             dist, angle = abs(dy), 90.0 if dy < 0 else 270.0
-        r = round(dist / step) * step
+        r = min(round(dist / step) * step, room_on_paper(self.start, step))
         if r <= 0:
             return None
         return semicircle_ends(self.start, r, angle)
@@ -523,7 +546,7 @@ class CircleTool(PenTool):
         """The radius for the mouse at `end`: its distance from the center, on the grid."""
         step = view.scene().step(shift)
         dist = math.hypot(end.x() - self.start.x(), end.y() - self.start.y())
-        return round(dist / step) * step
+        return min(round(dist / step) * step, room_on_paper(self.start, step))
 
     def _update_preview(self, view, end, shift=False):
         r = self.radius_for(view, end, shift)
@@ -760,6 +783,7 @@ class BucketTool(Tool):
     name = "Fill"
     shortcut = "B"
     cursor = Qt.PointingHandCursor
+    on_paper = False  # a click beside the paper fills nothing
 
     def mouse_press(self, view, pos, event):
         if event.button() == Qt.RightButton:
@@ -847,6 +871,10 @@ class SymbolTool(Tool):
             view.scene().addItem(self._ghost)
         else:
             self._ghost.set_geometry(geom)
+        shift = into_paper(self._ghost.sceneBoundingRect(), view.scene().step())
+        if not shift.isNull():  # it would stick out over the edge: moved onto the paper
+            self._at += shift
+            self._ghost.set_geometry(SymbolGeom(self._at.x(), self._at.y(), self.angle))
 
     def _snap(self, view, pos):
         scene = view.scene()
@@ -864,6 +892,7 @@ class SymbolTool(Tool):
         if event.button() != Qt.LeftButton or self.symbol is None:
             return False
         self._at = self._snap(view, pos)
+        self._show_ghost(view)  # moves the point so the whole symbol is on the paper
         scene = view.scene()
         item = SymbolItem(self.symbol, SymbolGeom(self._at.x(), self._at.y(), self.angle))
         scene.undo_stack.push(AddItemsCommand(scene, [item], "Add symbol"))
@@ -953,10 +982,18 @@ class PasteTool(Tool):
             self._ghost_angle = self.angle
             view.scene().addItem(self._ghost)
         self._ghost.setPos(self._at)
+        inside = QRectF()
+        for child in self._ghost_items:
+            inside = inside.united(self._ghost.mapRectToScene(child.mapRectToParent(_drawn(child))))
+        shift = into_paper(inside, view.scene().step())
+        if not shift.isNull():  # it would stick out over the edge: moved onto the paper
+            self._at += shift
+            self._ghost.setPos(self._at)
 
     def place(self, view, pos) -> list:
         """Places one copy at `pos` (snapped to the grid). Returns the new elements."""
         self._at = self._snap(view, pos)
+        self._show_ghost(view)  # moves the point so the whole copy is on the paper
         items = paste_at(view.scene(), self.records, self._at, self.angle)
         self._show_ghost(view)
         return items

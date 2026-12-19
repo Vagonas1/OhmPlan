@@ -1,12 +1,12 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPainter
+from PySide6.QtCore import QPointF, Qt, Signal
+from PySide6.QtGui import QPainter, QTransform
 from PySide6.QtWidgets import QGraphicsView
 
 from circuit_editor.gui.commands import AddItemsCommand, ChangeTextCommand, TransformItemsCommand
-from circuit_editor.gui.constants import PAGE
+from circuit_editor.gui.constants import PAGE, on_paper
 from circuit_editor.gui.items import TextItem
 from circuit_editor.gui.text_edit import TextEditor
 from circuit_editor.gui.tools import (
@@ -31,7 +31,7 @@ from circuit_editor.gui.tools import (
 )
 
 ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
-ZOOM_OUT_ROOM = 1.5  # zoomed out the most, the paper fills 1/1.5 of the view
+ZOOM_OUT_ROOM = 1.06  # zoomed out the most, the paper just fits, with a thin margin
 
 
 class CircuitView(QGraphicsView):
@@ -51,6 +51,11 @@ class CircuitView(QGraphicsView):
         self.setCacheMode(QGraphicsView.CacheBackground)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        # Panning goes no farther than the paper (and the thin margin around it): with the
+        # whole paper in view there is nothing to move, zoomed in it stops at the paper's edges
+        mx = PAGE.width() * (ZOOM_OUT_ROOM - 1) / 2
+        my = PAGE.height() * (ZOOM_OUT_ROOM - 1) / 2
+        self.setSceneRect(PAGE.adjusted(-mx, -my, mx, my))
         self.setFocusPolicy(Qt.StrongFocus)
         self.setMouseTracking(True)
 
@@ -77,6 +82,7 @@ class CircuitView(QGraphicsView):
         self.tool: Tool = self.tools["select"]
         self._panning = False
         self._space = False
+        self._whole_page = False  # showing the whole paper: kept so when the window resizes
         self._pan_last = None
         self.set_tool("select")
 
@@ -151,6 +157,8 @@ class CircuitView(QGraphicsView):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if self._whole_page:  # e.g. the window was just maximized: the paper fits again
+            self.fit_page()
         self._place_editor()
 
     def finish_text(self, commit: bool):
@@ -186,11 +194,15 @@ class CircuitView(QGraphicsView):
 
     # --- zoom ---
     def fit_page(self):
-        self.fitInView(PAGE.adjusted(-60, -60, 60, 60), Qt.KeepAspectRatio)
+        """The whole paper in the middle, as far out as zooming goes."""
+        zoom = self.min_zoom()
+        self.setTransform(QTransform.fromScale(zoom, zoom))
+        self.centerOn(PAGE.center())
+        self._whole_page = True
         self._zoom_changed()
 
     def min_zoom(self) -> float:
-        """Zooming out stops when the whole paper is shown with some room around it:
+        """Zooming out stops when the whole paper just fits, with a thin margin around it:
         farther out only makes the drawing smaller, never more useful."""
         vp = self.viewport()
         fit = min(vp.width() / PAGE.width(), vp.height() / PAGE.height())
@@ -202,6 +214,7 @@ class CircuitView(QGraphicsView):
         lowest = min(self.min_zoom(), current)  # (a very small window: no jump)
         factor = max(lowest / current, min(ZOOM_MAX / current, factor))
         self.scale(factor, factor)
+        self._whole_page = False
         self._zoom_changed()
 
     def _zoom_changed(self):
@@ -211,6 +224,7 @@ class CircuitView(QGraphicsView):
     # --- pan: middle button, or space + left button ---
     def _start_pan(self, event):
         self._panning = True
+        self._whole_page = False
         self._pan_last = event.position().toPoint()
         self.viewport().setCursor(Qt.ClosedHandCursor)
 
@@ -219,11 +233,16 @@ class CircuitView(QGraphicsView):
         self.viewport().setCursor(Qt.OpenHandCursor if self._space else self.tool.cursor)
 
     # --- events ---
+    def _tool_pos(self, event) -> QPointF:
+        """The mouse point for the tool: kept on the paper for the drawing tools."""
+        pos = self.mapToScene(event.position().toPoint())
+        return on_paper(pos) if self.tool.on_paper else pos
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MiddleButton or (event.button() == Qt.LeftButton and self._space):
             self._start_pan(event)
             return
-        if self.tool.mouse_press(self, self.mapToScene(event.position().toPoint()), event):
+        if self.tool.mouse_press(self, self._tool_pos(event), event):
             event.accept()
             return
         super().mousePressEvent(event)
@@ -236,21 +255,20 @@ class CircuitView(QGraphicsView):
             self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta.x())
             self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
             return
-        pos = self.mapToScene(event.position().toPoint())
-        self.tool.mouse_move(self, pos, event)
+        self.tool.mouse_move(self, self._tool_pos(event), event)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
         if self._panning:
             self._end_pan()
             return
-        if self.tool.mouse_release(self, self.mapToScene(event.position().toPoint()), event):
+        if self.tool.mouse_release(self, self._tool_pos(event), event):
             event.accept()
             return
         super().mouseReleaseEvent(event)
 
     def mouseDoubleClickEvent(self, event):
-        if self.tool.mouse_double_click(self, self.mapToScene(event.position().toPoint()), event):
+        if self.tool.mouse_double_click(self, self._tool_pos(event), event):
             event.accept()
             return
         super().mouseDoubleClickEvent(event)

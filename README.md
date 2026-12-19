@@ -14,7 +14,8 @@ A simple, open-source editor for electrical schematics, in the spirit of a simpl
   the middle of each side stretches only to the left, right, top or bottom. Click the
   selection again to rotate it.
 - Keep your own symbols in named libraries, sorted into folders (e.g. Resistors,
-  Contacts) that open with a click, and place them on the drawing.
+  Contacts) that open with a click, and place them on the drawing. Rename a saved symbol
+  with F2 or its right-click menu; drawings that already use it are not changed.
 - A project has several pages (papers): add, rename, reorder and delete them with the tabs
   under the drawing, and switch between them. The × on a tab deletes that page after asking.
 - Save and open projects (`.cep` files), and print one page or all of them.
@@ -24,6 +25,8 @@ A simple, open-source editor for electrical schematics, in the spirit of a simpl
   off, and "+ Add field" adds your own (Checked by, Revision…); the box grows to fit.
   Coordinates run along the frame: letters A–H across the top, numbers 1–8
   down the left, so on paper "look at D6" points to one spot.
+- Everything stays on the paper: lines and shapes stop at its edge, and whatever you move,
+  paste or place next to the edge is kept on it. Zoomed out the most, the paper just fits.
 
 ## Run it
 

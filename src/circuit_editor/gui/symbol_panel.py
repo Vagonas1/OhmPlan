@@ -1,11 +1,11 @@
 """Symbols panel: pick a library, see its symbols in folders (click a folder to open it),
-search them, save the selection as a symbol, import/export symbols, and create, rename or
-delete libraries and folders. Drag a symbol onto a folder to move it there."""
+search them, save the selection as a symbol, rename symbols (F2), import/export symbols, and
+create, rename or delete libraries and folders. Drag a symbol onto a folder to move it there."""
 
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, QSize, Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QDesktopServices, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -188,6 +188,9 @@ class SymbolPanel(QWidget):
         self.tree = SymbolTree()
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._context_menu)
+        # F2 renames the symbol or folder under the cursor, as in a file manager
+        rename_key = QShortcut(QKeySequence(Qt.Key_F2), self.tree, context=Qt.WidgetShortcut)
+        rename_key.activated.connect(self._rename_current)
         self.tree.itemClicked.connect(self._clicked)
         self.tree.itemActivated.connect(self.activate)
         self.tree.dropped.connect(self._dropped)
@@ -617,11 +620,43 @@ class SymbolPanel(QWidget):
             if symbol.folder:
                 move.addAction(NO_FOLDER).triggered.connect(lambda: self.move_symbol(symbol, ""))
             move.setEnabled(not move.isEmpty())
+            rename = menu.addAction("Rename…")
+            rename.setShortcut(QKeySequence(Qt.Key_F2))
+            rename.triggered.connect(lambda: self.rename_symbol_dialog(symbol))
             menu.addAction("Export…").triggered.connect(lambda: self.export_dialog(symbol))
             menu.addAction("Delete").triggered.connect(lambda: self.delete_symbol(symbol))
             menu.addSeparator()
         menu.addAction("New folder…").triggered.connect(self.new_folder_dialog)
         menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def rename_symbol(self, symbol, new: str):
+        """Renames a saved symbol; returns the renamed symbol."""
+        renamed = self.library.rename(symbol, new)
+        self.reload(select=renamed)
+        self.message.emit(f'Symbol "{symbol.name}" renamed to "{renamed.name}".')
+        return renamed
+
+    def rename_symbol_dialog(self, symbol):
+        new, ok = QInputDialog.getText(
+            self.window(), "Rename symbol", "New name:", QLineEdit.Normal, symbol.name
+        )
+        if not ok or not new.strip() or new.strip() == symbol.name:
+            return
+        try:
+            self.rename_symbol(symbol, new)
+        except (SymbolError, OSError) as e:
+            QMessageBox.warning(self.window(), "Symbol not renamed", str(e))
+
+    def _rename_current(self):
+        row = self.tree.currentItem()
+        if row is None:
+            return
+        if row.data(0, Qt.UserRole + 1) == FOLDER:
+            self.rename_folder_dialog(row.data(0, Qt.UserRole))
+            return
+        symbol = self.symbol_of(row)
+        if symbol is not None:
+            self.rename_symbol_dialog(symbol)
 
     def export_dialog(self, symbol):
         path, _ = QFileDialog.getSaveFileName(
