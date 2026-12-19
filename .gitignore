@@ -15,3 +15,6 @@ dist/
 .idea/
 *.swp
 .DS_Store
+
+# Printed or exported pages saved in the project folder
+/*.pdf
