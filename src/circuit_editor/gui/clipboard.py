@@ -68,6 +68,14 @@ def clipboard_records() -> list[dict]:
         return []
 
 
+def release() -> None:
+    """Called when the program quits: empties the clipboard if it still holds our copied
+    elements (nothing else can paste them). Qt would otherwise free that clipboard data
+    after Python has shut down, which crashes the program on exit."""
+    if can_paste():
+        QGuiApplication.clipboard().clear()
+
+
 def can_paste() -> bool:
     mime = QGuiApplication.clipboard().mimeData()
     return mime is not None and mime.hasFormat(MIME_TYPE)

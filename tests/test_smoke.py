@@ -21,7 +21,11 @@ from circuit_editor.io.symbol_library import SymbolError
 
 @pytest.fixture(scope="session")
 def app():
-    return QApplication.instance() or QApplication([])
+    from circuit_editor.gui import clipboard
+
+    app = QApplication.instance() or QApplication([])
+    yield app
+    clipboard.release()  # as the program does when it quits: no crash on exit
 
 
 TEST_LIBRARY = Path(__file__).resolve().parent / "data" / "library"  # a few test symbols
