@@ -51,6 +51,7 @@ from circuit_editor.gui.items import (
     semicircle_ends,
 )
 from circuit_editor.gui.merge import add_lines
+from circuit_editor.gui.mirror import mirrored_turn
 from circuit_editor.gui.selection import Handle
 from circuit_editor.gui.title_block import box_rect
 
@@ -840,13 +841,23 @@ class SymbolTool(Tool):
     def __init__(self):
         self.symbol = None
         self.angle = 0.0
+        self.mirror = False  # mirrored left-right (before it is turned by `angle`)
         self._ghost: SymbolItem | None = None
         self._at: QPointF | None = None
 
     def set_symbol(self, symbol):
         self.symbol = symbol
         self.angle = 0.0
+        self.mirror = False
         self._at = None
+
+    def _geom(self) -> SymbolGeom:
+        return SymbolGeom(self._at.x(), self._at.y(), self.angle, 1.0, self.mirror)
+
+    def flip(self, view, horizontal: bool):
+        """M / Shift+M while placing: the symbol is mirrored before it is placed."""
+        self.angle, self.mirror = mirrored_turn(self.angle, self.mirror, horizontal)
+        self._show_ghost(view)
 
     def deactivate(self, view):
         self._remove_ghost(view)
@@ -860,7 +871,7 @@ class SymbolTool(Tool):
         """See-through preview of the symbol next to the mouse, on the grid point where it will go."""
         if self.symbol is None or self._at is None:
             return
-        geom = SymbolGeom(self._at.x(), self._at.y(), self.angle)
+        geom = self._geom()
         if self._ghost is None or self._ghost.definition is not self.symbol:
             self._remove_ghost(view)
             self._ghost = SymbolItem(self.symbol, geom)
@@ -874,7 +885,7 @@ class SymbolTool(Tool):
         shift = into_paper(self._ghost.sceneBoundingRect(), view.scene().step())
         if not shift.isNull():  # it would stick out over the edge: moved onto the paper
             self._at += shift
-            self._ghost.set_geometry(SymbolGeom(self._at.x(), self._at.y(), self.angle))
+            self._ghost.set_geometry(self._geom())
 
     def _snap(self, view, pos):
         scene = view.scene()
@@ -894,7 +905,7 @@ class SymbolTool(Tool):
         self._at = self._snap(view, pos)
         self._show_ghost(view)  # moves the point so the whole symbol is on the paper
         scene = view.scene()
-        item = SymbolItem(self.symbol, SymbolGeom(self._at.x(), self._at.y(), self.angle))
+        item = SymbolItem(self.symbol, self._geom())
         scene.undo_stack.push(AddItemsCommand(scene, [item], "Add symbol"))
         self._show_ghost(view)
         return True
@@ -942,15 +953,17 @@ class PasteTool(Tool):
     def __init__(self):
         self.records: list[dict] = []
         self.angle = 0.0
+        self.mirror = False
         self._ghost: _PasteGhost | None = None
         self._ghost_items: list = []  # keeps the copies alive (they belong to the ghost)
-        self._ghost_angle: float | None = None
+        self._ghost_angle: tuple | None = None
         self._at: QPointF | None = None
 
     def start(self, records: list[dict], at: QPointF | None = None):
         """What to paste, and where the mouse is now (None: not over the drawing)."""
         self.records = records
         self.angle = 0.0
+        self.mirror = False
         self._at = at
         self._ghost_angle = None
 
@@ -971,15 +984,15 @@ class PasteTool(Tool):
     def _show_ghost(self, view):
         if not self.records or self._at is None:
             return
-        if self._ghost is None or self._ghost_angle != self.angle:
+        if self._ghost is None or self._ghost_angle != (self.angle, self.mirror):
             self.deactivate(view)
             self._ghost = _PasteGhost()
-            self._ghost_items = arranged(self.records, QPointF(0, 0), self.angle)
+            self._ghost_items = arranged(self.records, QPointF(0, 0), self.angle, self.mirror)
             for item in self._ghost_items:
                 item.setFlag(QGraphicsItem.ItemIsSelectable, False)
                 item.setAcceptedMouseButtons(Qt.NoButton)
                 item.setParentItem(self._ghost)
-            self._ghost_angle = self.angle
+            self._ghost_angle = (self.angle, self.mirror)
             view.scene().addItem(self._ghost)
         self._ghost.setPos(self._at)
         inside = QRectF()
@@ -990,11 +1003,16 @@ class PasteTool(Tool):
             self._at += shift
             self._ghost.setPos(self._at)
 
+    def flip(self, view, horizontal: bool):
+        """M / Shift+M while pasting: the copy is mirrored before it is placed."""
+        self.angle, self.mirror = mirrored_turn(self.angle, self.mirror, horizontal)
+        self._show_ghost(view)
+
     def place(self, view, pos) -> list:
         """Places one copy at `pos` (snapped to the grid). Returns the new elements."""
         self._at = self._snap(view, pos)
         self._show_ghost(view)  # moves the point so the whole copy is on the paper
-        items = paste_at(view.scene(), self.records, self._at, self.angle)
+        items = paste_at(view.scene(), self.records, self._at, self.angle, self.mirror)
         self._show_ghost(view)
         return items
 

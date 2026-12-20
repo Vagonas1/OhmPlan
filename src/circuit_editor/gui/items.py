@@ -1102,6 +1102,22 @@ FONT_PX = 100  # text is built as a path at this size, then scaled (same on ever
 DEFAULT_TEXT_SIZE = 14.0  # line height in scene units (3.5 mm, a usual size on drawings)
 
 
+def turned_angle(angle: float, transform: QTransform) -> float:
+    """The angle (degrees, clockwise as in Qt) of something turned by `angle` after
+    `transform`. A mirroring transform reverses the direction of turning: mirror = the
+    left-right flip followed by a turn, and a flip turns angles the other way."""
+    det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
+    if det >= 0:
+        return angle + math.degrees(math.atan2(transform.m12(), transform.m11()))
+    turn = math.degrees(math.atan2(-transform.m12(), -transform.m11()))  # flip, then turn
+    return turn - angle
+
+
+def _upright(angle: float) -> bool:
+    """Text at this angle reads left to right (not upside down)."""
+    return (angle + 90) % 360 < 180
+
+
 @dataclass(frozen=True)
 class TextGeom:
     """Text position: center, angle (clockwise, as in Qt) and size."""
@@ -1171,11 +1187,15 @@ class TextItem(QGraphicsItem):
     def mapped_geometry(g: TextGeom, transform: QTransform) -> TextGeom:
         c = transform.map(QPointF(g.x, g.y))
         det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
-        rotation = math.degrees(math.atan2(transform.m12(), transform.m11()))
+        angle = turned_angle(g.angle, transform)
+        if det < 0 and _upright(g.angle) and not _upright(angle):
+            # mirrored: the text moves and keeps its slant, but its letters are never drawn
+            # backwards or upside down
+            angle = (angle + 180) % 360
         return TextGeom(
             round(c.x(), 3),
             round(c.y(), 3),
-            round(g.angle + rotation, 3) % 360,
+            round(angle, 3) % 360,
             round(g.size * math.sqrt(abs(det)), 3),
         )
 
@@ -1334,12 +1354,27 @@ def item_from_dict(d: dict):
 
 @dataclass(frozen=True)
 class SymbolGeom:
-    """Symbol position: insertion point, angle (clockwise, as in Qt), scale."""
+    """Symbol position: insertion point, angle (clockwise, as in Qt), scale, and whether it
+    is mirrored (left and right swapped, before it is turned by `angle`)."""
 
     x: float
     y: float
     angle: float = 0.0
     scale: float = 1.0
+    mirror: bool = False
+
+
+def _readable(text: "TextItem"):
+    """Text in a mirrored symbol: flipped back (never drawn backwards) and, when the
+    mirroring turned it upside down, turned around its middle (as exploding it does)."""
+    own = _upright(text.rotation())
+    for turn in (0, 180):
+        t = QTransform.fromScale(-1, 1)
+        t.rotate(turn)
+        text.setTransform(t)
+        st = text.sceneTransform()
+        if not own or _upright(math.degrees(math.atan2(st.m12(), st.m11()))):
+            return
 
 
 class SymbolItem(QGraphicsItem):
@@ -1366,23 +1401,36 @@ class SymbolItem(QGraphicsItem):
 
     # --- shared API for moving/scaling/rotating ---
     def geometry(self) -> SymbolGeom:
-        return SymbolGeom(self.pos().x(), self.pos().y(), self.rotation(), self.scale())
+        # Qt flips (transform()) after turning; the geometry means "flip, then turn", and a
+        # turn by -a followed by a flip is the same as the flip followed by a turn by a.
+        angle = (-self.rotation()) % 360 if self._mirror else self.rotation()
+        return SymbolGeom(self.pos().x(), self.pos().y(), angle, self.scale(), self._mirror)
 
     def set_geometry(self, g: SymbolGeom):
         self.setPos(g.x, g.y)
-        self.setRotation(g.angle)
+        self.setRotation((-g.angle) % 360 if g.mirror else g.angle)
         self.setScale(g.scale)
+        if g.mirror != getattr(self, "_mirror", False):
+            self.prepareGeometryChange()
+        self._mirror = g.mirror
+        flip = QTransform.fromScale(-1, 1) if g.mirror else QTransform()
+        self.setTransform(flip)
+        for child in self.childItems():
+            if isinstance(child, TextItem):
+                child.setTransform(QTransform())
+                if g.mirror:
+                    _readable(child)
 
     @staticmethod
     def mapped_geometry(g: SymbolGeom, transform: QTransform) -> SymbolGeom:
         c = transform.map(QPointF(g.x, g.y))
         det = transform.m11() * transform.m22() - transform.m12() * transform.m21()
-        rotation = math.degrees(math.atan2(transform.m12(), transform.m11()))
         return SymbolGeom(
             round(c.x(), 3),
             round(c.y(), 3),
-            round(g.angle + rotation, 3) % 360,
+            round(turned_angle(g.angle, transform), 3) % 360,
             round(g.scale * math.sqrt(abs(det)), 4),
+            g.mirror != (det < 0),
         )
 
     @staticmethod

@@ -31,7 +31,13 @@ from circuit_editor.gui.commands import ExplodeSymbolsCommand
 from circuit_editor.gui.constants import snap
 from circuit_editor.gui.items import TRANSFORMABLE, SymbolItem
 from circuit_editor.gui.serialize import bounds, scene_primitives, shifted
-from circuit_editor.io.symbol_library import SymbolError, check_folder_name, check_library_name
+from circuit_editor.io.symbol_library import (
+    MAX_FOLDER_DEPTH,
+    SymbolError,
+    check_folder_path,
+    check_library_name,
+    parent_folder,
+)
 
 THUMB = QSize(72, 44)
 EMPTY_HINT = "No libraries yet.\nClick New… to create one."
@@ -54,6 +60,11 @@ def thumbnail(symbol) -> QIcon:
 FOLDER = "folder"  # kind of a tree row (stored with Qt.UserRole + 1)
 SYMBOL = "symbol"
 NO_FOLDER = "(no folder)"
+
+
+def shown_path(path: str) -> str:
+    """A folder path as people read it: "Aufgelöst / Schaltgeräte"."""
+    return path.replace("/", " / ")
 
 
 class SymbolTree(QTreeWidget):
@@ -315,8 +326,8 @@ class SymbolPanel(QWidget):
             self.tree.addTopLevelItem(hint)
             return
         folder_icon = self._folder_icon()
-        for folder in self.library.folders(name):
-            row = QTreeWidgetItem([folder])
+        for folder in self.library.folders(name):  # each folder comes before its subfolders
+            row = QTreeWidgetItem([folder.rpartition("/")[2]])
             row.setIcon(0, folder_icon)
             row.setData(0, Qt.UserRole, folder)
             row.setData(0, Qt.UserRole + 1, FOLDER)
@@ -324,7 +335,12 @@ class SymbolPanel(QWidget):
             font = row.font(0)
             font.setBold(True)
             row.setFont(0, font)
-            self.tree.addTopLevelItem(row)
+            row.setToolTip(0, shown_path(folder))
+            parent = self._folder_rows.get(parent_folder(folder).casefold())
+            if parent is not None:
+                parent.addChild(row)
+            else:
+                self.tree.addTopLevelItem(row)
             self._folder_rows[folder.casefold()] = row
         for sym in symbols:
             row = QTreeWidgetItem([sym.name])
@@ -332,7 +348,7 @@ class SymbolPanel(QWidget):
             row.setData(0, Qt.UserRole, self._id(sym))
             row.setData(0, Qt.UserRole + 1, SYMBOL)
             row.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled)
-            where = f"{sym.library} / {sym.folder}" if sym.folder else sym.library
+            where = f"{sym.library} / {shown_path(sym.folder)}" if sym.folder else sym.library
             row.setToolTip(0, f"{sym.name} ({where})")
             parent = self._folder_rows.get(sym.folder.casefold()) if sym.folder else None
             if parent is not None:
@@ -341,16 +357,25 @@ class SymbolPanel(QWidget):
                 self.tree.addTopLevelItem(row)
             self._rows[self._id(sym)] = row
         for key, row in self._folder_rows.items():
-            row.setText(0, f"{row.data(0, Qt.UserRole)}  ({row.childCount()})")
+            count = sum(1 for s in symbols if self._in_folder(s.folder, key))
+            row.setText(0, f"{row.data(0, Qt.UserRole).rpartition('/')[2]}  ({count})")
             row.setExpanded(key in self._open)
         self.apply_filter(self.search.text())
         if select is not None and self._id(select) in self._rows:
             row = self._rows[self._id(select)]
-            if row.parent() is not None:
-                self._set_open(row.parent(), True)
+            parent = row.parent()
+            while parent is not None:  # every folder around it opens
+                self._set_open(parent, True)
+                parent = parent.parent()
             self.tree.setCurrentItem(row)
         if errors:
             self.message.emit(f"Skipped broken symbol files: {len(errors)} ({errors[0]})")
+
+    @staticmethod
+    def _in_folder(folder: str, path: str) -> bool:
+        """Whether a symbol's folder is the folder `path` or inside it (any case)."""
+        folder, path = folder.casefold(), path.casefold()
+        return folder == path or folder.startswith(path + "/")
 
     def _folder_icon(self) -> QIcon:
         """The folder icon at its normal size, on a canvas as big as the symbol pictures
@@ -379,9 +404,12 @@ class SymbolPanel(QWidget):
             folder = row.parent().data(0, Qt.UserRole).casefold() if row.parent() else ""
             match = not needle or needle in row.text(0).casefold() or needle in folder
             row.setHidden(not match)
-        for key, row in self._folder_rows.items():
+        # subfolders first, so a folder knows whether anything inside it is shown
+        for key in sorted(self._folder_rows, key=lambda k: -k.count("/")):
+            row = self._folder_rows[key]
             shown = any(not row.child(i).isHidden() for i in range(row.childCount()))
-            row.setHidden(bool(needle) and not shown and needle not in key)
+            name = key.rpartition("/")[2]
+            row.setHidden(bool(needle) and not shown and needle not in name)
             row.setExpanded(shown if needle else key in self._open)
 
     def symbol_of(self, row):
@@ -396,8 +424,12 @@ class SymbolPanel(QWidget):
         """Names of the symbols that can be seen now (in open folders or at the top)."""
         names = []
         for row in self._rows.values():
+            if row.isHidden():
+                continue
             parent = row.parent()
-            if not row.isHidden() and (parent is None or parent.isExpanded()):
+            while parent is not None and parent.isExpanded():
+                parent = parent.parent()
+            if parent is None:  # every folder around it is open
                 names.append(row.text(0))
         return names
 
@@ -422,39 +454,49 @@ class SymbolPanel(QWidget):
         self.view.setFocus()
 
     # ------------------------------------------------------------ folders
-    def create_folder(self, name: str) -> str:
-        name = self.library.create_folder(self.current_library, name)
-        self._open.add(name.casefold())
+    def create_folder(self, name: str, parent: str = "") -> str:
+        """Makes a folder (inside the folder `parent`, if given); returns its path."""
+        path = self.library.create_folder(self.current_library, name, parent)
+        key = path.casefold()
+        while key:  # it and the folders around it are open, so it can be seen
+            self._open.add(key)
+            key = parent_folder(key)
         self.reload()
-        return name
+        return path
 
-    def new_folder_dialog(self):
+    def new_folder_dialog(self, parent: str = ""):
         if self.current_library is None:
             self.message.emit("Create a library first, then make folders in it.")
             return
+        where = shown_path(parent) if parent else self.current_library
         name, ok = QInputDialog.getText(
-            self.window(), "New folder", f'Folder name in "{self.current_library}":'
+            self.window(),
+            "New subfolder" if parent else "New folder",
+            f'Folder name in "{where}":',
         )
         if not ok or not name.strip():
             return
         try:
-            self.create_folder(name)
+            self.create_folder(name, parent)
         except (SymbolError, OSError) as e:
             QMessageBox.warning(self.window(), "Folder not created", str(e))
 
     def rename_folder(self, old: str, new: str) -> str:
         new = self.library.rename_folder(self.current_library, old, new)
-        if old.casefold() in self._open:
-            self._open.discard(old.casefold())
-            self._open.add(new.casefold())
+        old_key = old.casefold()
+        for key in list(self._open):  # open folders (and the ones inside) stay open
+            if key == old_key or key.startswith(old_key + "/"):
+                self._open.discard(key)
+                self._open.add(new.casefold() + key[len(old_key) :])
         self.reload()
         return new
 
     def rename_folder_dialog(self, old: str):
+        name = old.rpartition("/")[2]
         new, ok = QInputDialog.getText(
-            self.window(), "Rename folder", "New name:", QLineEdit.Normal, old
+            self.window(), "Rename folder", "New name:", QLineEdit.Normal, name
         )
-        if not ok or not new.strip() or new.strip() == old:
+        if not ok or not new.strip() or new.strip() == name:
             return
         try:
             self.rename_folder(old, new)
@@ -462,12 +504,13 @@ class SymbolPanel(QWidget):
             QMessageBox.warning(self.window(), "Folder not renamed", str(e))
 
     def delete_folder(self, name: str, confirm=True):
-        count = sum(1 for s in self._defs.values() if s.folder.casefold() == name.casefold())
+        count = sum(1 for s in self._defs.values() if self._in_folder(s.folder, name))
         if confirm:
+            shown = shown_path(name)
             text = (
-                f'Delete the folder "{name}" and its {count} symbol(s)? This cannot be undone.'
+                f'Delete the folder "{shown}" and its {count} symbol(s)? This cannot be undone.'
                 if count
-                else f'Delete the empty folder "{name}"?'
+                else f'Delete the empty folder "{shown}"?'
             )
             if QMessageBox.question(self.window(), "Delete folder", text) != QMessageBox.Yes:
                 return
@@ -476,7 +519,8 @@ class SymbolPanel(QWidget):
         except (SymbolError, OSError) as e:
             QMessageBox.warning(self.window(), "Folder not deleted", str(e))
             return
-        self._open.discard(name.casefold())
+        key = name.casefold()
+        self._open = {k for k in self._open if k != key and not k.startswith(key + "/")}
         self.reload()
 
     def move_symbol(self, symbol, folder: str):
@@ -486,10 +530,8 @@ class SymbolPanel(QWidget):
         except (SymbolError, OSError) as e:
             QMessageBox.warning(self.window(), "Symbol not moved", str(e))
             return
-        if moved.folder:
-            self._open.add(moved.folder.casefold())
-        self.reload(select=moved)
-        where = f'the folder "{moved.folder}"' if moved.folder else "no folder"
+        self.reload(select=moved)  # its folders open
+        where = f'the folder "{shown_path(moved.folder)}"' if moved.folder else "no folder"
         self.message.emit(f'"{moved.name}" moved to {where}.')
 
     def _dropped(self, symbol_id: str, folder: str):
@@ -509,7 +551,7 @@ class SymbolPanel(QWidget):
             raise SymbolError("Select the lines and text you want to save as a symbol.")
         check_library_name(library)
         if folder:
-            check_folder_name(folder)
+            check_folder_path(folder)
         primitives = [d for item in items for d in scene_primitives(item)]
         origin = snap(bounds(items).center())
         symbol = self.library.save(
@@ -605,6 +647,9 @@ class SymbolPanel(QWidget):
         symbol = self.symbol_of(row)
         if row is not None and row.data(0, Qt.UserRole + 1) == FOLDER:
             folder = row.data(0, Qt.UserRole)
+            sub = menu.addAction("New subfolder…")
+            sub.triggered.connect(lambda: self.new_folder_dialog(folder))
+            sub.setEnabled(folder.count("/") + 1 < MAX_FOLDER_DEPTH)
             menu.addAction("Rename folder…").triggered.connect(
                 lambda: self.rename_folder_dialog(folder)
             )
@@ -614,7 +659,7 @@ class SymbolPanel(QWidget):
             move = menu.addMenu("Move to folder")
             for folder in self.library.folders(self.current_library):
                 if folder.casefold() != symbol.folder.casefold():
-                    move.addAction(folder).triggered.connect(
+                    move.addAction(shown_path(folder)).triggered.connect(
                         lambda _=False, f=folder: self.move_symbol(symbol, f)
                     )
             if symbol.folder:

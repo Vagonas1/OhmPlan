@@ -6,8 +6,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QLineF, QPoint, QPointF, QRectF, Qt
+from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMenu
 
 from circuit_editor.gui.commands import AddItemsCommand
 from circuit_editor.gui.constants import FINE_GRID, GRID, MM, PAGE, snap
@@ -381,7 +382,7 @@ def test_style_for_new_lines_when_nothing_selected(win):
     click(win.view, 100, 100)
     click(win.view, 300, 100)
     new = next(w for w in wires(win.scene) if w is not old)
-    assert new.style == LineStyle("#188038", 2.0, DOTTED)
+    assert new.style == LineStyle("#188038", 1.0, DOTTED)
     assert old.style == LineStyle()
 
 
@@ -3410,7 +3411,7 @@ def test_arrow_preview_head_does_not_grow_while_stretching(win):
     for x in (120, 140, 200, 400, 700):
         hover(win.view, x, 100)
         heads.append(round(head_length(tool._preview), 3))
-    assert len(set(heads)) == 1 and heads[0] == 14  # 3.5 mm for the 0.5 mm pen
+    assert len(set(heads)) == 1 and heads[0] == 12  # 3 mm for the 0.25 mm pen
 
 
 def test_arrow_resized_with_handles_keeps_its_head(win):
@@ -4364,3 +4365,203 @@ def test_panning_only_moves_within_the_paper(win):
     assert shown().left() >= view.sceneRect().left() - 1
     assert shown().top() >= view.sceneRect().top() - 1
     assert view.sceneRect().contains(PAGE)
+
+
+# --- subfolders in a library ---
+def test_library_subfolders_hold_symbols_and_can_be_renamed_and_deleted(tmp_path):
+    from circuit_editor.io.symbol_library import SymbolError, SymbolLibrary
+
+    lib = SymbolLibrary(tmp_path)
+    lib.create_library("Stromlaufpläne")
+    assert lib.create_folder("Stromlaufpläne", "Aufgelöst") == "Aufgelöst"
+    assert lib.create_folder("Stromlaufpläne", "Schaltgeräte", "aufgelöst") == (
+        "Aufgelöst/Schaltgeräte"
+    )
+    item = {"type": "line", "p1": [0, 0], "p2": [20, 0]}
+    sym = lib.save("Stromlaufpläne", "Öffner", [item], folder="Aufgelöst/Schaltgeräte")
+    assert sym.folder == "Aufgelöst/Schaltgeräte"
+    # a path that does not exist yet is made on the way
+    other = lib.save("Stromlaufpläne", "Spule", [item], folder="Zusammenhängend/Spulen")
+    assert lib.folders("Stromlaufpläne") == [
+        "Aufgelöst",
+        "Aufgelöst/Schaltgeräte",
+        "Zusammenhängend",
+        "Zusammenhängend/Spulen",
+    ]
+    assert {s.name: s.folder for s in lib.load("Stromlaufpläne")} == {
+        "Öffner": "Aufgelöst/Schaltgeräte",
+        "Spule": "Zusammenhängend/Spulen",
+    }
+    lib.move(other, "Aufgelöst/Schaltgeräte")
+    assert lib.find("Stromlaufpläne", "Spule").folder == "Aufgelöst/Schaltgeräte"
+    # renaming keeps a folder where it is
+    assert lib.rename_folder("Stromlaufpläne", "Aufgelöst/Schaltgeräte", "Kontakte") == (
+        "Aufgelöst/Kontakte"
+    )
+    assert lib.find("Stromlaufpläne", "Öffner").folder == "Aufgelöst/Kontakte"
+    with pytest.raises(SymbolError):
+        lib.create_folder("Stromlaufpläne", "kontakte", "Aufgelöst")  # already there
+    with pytest.raises(SymbolError):
+        lib.create_folder("Stromlaufpläne", "Tief", "Aufgelöst/Kontakte/Zu")  # no such parent
+    lib.create_folder("Stromlaufpläne", "Schütze", "Aufgelöst/Kontakte")  # 3 levels: fine
+    with pytest.raises(SymbolError):
+        lib.create_folder("Stromlaufpläne", "Zu tief", "Aufgelöst/Kontakte/Schütze")
+    lib.delete_folder("Stromlaufpläne", "Aufgelöst")  # with everything inside
+    assert lib.load("Stromlaufpläne") == []
+    assert lib.folders("Stromlaufpläne") == ["Zusammenhängend", "Zusammenhängend/Spulen"]
+
+
+def test_panel_shows_subfolders_inside_folders(win, monkeypatch):
+    from circuit_editor.gui import symbol_panel
+
+    panel = win.symbol_panel
+    panel.create_folder("Aufgelöst")
+    path = panel.create_folder("Schaltgeräte", "Aufgelöst")
+    assert path == "Aufgelöst/Schaltgeräte"
+    panel.move_symbol(win.library.find(LIB, "Resistor"), path)
+    top = panel.folder_row("Aufgelöst")
+    sub = panel.folder_row("aufgelöst/schaltgeräte")
+    assert sub.parent() is top
+    assert top.text(0) == "Aufgelöst  (1)" and sub.text(0) == "Schaltgeräte  (1)"
+    assert "Resistor" in visible_symbols(panel)  # moved: its folders opened
+    panel._set_open(top, False)
+    assert "Resistor" not in visible_symbols(panel)
+    # searching finds it inside closed folders
+    panel.search.setText("resis")
+    assert "Resistor" in visible_symbols(panel) and not top.isHidden()
+    panel.search.setText("")
+    # renaming the outer folder keeps what was open open
+    panel._set_open(top, True)
+    panel.rename_folder("Aufgelöst", "Aufgelöste Darstellung")
+    assert panel.folder_row("Aufgelöste Darstellung/Schaltgeräte").isExpanded()
+    # the right-click menu offers a subfolder
+    monkeypatch.setattr(
+        symbol_panel.QInputDialog, "getText", staticmethod(lambda *a, **k: ("Schütze", True))
+    )
+    panel.new_folder_dialog("Aufgelöste Darstellung/Schaltgeräte")
+    assert panel.folder_row("Aufgelöste Darstellung/Schaltgeräte/Schütze") is not None
+    panel.delete_folder("Aufgelöste Darstellung", confirm=False)
+    assert win.library.find(LIB, "Resistor") is None
+
+
+# --- the DIN symbol generator ---
+def test_din_symbol_generator_writes_valid_symbols_on_the_grid(tmp_path):
+    import importlib.util
+    import pathlib
+
+    from circuit_editor.io.symbol_library import SymbolLibrary
+
+    path = pathlib.Path(__file__).resolve().parents[1] / "tools" / "din_symbols.py"
+    spec = importlib.util.spec_from_file_location("din_symbols", path)
+    din = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(din)
+    root = tmp_path / "libraries"
+    lib = SymbolLibrary(root)
+    mine = [{"type": "line", "p1": [0, 0], "p2": [20, 0]}]
+    lib.save("Stromlaufpläne", "Wechsler", mine, folder="Allgemein")  # the user's own
+    count, skipped = din.write(root)
+    assert skipped == ["Stromlaufpläne / Allgemein / Wechsler (yours)"]  # left alone
+    assert lib.find("Stromlaufpläne", "Wechsler").folder == "Allgemein"
+    total = 0
+    for library, folders in din.LIBRARIES.items():
+        symbols = [s for s in lib.load(library) if s.folder in folders]
+        total += len(symbols)
+        assert {s.folder for s in symbols} == set(folders)
+        for s in symbols:  # one line width (0.25 mm) for the whole set
+            assert {i["width"] for i in s.items if "width" in i} == {1.0}, s.name
+    assert total == count >= 90 and lib.errors == []
+    # the ends of a contact are on the grid, 12.5 mm apart (the user's own Öffner)
+    (contact,) = [s for s in lib.load("Stromlaufpläne") if s.name == "Öffner, allgemein"]
+    ends = {tuple(p) for i in contact.items if i["type"] == "line" for p in (i["p1"], i["p2"])}
+    assert {(0.0, -20.0), (0.0, 30.0)} <= ends
+    # a symbol the user fixed after it was written is not overwritten on the next run
+    taster = lib.find("Installationspläne", "Taster")
+    lib.save("Installationspläne", "Taster", mine)
+    count2, skipped = din.write(root)
+    assert count2 == count - 1
+    assert "Installationspläne / Schalter und Taster / Taster (changed by you)" in skipped
+    assert lib.find("Installationspläne", "Taster").items != taster.items
+
+
+# --- mirroring (M, Shift+M) ---
+def test_mirror_selection_horizontally_and_vertically_with_undo(win):
+    from circuit_editor.gui.items import SemicircleItem
+
+    a = add_wire(win, 100, 100, 200, 140, selected=True)
+    arc = SemicircleItem(QPointF(100, 200), QPointF(140, 200))  # arc above (left of p1 -> p2)
+    win.scene.addItem(arc)
+    arc.setSelected(True)
+    assert win.mirror(True)  # around x = 150 (the middle of 100..200)
+    assert a.line() == QLineF(200, 100, 100, 140)
+    top = arc.mapRectToScene(arc.shape().boundingRect())
+    assert top.center().x() == pytest.approx(180, abs=1) and top.top() < 200  # still above
+    assert win.mirror(False)  # around y = 150, the middle of 100..200
+    assert {a.line().p1().y(), a.line().p2().y()} == {200.0, 160.0}
+    win.scene.undo_stack.undo()
+    win.scene.undo_stack.undo()
+    assert a.line() == QLineF(100, 100, 200, 140)
+    assert win.scene.undo_stack.undoText() == ""
+    win.scene.clearSelection()
+    assert not win.mirror(True)  # nothing selected: a hint, no undo step
+
+
+def test_mirror_symbol_in_place_keeps_text_readable_and_is_saved(win, tmp_path):
+    from circuit_editor.gui.items import SymbolGeom, TextItem
+    from circuit_editor.gui.serialize import scene_primitives
+
+    items = [{"type": "line", "p1": [0, 0], "p2": [40, 0]}, {"type": "text", "text": "A1",
+             "x": 30, "y": -10}]  # fmt: skip
+    win.library.save("K", "Arm", items)
+    win.symbol_panel.reload_libraries()
+    s = place_symbol(win, "Arm", 200, 200, library="K")
+    QTest.keyClick(win.view, Qt.Key_Escape)  # done placing: M now mirrors the selection
+    s.setSelected(True)
+    assert win.mirror(True)
+    assert s.geometry() == SymbolGeom(200, 200, 0, 1, True)  # in place, around its point
+    parts = scene_primitives(s)
+    (line,) = [d for d in parts if d["type"] == "line"]
+    assert sorted([line["p1"][0], line["p2"][0]]) == [160.0, 200.0]  # now to the left
+    (text,) = [d for d in parts if d["type"] == "text"]
+    assert (text["x"], text["y"], text["angle"]) == (170.0, 190.0, 0.0)  # moved, not backwards
+    (label,) = [c for c in s.childItems() if isinstance(c, TextItem)]
+    assert label.sceneTransform().m11() > 0  # drawn left to right
+    assert win.mirror(False)  # top and bottom: the same as mirrored left-right, turned 180°
+    assert s.geometry() == SymbolGeom(200, 200, 180, 1, False)
+    win.mirror(True)  # mirrored and turned 180°: the text is still upright, not upside down
+    assert label.sceneTransform().m11() > 0 and label.sceneTransform().m22() > 0
+    win.mirror(True)
+    win.mirror(True)
+    path = tmp_path / "m.cep"
+    assert win.save_to(path)
+    win.project.load(path)
+    (again,) = symbols_on_canvas(win)
+    assert again.geometry() == SymbolGeom(200, 200, 180, 1, True)
+
+
+def test_mirror_while_placing_a_symbol_and_pasting(win):
+    from circuit_editor.gui.items import SymbolGeom
+
+    panel, view = win.symbol_panel, win.view
+    panel.activate(panel._rows[panel._id(win.library.find(LIB, "Resistor"))])
+    QTest.mouseMove(view.viewport(), view.mapFromScene(QPointF(203, 197)))
+    win.mirror(True)
+    QTest.keyClick(view, Qt.Key_R)  # still turns: flipped first, then turned
+    assert view.tools["symbol"]._ghost.geometry() == SymbolGeom(200, 200, 90, 1, True)
+    click(view, 200, 200)
+    assert symbols_on_canvas(win)[-1].geometry() == SymbolGeom(200, 200, 90, 1, True)
+    QTest.keyClick(view, Qt.Key_Escape)
+    win.scene.clearSelection()
+    add_wire(win, 100, 400, 200, 440, selected=True)
+    win.copy()
+    win.paste(at=QPointF(500, 500))
+    win.mirror(True)
+    (w,) = win.view.tools["paste"].place(view, QPointF(500, 500))
+    QTest.keyClick(view, Qt.Key_Escape)
+    # the copy's middle (on the grid: 160, 420) went to the mouse, mirrored left-right
+    assert w.line() == QLineF(560, 480, 460, 520)
+
+
+def test_mirror_menu_entries_and_keys(win):
+    actions = {a.text(): a for m in win.findChildren(QMenu) for a in m.actions()}
+    assert actions["&Mirror horizontally"].shortcut() == QKeySequence("M")
+    assert actions["Mirror &vertically"].shortcut() == QKeySequence("Shift+M")

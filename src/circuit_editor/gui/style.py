@@ -17,7 +17,7 @@ TWO_COLOR = (STRIPED, DASHED2, DOTTED2)  # types that use the second color
 @dataclass(frozen=True)
 class LineStyle:
     color: str = "#1a1a1a"
-    width: float = 2.0  # scene units (2 = 0.5 mm)
+    width: float = 1.0  # scene units (1 = 0.25 mm)
     dash: str = SOLID
     color2: str = "#f7d117"  # second color, used only by the two-color types
 

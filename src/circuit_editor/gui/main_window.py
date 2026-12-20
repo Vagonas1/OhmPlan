@@ -35,6 +35,7 @@ from circuit_editor.gui.button_order import use_yes_first
 from circuit_editor.gui.commands import FillShapesCommand
 from circuit_editor.gui.icons import make_icon
 from circuit_editor.gui.items import fillable
+from circuit_editor.gui.mirror import mirror_items
 from circuit_editor.gui.printing import print_pages, setup_printer
 from circuit_editor.gui.project import Project
 from circuit_editor.gui.side_panel import SHAPE_TOOLS, SidePanel
@@ -485,6 +486,22 @@ class MainWindow(QMainWindow):
         edit.addSeparator()
         self._action(edit, "&Fill shape", self.fill_shapes, "F")
         self._action(edit, "&Remove fill", lambda: self.fill_shapes(None), "Shift+F")
+        edit.addSeparator()
+        self._action(edit, "&Mirror horizontally", lambda: self.mirror(True), "M")
+        self._action(edit, "Mirror &vertically", lambda: self.mirror(False), "Shift+M")
+
+    # ------------------------------------------------------------ mirror (M)
+    def mirror(self, horizontal: bool) -> bool:
+        """M: left and right swap, Shift+M: top and bottom swap. While a symbol or a copy is
+        being placed it is mirrored before it goes down; otherwise the selection is."""
+        tool = self.view.tool
+        if getattr(tool, "symbol", None) is not None or getattr(tool, "records", None):
+            tool.flip(self.view, horizontal)
+            return True
+        if mirror_items(self.scene, self.scene.selectedItems(), horizontal):
+            return True
+        self.statusBar().showMessage("Select what you want to mirror.", 6000)
+        return False
 
     # ------------------------------------------------------------ fill (F)
     def shapes_to_fill(self) -> list:

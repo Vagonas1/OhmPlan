@@ -197,6 +197,30 @@ def check_folder_name(value) -> str:
     return check_library_name(value, "Folder name")
 
 
+MAX_FOLDER_DEPTH = 3  # e.g. Aufgelöst / Schaltgeräte / Schütze
+
+
+def check_folder_path(value) -> str:
+    """A folder with its parents, e.g. "Aufgelöst/Schaltgeräte" ("" = no folder)."""
+    if not isinstance(value, str):
+        raise SymbolError("Folder name is not valid")
+    if not value.strip():
+        return ""
+    parts = [check_folder_name(part) for part in value.split("/")]
+    if len(parts) > MAX_FOLDER_DEPTH:
+        raise SymbolError(f"Folders can go only {MAX_FOLDER_DEPTH} levels deep.")
+    return "/".join(parts)
+
+
+def folder_key(path: str) -> tuple:
+    """Sorts folders by name, each one followed by its subfolders."""
+    return tuple(part.casefold() for part in path.split("/"))
+
+
+def parent_folder(path: str) -> str:
+    return path.rpartition("/")[0]
+
+
 def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise SymbolError("this is not a symbol file of this program")
@@ -215,7 +239,9 @@ def _slug(text: str) -> str:
 # ---------------------------------------------------------------- libraries
 class SymbolLibrary:
     """All of the user's symbol libraries: one folder per library, one JSON file per symbol.
-    A library can have folders (e.g. "Resistors", "Contacts"): subfolders, one level deep.
+    A library can have folders (e.g. "Resistors", "Contacts"), and folders can have
+    subfolders, up to MAX_FOLDER_DEPTH deep. A folder is named by its path, like
+    "Aufgelöst/Schaltgeräte".
     A symbol name is unique in its whole library, whatever folder the symbol is in, so a
     drawing finds its symbols again after they are moved between folders."""
 
@@ -297,16 +323,27 @@ class SymbolLibrary:
 
     # --- folders inside a library ---
     def folders(self, library: str) -> list[str]:
+        """Every folder of the library as a path ("Aufgelöst", "Aufgelöst/Schaltgeräte"...),
+        each folder followed by its subfolders."""
         current = self._existing(library)
         if current is None:
             return []
-        base = self._dir(current)
-        names = [p.name for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")]
-        return sorted(names, key=str.casefold)
+        out = []
+
+        def walk(directory: Path, prefix: str, depth: int):
+            for p in directory.iterdir():
+                if p.is_dir() and not p.name.startswith("."):
+                    path = f"{prefix}/{p.name}" if prefix else p.name
+                    out.append(path)
+                    if depth < MAX_FOLDER_DEPTH:
+                        walk(p, path, depth + 1)
+
+        walk(self._dir(current), "", 1)
+        return sorted(out, key=folder_key)
 
     def _existing_folder(self, library: str, folder: str) -> str | None:
-        wanted = folder.strip().casefold()
-        return next((f for f in self.folders(library) if f.casefold() == wanted), None)
+        wanted = folder_key("/".join(part.strip() for part in folder.split("/")))
+        return next((f for f in self.folders(library) if folder_key(f) == wanted), None)
 
     def _library_or_error(self, library: str) -> str:
         current = self._existing(library)
@@ -314,29 +351,41 @@ class SymbolLibrary:
             raise SymbolError(f'There is no library named "{library}".')
         return current
 
-    def create_folder(self, library: str, name: str) -> str:
+    def create_folder(self, library: str, name: str, parent: str = "") -> str:
+        """Makes a folder (in `parent`, a folder path, or at the top). Returns its path."""
         library = self._library_or_error(library)
         name = check_folder_name(name)
-        if self._existing_folder(library, name) is not None:
-            raise SymbolError(f'A folder named "{name}" already exists in "{library}".')
-        (self._dir(library) / name).mkdir()
-        return name
+        if parent:
+            found = self._existing_folder(library, parent)
+            if found is None:
+                raise SymbolError(f'There is no folder named "{parent}".')
+            parent = found
+        path = check_folder_path(f"{parent}/{name}" if parent else name)
+        if self._existing_folder(library, path) is not None:
+            where = f'"{parent}"' if parent else f'"{library}"'
+            raise SymbolError(f'A folder named "{name}" already exists in {where}.')
+        (self._dir(library) / path).mkdir()
+        return path
 
     def rename_folder(self, library: str, old: str, new: str) -> str:
+        """Gives a folder (a path) a new name; it stays where it is. Returns its new path."""
         library = self._library_or_error(library)
         new = check_folder_name(new)
         current = self._existing_folder(library, old)
         if current is None:
             raise SymbolError(f'There is no folder named "{old}".')
-        other = self._existing_folder(library, new)
+        parent = parent_folder(current)
+        new_path = f"{parent}/{new}" if parent else new
+        other = self._existing_folder(library, new_path)
         if other is not None and other != current:
-            raise SymbolError(f'A folder named "{new}" already exists in "{library}".')
-        if new != current:
-            (self._dir(library) / current).rename(self._dir(library) / new)
-        return new
+            where = f'"{parent}"' if parent else f'"{library}"'
+            raise SymbolError(f'A folder named "{new}" already exists in {where}.')
+        if new_path != current:
+            (self._dir(library) / current).rename(self._dir(library) / new_path)
+        return new_path
 
     def delete_folder(self, library: str, name: str) -> None:
-        """Deletes a folder and the symbols in it."""
+        """Deletes a folder (a path) with its subfolders and the symbols in them."""
         library = self._library_or_error(library)
         current = self._existing_folder(library, name)
         if current is None:
@@ -344,7 +393,8 @@ class SymbolLibrary:
         shutil.rmtree(self._dir(library) / current)
 
     def move(self, symbol: SymbolDef, folder: str) -> SymbolDef:
-        """Moves a symbol into another folder of its library ("" = out of any folder)."""
+        """Moves a symbol into another folder (a path) of its library ("" = out of any
+        folder)."""
         if symbol.path is None:
             raise SymbolError("This symbol is not stored in a library.")
         folder = self._folder_for(symbol.library, folder)
@@ -358,15 +408,19 @@ class SymbolLibrary:
         return symbol
 
     def _folder_for(self, library: str, folder: str) -> str:
-        """The folder's name as on disk; a folder that does not exist yet is created."""
-        if not folder or not folder.strip():
+        """The folder's path as on disk; folders that do not exist yet are created."""
+        path = check_folder_path(folder or "")
+        if not path:
             return ""
-        existing = self._existing_folder(library, folder)
-        if existing is not None:
-            return existing
-        name = check_folder_name(folder)
-        (self._dir(library) / name).mkdir(parents=True, exist_ok=True)
-        return name
+        done = ""
+        for part in path.split("/"):
+            wanted = f"{done}/{part}" if done else part
+            existing = self._existing_folder(library, wanted)
+            if existing is None:
+                (self._dir(library) / wanted).mkdir(parents=True, exist_ok=True)
+                existing = wanted
+            done = existing
+        return done
 
     def find(self, library: str, name: str) -> SymbolDef | None:
         wanted = name.strip().casefold()

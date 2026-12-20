@@ -204,6 +204,7 @@ def item_record(item) -> dict:
             "y": round(g.y, 3),
             "angle": round(g.angle, 3) % 360,
             "scale": round(g.scale, 4),
+            **({"mirror": True} if g.mirror else {}),
             "items": sym.items,
         }
     return _plain_dict(item)
@@ -217,5 +218,6 @@ def item_from_record(d: dict):
     """Element from a (validated) record of a project page."""
     if d["type"] == "symbol":
         definition = SymbolDef(d["name"], d["library"], d["items"])
-        return SymbolItem(definition, SymbolGeom(d["x"], d["y"], d["angle"], d["scale"]))
+        geom = SymbolGeom(d["x"], d["y"], d["angle"], d["scale"], d.get("mirror", False))
+        return SymbolItem(definition, geom)
     return item_from_dict(d)

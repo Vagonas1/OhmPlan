@@ -14,7 +14,8 @@ A simple, open-source editor for electrical schematics, in the spirit of a simpl
   the middle of each side stretches only to the left, right, top or bottom. Click the
   selection again to rotate it.
 - Keep your own symbols in named libraries, sorted into folders (e.g. Resistors,
-  Contacts) that open with a click, and place them on the drawing. Rename a saved symbol
+  Contacts) that open with a click, and place them on the drawing. Folders can hold
+  subfolders, up to 3 levels deep (right-click a folder → New subfolder…). Rename a saved symbol
   with F2 or its right-click menu; drawings that already use it are not changed.
 - A project has several pages (papers): add, rename, reorder and delete them with the tabs
   under the drawing, and switch between them. The × on a tab deletes that page after asking.
@@ -57,9 +58,11 @@ Run the tests with `uv run pytest`.
 | R | Turn the symbol being placed by 90° |
 | F | Fill the selected closed shape (or the one just drawn) with the current color |
 | Shift+F | Remove that fill |
+| M | Mirror left-right (horizontally): the selection, or the symbol or copy being placed |
+| Shift+M | Mirror top-bottom (vertically). Text moves to its mirrored place but stays readable |
 | Del / Backspace | Delete the selection |
 | Ctrl+C / Ctrl+X | Copy, cut (works across pages) |
-| Ctrl+V | Paste: the copy follows the mouse; click to place it (as often as you like), R turns it, right click or Esc to stop |
+| Ctrl+V | Paste: the copy follows the mouse; click to place it (as often as you like), R turns it, M / Shift+M mirror it, right click or Esc to stop |
 | Ctrl+A | Select everything on the page |
 | Esc / right click | Stop the line or shape being drawn; press again to go back to Select |
 | Ctrl+N / Ctrl+O / Ctrl+S | New, open, save project |

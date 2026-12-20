@@ -73,10 +73,10 @@ def can_paste() -> bool:
     return mime is not None and mime.hasFormat(MIME_TYPE)
 
 
-def arranged(records: list[dict], at: QPointF, angle: float = 0.0) -> list:
-    """New elements from clipboard records, turned by `angle` (degrees, a multiple of 90)
-    around their middle, with that middle moved to `at`. The middle is snapped to the grid,
-    so elements that were on the grid stay on it."""
+def arranged(records: list[dict], at: QPointF, angle: float = 0.0, mirror=False) -> list:
+    """New elements from clipboard records, mirrored left-right if `mirror`, then turned by
+    `angle` (degrees, a multiple of 90) around their middle, with that middle moved to `at`.
+    The middle is snapped to the grid, so elements that were on the grid stay on it."""
     items = [item_from_record(d) for d in records]
     if not items:
         return []
@@ -84,15 +84,17 @@ def arranged(records: list[dict], at: QPointF, angle: float = 0.0) -> list:
     move = QTransform()
     move.translate(at.x(), at.y())
     move.rotate(angle)
+    if mirror:
+        move.scale(-1, 1)
     move.translate(-origin.x(), -origin.y())
     for item in items:
         item.set_geometry(item.mapped_geometry(item.geometry(), move))
     return items
 
 
-def paste_at(scene, records: list[dict], at: QPointF, angle: float = 0.0) -> list:
+def paste_at(scene, records: list[dict], at: QPointF, angle: float = 0.0, mirror=False):
     """Adds one copy of the records at `at` (one undo step). Returns the new elements."""
-    items = arranged(records, at, angle)
+    items = arranged(records, at, angle, mirror)
     if items:
         scene.undo_stack.push(AddItemsCommand(scene, items, "Paste"))
     return items

@@ -11,13 +11,14 @@ Symbols are kept in **libraries** that you create and name yourself in the Symbo
 - **Folders** keep a library tidy (e.g. Resistors, Contacts): **New folder…** makes one.
   Folders are listed first; click a folder to open or close it. Move a symbol into a folder
   by dragging it there, or with right click → **Move to folder**. Right-click a folder to
-  rename or delete it (deleting a folder deletes the symbols in it, after asking).
+  rename or delete it, or to make a **New subfolder…** in it (up to 3 levels deep).
+  Deleting a folder deletes its subfolders and symbols, after asking.
 - To make a symbol, select the lines and text on the drawing and click **Save as symbol…**.
   Give it a name and choose a library (typing a new library name creates that library) and,
   if you like, a folder (typing a new folder name creates that folder).
 - **Import…** adds symbol files (.json) to the chosen library. Importing never overwrites a
   symbol: if the name is taken, "(2)" is added to it.
-- Right-click a symbol for **Export…** and **Delete**.
+- Right-click a symbol for **Rename…** (or press F2), **Export…** and **Delete**.
 - **Explode symbol** turns a placed symbol back into lines and text, so it can be edited and
   saved again.
 
@@ -26,7 +27,7 @@ There are no built-in symbols: every library is yours.
 ### Where the files are
 
 Each library is a folder, and each symbol is a JSON file in that folder. The folder name is
-the library name. A folder of the library is a subfolder (one level deep). A symbol name is
+the library name. A folder of the library is a subfolder (up to 3 levels deep). A symbol name is
 unique in its whole library, whatever folder it is in, so drawings find their symbols again
 after they are moved between folders. **Open folder** in the panel opens the chosen library's folder. On Linux the
 libraries are usually in `~/.local/share/circuit-editor/libraries`.
@@ -79,7 +80,7 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 - `cross`: an X, the two diagonals of its box; like `rect` (`p` = the 4 corners) but it has
   no inside, so no `fill`.
 - `arrow`: like `line` (`p1`, `p2`, style); the arrowhead is at `p2`. Its size depends only on
-  the line width (2.5 mm + 2 × width: 3.5 mm for a 0.5 mm line), not on the arrow's length.
+  the line width (2.5 mm + 2 × width: 3 mm for a 0.25 mm line, the default), not on the arrow's length.
 - `rect`: `p` = its 4 corners in order (a rectangle or square, outline only), and the same
   style fields as a line. Made by the Rectangle tool (Q; Shift = square).
 - `curve`: `p` = exactly 4 points of a cubic Bézier curve (start, two control points, end), and
@@ -120,4 +121,5 @@ is JSON:
 
 Page elements are the same as in symbol files, plus placed symbols (`"type": "symbol"`). A
 placed symbol carries a copy of its drawing (`items`), so a project always opens the same way,
-even after the symbol was changed or deleted from its library.
+even after the symbol was changed or deleted from its library. A mirrored symbol has `"mirror": true`: it is
+mirrored left-right first, then turned by `angle`.

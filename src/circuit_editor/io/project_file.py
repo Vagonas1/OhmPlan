@@ -11,6 +11,7 @@ plus placed symbols:
     {"type": "symbol", "name": "Resistor", "library": "Basic",
      "x": 200, "y": 120, "angle": 90, "scale": 1, "items": [ ...the symbol's elements... ]}
 
+Optional "mirror": true: the symbol is mirrored left-right, then turned by "angle".
 A placed symbol carries a copy of its drawing, so a project opens the same way even if the
 symbol was later changed or deleted from its library.
 
@@ -69,6 +70,7 @@ def validate_record(d) -> dict:
             "y": _number(d, "y"),
             "angle": _number(d, "angle", 0.0) % 360,
             "scale": scale,
+            "mirror": d.get("mirror") is True,
             "items": validate_items(d.get("items")),
         }
     return validate_item(d)
