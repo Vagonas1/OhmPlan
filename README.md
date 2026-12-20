@@ -5,7 +5,7 @@
 In the spirit of a simplified sPlan: draw circuit diagrams on a grid, place symbols from your
 own libraries, and print clean pages with a frame and title block.
 
-[![Tests](https://github.com/Vagonas1/circuit-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/Vagonas1/circuit-editor/actions/workflows/tests.yml)
+[![Tests](https://github.com/Vagonas1/OhmPlan/actions/workflows/tests.yml/badge.svg)](https://github.com/Vagonas1/OhmPlan/actions/workflows/tests.yml)
 ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Qt for Python](https://img.shields.io/badge/GUI-PySide6%20(Qt%206)-41cd52)
@@ -55,8 +55,8 @@ own libraries, and print clean pages with a frame and title block.
 You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/Vagonas1/circuit-editor.git
-cd circuit-editor
+git clone https://github.com/Vagonas1/OhmPlan.git
+cd OhmPlan
 uv sync
 uv run ohmplan
 ```
