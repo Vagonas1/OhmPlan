@@ -5,6 +5,7 @@
 In the spirit of a simplified sPlan: draw circuit diagrams on a grid, place symbols from your
 own libraries, and print clean pages with a frame and title block.
 
+[![Tests](https://github.com/Vagonas1/circuit-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/Vagonas1/circuit-editor/actions/workflows/tests.yml)
 ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Qt for Python](https://img.shields.io/badge/GUI-PySide6%20(Qt%206)-41cd52)
@@ -120,8 +121,8 @@ uv run ruff check .    # lint
 uv run ruff format .   # format
 ```
 
-The program is written in Python with PySide6 (Qt 6). A port to C++/Qt 6 may follow once
-the features are complete.
+The tests run on Windows, Linux and macOS after every push. The program is written in
+Python with PySide6 (Qt 6). A port to C++/Qt 6 may follow once the features are complete.
 
 ## License
 
