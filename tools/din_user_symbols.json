@@ -1,1706 +1,5257 @@
 {
- "Drehschalter": {
-  "folder": "Taster und Betätigungen",
-  "replaces": "Schalter, Schließer (Drehen)",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -12.5,
-     6.25
-    ],
-    "p2": [
-     -16.25,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -18.75,
-     11.25
-    ],
-    "p2": [
-     -21.25,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     6.25
-    ],
-    "p2": [
-     -18.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -21.25,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -23.75,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     6.25
-    ],
-    "p2": [
-     -8.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Druckschalter": {
-  "folder": "Taster und Betätigungen",
-  "replaces": "Taster, Schließer",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -12.5,
-     6.25
-    ],
-    "p2": [
-     -16.25,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -22.5,
-     1.25
-    ],
-    "p2": [
-     -20.0,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -20.0,
-     6.25
-    ],
-    "p2": [
-     -22.5,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -22.5,
-     11.25
-    ],
-    "p2": [
-     -22.5,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -22.5,
-     11.25
-    ],
-    "p2": [
-     -20.0,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     6.25
-    ],
-    "p2": [
-     -8.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Leistungsschalter": {
-  "folder": "Schutz und Leuchten",
-  "replaces": null,
-  "items": [
-   {
-    "type": "cross",
-    "p": [
-     [
-      -2.5,
+ "Installationspläne": {
+  "Backofen": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "rect",
+     "p": [
+      [
+       -15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -15.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "dot",
+     "c": [
+      0.0,
+      -0.75
+     ],
+     "color": "#1a1a1a"
+    },
+    {
+     "type": "line",
+     "p1": [
+      15.0,
+      -11.25
+     ],
+     "p2": [
+      -15.0,
+      -11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Elektrogerät, allgemein": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "rect",
+     "p": [
+      [
+       -21.25,
+       -23.75
+      ],
+      [
+       8.75,
+       -23.75
+      ],
+      [
+       8.75,
+       6.25
+      ],
+      [
+       -21.25,
+       6.25
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "text",
+     "text": "E",
+     "x": -6.608,
+     "y": -9.217,
+     "angle": 0.0,
+     "size": 14.0,
+     "color": "#1a1a1a"
+    }
+   ]
+  },
+  "Elektroherd": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "dot",
+     "c": [
+      8.5,
+      2.5
+     ],
+     "color": "#1a1a1a"
+    },
+    {
+     "type": "dot",
+     "c": [
+      -8.5,
+      2.5
+     ],
+     "color": "#1a1a1a"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       -15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -15.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "dot",
+     "c": [
+      0.0,
+      -13.75
+     ],
+     "color": "#1a1a1a"
+    }
+   ]
+  },
+  "Geschirrspülmaschine": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      15.0,
+      10.0
+     ],
+     "p2": [
+      5.5,
+      1.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      -20.0
+     ],
+     "p2": [
+      -6.75,
+      -11.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       -15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -15.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      10.0
+     ],
+     "p2": [
+      -6.0,
+      1.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "dot",
+     "c": [
+      -0.25,
+      -5.25
+     ],
+     "color": "#1a1a1a"
+    },
+    {
+     "type": "line",
+     "p1": [
+      15.0,
+      -20.0
+     ],
+     "p2": [
+      6.25,
+      -11.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "circle",
+     "c": [
+      -0.25,
+      -5.25
+     ],
+     "r": 8.75,
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Kühlgerät": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "cross",
+     "p": [
+      [
+       -0.527,
+       -5.875
+      ],
+      [
+       2.125,
+       -8.527
+      ],
+      [
+       4.777,
+       -5.875
+      ],
+      [
+       2.125,
+       -3.223
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "cross",
+     "p": [
+      [
+       0.25,
+       -7.75
+      ],
+      [
+       4.0,
+       -7.75
+      ],
+      [
+       4.0,
+       -4.0
+      ],
+      [
+       0.25,
+       -4.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "cross",
+     "p": [
+      [
+       -9.277,
+       -5.875
+      ],
+      [
+       -6.625,
+       -8.527
+      ],
+      [
+       -3.973,
+       -5.875
+      ],
+      [
+       -6.625,
+       -3.223
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "cross",
+     "p": [
+      [
+       -17.25,
+       -7.75
+      ],
+      [
+       -13.5,
+       -7.75
+      ],
+      [
+       -13.5,
+       -4.0
+      ],
+      [
+       -17.25,
+       -4.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "cross",
+     "p": [
+      [
+       -8.5,
+       -7.75
+      ],
+      [
+       -4.75,
+       -7.75
+      ],
+      [
+       -4.75,
+       -4.0
+      ],
+      [
+       -8.5,
+       -4.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "cross",
+     "p": [
+      [
+       -18.027,
+       -5.875
+      ],
+      [
+       -15.375,
+       -8.527
+      ],
+      [
+       -12.723,
+       -5.875
+      ],
+      [
+       -15.375,
+       -3.223
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       -21.25,
+       -20.0
+      ],
+      [
+       8.75,
+       -20.0
+      ],
+      [
+       8.75,
+       10.0
+      ],
+      [
+       -21.25,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Mikrowellenherd": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "rect",
+     "p": [
+      [
+       -15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -15.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "curve",
+     "p": [
+      [
+       -10.0,
+       -10.0
+      ],
+      [
+       -4.0,
+       -19.0
+      ],
+      [
+       4.0,
+       -1.0
+      ],
+      [
+       10.0,
+       -10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "curve",
+     "p": [
+      [
+       -10.0,
+       -5.0
+      ],
+      [
+       -4.0,
+       -14.0
+      ],
+      [
+       4.0,
+       4.0
+      ],
+      [
+       10.0,
+       -5.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "curve",
+     "p": [
+      [
+       -10.0,
+       0.0
+      ],
+      [
+       -4.0,
+       -9.0
+      ],
+      [
+       4.0,
+       9.0
+      ],
+      [
+       10.0,
+       0.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "PEN-Leiter": {
+   "folder": "Leitungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -1.0,
+      -5.0
+     ],
+     "p2": [
+      5.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      0.0
+     ],
+     "p2": [
+      20.0,
+      0.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -2.0,
+      5.0
+     ],
+     "p2": [
+      2.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "dot",
+     "c": [
+      1.05,
+      -2.5
+     ],
+     "color": "#1a1a1a",
+     "r": 1.3
+    }
+   ]
+  },
+  "Scheinwerfer": {
+   "folder": "Leuchten",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      8.051,
+      -4.949
+     ],
+     "p2": [
+      17.949,
+      4.949
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "circle",
+     "c": [
+      13.0,
+      0.0
+     ],
+     "r": 7.0,
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      8.051,
+      4.949
+     ],
+     "p2": [
+      17.949,
+      -4.949
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      12.5,
+      10.0
+     ],
+     "p2": [
+      12.5,
+      -10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Steckdose mit Trenntrafo": {
+   "folder": "Steckdosen",
+   "items": [
+    {
+     "type": "semicircle",
+     "p1": [
+      -6.25,
+      17.5
+     ],
+     "p2": [
+      6.25,
+      17.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "circle",
+     "c": [
+      0.0,
+      11.0
+     ],
+     "r": 5.0,
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      0.0
+     ],
+     "p2": [
+      0.0,
+      6.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Steckdose, abschaltbar": {
+   "folder": "Steckdosen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      3.75,
       -7.5
      ],
-     [
+     "p2": [
+      3.75,
+      0.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      11.437,
+      -5.735
+     ],
+     "p2": [
+      14.258,
+      -4.095
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      -3.25,
+      7.5
+     ],
+     "p2": [
+      10.75,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      1.083
+     ],
+     "p2": [
+      11.437,
+      -5.735
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Steckdose, verriegelt": {
+   "folder": "Steckdosen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      1.25,
+      -2.0
+     ],
+     "p2": [
+      6.75,
+      -2.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      1.25,
+      -7.5
+     ],
+     "p2": [
+      1.25,
+      0.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      5.0,
+      1.083
+     ],
+     "p2": [
+      8.937,
+      -5.735
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      8.937,
+      -5.735
+     ],
+     "p2": [
+      11.758,
+      -4.095
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      -5.75,
+      7.5
+     ],
+     "p2": [
+      8.25,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "fill",
+     "polys": [
+      [
+       [
+        5.539,
+        0.243
+       ],
+       [
+        4.895,
+        1.53
+       ],
+       [
+        4.212,
+        1.148
+       ],
+       [
+        2.731,
+        0.654
+       ],
+       [
+        1.266,
+        0.49
+       ],
+       [
+        1.218,
+        -1.938
+       ],
+       [
+        1.312,
+        -2.032
+       ],
+       [
+        6.589,
+        -2.032
+       ],
+       [
+        6.294,
+        -0.862
+       ],
+       [
+        6.147,
+        -0.789
+       ],
+       [
+        6.021,
+        -0.413
+       ],
+       [
+        5.897,
+        -0.351
+       ],
+       [
+        5.814,
+        -0.102
+       ]
+      ]
+     ],
+     "color": "#1a1a1a",
+     "edge": "center"
+    }
+   ]
+  },
+  "Ventilator": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "curve",
+     "p": [
+      [
+       -11.25,
+       -8.25
+      ],
+      [
+       -3.75,
+       -19.5
+      ],
+      [
+       6.25,
+       3.0
+      ],
+      [
+       13.75,
+       -8.25
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       -13.75,
+       -22.5
+      ],
+      [
+       16.25,
+       -22.5
+      ],
+      [
+       16.25,
+       7.5
+      ],
+      [
+       -13.75,
+       7.5
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "curve",
+     "p": [
+      [
+       13.75,
+       -8.25
+      ],
+      [
+       6.25,
+       -19.5
+      ],
+      [
+       -3.75,
+       3.0
+      ],
+      [
+       -11.25,
+       -8.25
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.75,
+      -7.5
+     ],
+     "p2": [
+      -20.0,
+      -7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Waschmaschine": {
+   "folder": "Elektrogeräte",
+   "items": [
+    {
+     "type": "rect",
+     "p": [
+      [
+       -15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -15.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "dot",
+     "c": [
+      -0.25,
+      -5.25
+     ],
+     "color": "#1a1a1a"
+    },
+    {
+     "type": "circle",
+     "c": [
+      -0.25,
+      -5.25
+     ],
+     "r": 8.75,
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  }
+ },
+ "Stromlaufpläne": {
+  "Drehschalter": {
+   "folder": "Aufgelöst/Taster und Betätigungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      6.25
+     ],
+     "p2": [
+      -16.25,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -18.75,
+      11.25
+     ],
+     "p2": [
+      -21.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      6.25
+     ],
+     "p2": [
+      -18.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -21.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -23.75,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      6.25
+     ],
+     "p2": [
+      -8.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Druckschalter": {
+   "folder": "Aufgelöst/Taster und Betätigungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      6.25
+     ],
+     "p2": [
+      -16.25,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -22.5,
+      1.25
+     ],
+     "p2": [
+      -20.0,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      6.25
+     ],
+     "p2": [
+      -22.5,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -22.5,
+      11.25
+     ],
+     "p2": [
+      -22.5,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -22.5,
+      11.25
+     ],
+     "p2": [
+      -20.0,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      6.25
+     ],
+     "p2": [
+      -8.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Leistungsschalter": {
+   "folder": "Aufgelöst/Schutz und Leuchten",
+   "items": [
+    {
+     "type": "cross",
+     "p": [
+      [
+       -2.5,
+       -7.5
+      ],
+      [
+       2.5,
+       -7.5
+      ],
+      [
+       2.5,
+       -2.5
+      ],
+      [
+       -2.5,
+       -2.5
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Leitungsschutzschalter (LS)": {
+   "folder": "Aufgelöst/Schutz und Leuchten",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      5.0
+     ],
+     "p2": [
+      -9.0,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -11.395,
+       9.666
+      ],
+      [
+       -12.02,
+       8.584
+      ],
+      [
+       -9.855,
+       7.334
+      ],
+      [
+       -9.23,
+       8.416
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Schließer, allgemein": {
+   "folder": "Aufgelöst/Kontakte",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Schütz, Schließer": {
+   "folder": "Aufgelöst/Kontakte",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -5.0
+     ],
+     "p2": [
+      0.0,
+      -10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Schütz, Öffner": {
+   "folder": "Aufgelöst/Kontakte",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -5.0
+     ],
+     "p2": [
+      10.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      8.75,
+      -7.5
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.064,
+      -9.917
+     ],
+     "p2": [
+      0.064,
+      -4.918
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Trennschalter, Leerschalter": {
+   "folder": "Aufgelöst/Schutz und Leuchten",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -3.75,
+      -5.0
+     ],
+     "p2": [
+      3.75,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Zugschalter": {
+   "folder": "Aufgelöst/Taster und Betätigungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      6.25
+     ],
+     "p2": [
+      -16.25,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      11.25
+     ],
+     "p2": [
+      -23.75,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      6.25
+     ],
+     "p2": [
+      -18.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -21.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -23.75,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      6.25
+     ],
+     "p2": [
+      -8.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Öffner, allgemein": {
+   "folder": "Aufgelöst/Kontakte",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -5.0
+     ],
+     "p2": [
+      10.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      8.75,
+      -7.5
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Erdungsschalter": {
+   "folder": "Aufgelöst/Schutz und Leuchten",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -2.5,
+      35.0
+     ],
+     "p2": [
+      2.5,
+      35.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -6.25,
+      32.5
+     ],
+     "p2": [
+      6.25,
+      32.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -11.25,
+      30.0
+     ],
+     "p2": [
+      11.25,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Fehlerstromschutzschalter (FI)": {
+   "folder": "Aufgelöst/Schutz und Leuchten",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -16.5,
+      8.75
+     ],
+     "p2": [
+      -13.5,
+      13.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -15.25,
+      11.25
+     ],
+     "p2": [
+      -23.5,
+      16.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -11.395,
+       9.666
+      ],
+      [
+       -12.02,
+       8.584
+      ],
+      [
+       -9.855,
+       7.334
+      ],
+      [
+       -9.23,
+       8.416
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      5.0
+     ],
+     "p2": [
+      -9.0,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Handbetätigter Schalter, allgemein": {
+   "folder": "Aufgelöst/Taster und Betätigungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      6.25
+     ],
+     "p2": [
+      -16.25,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      6.25
+     ],
+     "p2": [
+      -22.5,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -22.5,
+      11.25
+     ],
+     "p2": [
+      -22.5,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      6.25
+     ],
+     "p2": [
+      -8.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Kippschalter": {
+   "folder": "Aufgelöst/Taster und Betätigungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      6.25
+     ],
+     "p2": [
+      -16.25,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      6.25
+     ],
+     "p2": [
+      -18.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -21.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -18.75,
+      1.25
+     ],
+     "p2": [
+      -23.75,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      6.25
+     ],
+     "p2": [
+      -8.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Lasttrennschalter": {
+   "folder": "Aufgelöst/Schutz und Leuchten",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -3.75,
+      -5.0
+     ],
+     "p2": [
+      3.75,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "circle",
+     "c": [
+      0.0,
+      -3.75
+     ],
+     "r": 1.25,
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Thermische Betätigung Schalter": {
+   "folder": "Aufgelöst/Taster und Betätigungen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      6.25
+     ],
+     "p2": [
+      -16.25,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -8.75,
+      -3.75
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -23.75,
+      11.25
+     ],
+     "p2": [
+      -23.75,
+      17.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -23.75,
+      1.25
+     ],
+     "p2": [
+      -23.75,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -21.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      6.25
+     ],
+     "p2": [
+      -18.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      1.25
+     ],
+     "p2": [
+      -23.75,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -21.25,
+      11.25
+     ],
+     "p2": [
+      -23.75,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      6.25
+     ],
+     "p2": [
+      -8.75,
+      6.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Wechsler mit Unterbrechung": {
+   "folder": "Aufgelöst/Kontakte",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -13.75,
+      -20.0
+     ],
+     "p2": [
+      -13.75,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.25,
+      -5.0
+     ],
+     "p2": [
+      -1.25,
+      -20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -10.0,
+      -7.5
+     ],
+     "p2": [
+      0.0,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.75,
+      -5.0
+     ],
+     "p2": [
+      -7.5,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.75
+     ],
+     "p2": [
+      0.0,
+      30.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Diac": {
+   "folder": "Allgemein/Halbleiter",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -22.5,
+      -3.75
+     ],
+     "p2": [
+      -11.25,
+      -3.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      4.25,
+      -17.5
+     ],
+     "p2": [
+      4.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       3.375,
+       -1.875
+      ],
+      [
+       3.375,
+       10.625
+      ],
+      [
+       -10.375,
+       10.625
+      ],
+      [
+       -10.375,
+       -1.875
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      5.0,
+      -3.75
+     ],
+     "p2": [
+      16.25,
+      -3.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -11.25,
+      -17.5
+     ],
+     "p2": [
+      -11.25,
+      11.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -10.375,
+       -4.375
+      ],
+      [
+       -10.375,
+       -16.875
+      ],
+      [
+       3.375,
+       -16.875
+      ],
+      [
+       3.375,
+       -4.375
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Diode, lichtempfindlich": {
+   "folder": "Allgemein/Sensoren",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      4.409,
+      -10.0
+     ],
+     "p2": [
+      4.409,
+      12.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -26.885,
+      -18.925
+     ],
+     "p2": [
+      -20.635,
+      -12.675
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -15.633,
+       -14.826
+      ],
+      [
+       -16.517,
+       -13.943
+      ],
+      [
+       -18.286,
+       -15.711
+      ],
+      [
+       -17.403,
+       -16.594
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -18.133,
+       -11.076
+      ],
+      [
+       -19.017,
+       -10.193
+      ],
+      [
+       -20.786,
+       -11.961
+      ],
+      [
+       -19.903,
+       -12.844
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -26.25,
+      1.311
+     ],
+     "p2": [
+      13.75,
+      1.311
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.689,
+      12.622
+     ],
+     "p2": [
+      4.409,
+      1.311
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.689,
+      -10.0
+     ],
+     "p2": [
+      -13.689,
+      12.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -24.385,
+      -22.675
+     ],
+     "p2": [
+      -18.135,
+      -16.425
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      4.409,
+      1.311
+     ],
+     "p2": [
+      -13.689,
+      -10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Erde": {
+   "folder": "Allgemein/Erde, Masse",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      15.0
+     ],
+     "p2": [
+      5.0,
+      15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -10.0,
+      20.0
+     ],
+     "p2": [
+      0.0,
+      20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      10.0
+     ],
+     "p2": [
+      10.0,
+      10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      -10.0
+     ],
+     "p2": [
+      -5.0,
+      10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Fotoelement, Fotozelle": {
+   "folder": "Allgemein/Sensoren",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -14.375,
+      -14.375
+     ],
+     "p2": [
+      -8.125,
+      -8.125
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -27.5,
+      7.5
+     ],
+     "p2": [
+      -3.75,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      2.5,
+      7.5
+     ],
+     "p2": [
+      22.5,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -3.75,
+      0.0
+     ],
+     "p2": [
+      -3.75,
+      15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
       2.5,
       -7.5
      ],
-     [
+     "p2": [
       2.5,
-      -2.5
+      22.5
      ],
-     [
-      -2.5,
-      -2.5
-     ]
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Leitungsschutzschalter (LS)": {
-  "folder": "Schutz und Leuchten",
-  "replaces": "Leitungsschutzschalter, einpolig",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     5.0
-    ],
-    "p2": [
-     -9.0,
-     7.5
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "triangle",
-    "p": [
-     [
-      -11.395,
-      9.666
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -3.123,
+       -10.276
+      ],
+      [
+       -4.007,
+       -9.393
+      ],
+      [
+       -5.776,
+       -11.161
+      ],
+      [
+       -4.893,
+       -12.044
+      ]
      ],
-     [
-      -12.02,
-      8.584
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -5.623,
+       -6.526
+      ],
+      [
+       -6.507,
+       -5.643
+      ],
+      [
+       -8.276,
+       -7.411
+      ],
+      [
+       -7.393,
+       -8.294
+      ]
      ],
-     [
-      -9.855,
-      7.334
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -11.875,
+      -18.125
      ],
-     [
-      -9.23,
-      8.416
-     ]
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Schließer, allgemein": {
-  "folder": "Kontakte",
-  "replaces": "Schließer",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Schütz, Schließer": {
-  "folder": "Kontakte",
-  "replaces": "Schließer, Schütz",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "semicircle",
-    "p1": [
-     0.0,
-     -5.0
-    ],
-    "p2": [
-     0.0,
-     -10.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Schütz, Öffner": {
-  "folder": "Kontakte",
-  "replaces": "Öffner, Schütz",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -5.0
-    ],
-    "p2": [
-     10.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     8.75,
-     -7.5
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "semicircle",
-    "p1": [
-     0.064,
-     -9.917
-    ],
-    "p2": [
-     0.064,
-     -4.918
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Trennschalter, Leerschalter": {
-  "folder": "Schutz und Leuchten",
-  "replaces": "Trennschalter",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -3.75,
-     -5.0
-    ],
-    "p2": [
-     3.75,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Zugschalter": {
-  "folder": "Taster und Betätigungen",
-  "replaces": "Zugschalter, Schließer",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -12.5,
-     6.25
-    ],
-    "p2": [
-     -16.25,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     11.25
-    ],
-    "p2": [
-     -23.75,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     6.25
-    ],
-    "p2": [
-     -18.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -21.25,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -23.75,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     6.25
-    ],
-    "p2": [
-     -8.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Öffner, allgemein": {
-  "folder": "Kontakte",
-  "replaces": "Öffner",
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -5.0
-    ],
-    "p2": [
-     10.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     8.75,
-     -7.5
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Erdungsschalter": {
-  "folder": "Schutz und Leuchten",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -2.5,
-     35.0
-    ],
-    "p2": [
-     2.5,
-     35.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -6.25,
-     32.5
-    ],
-    "p2": [
-     6.25,
-     32.5
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -11.25,
-     30.0
-    ],
-    "p2": [
-     11.25,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Fehlerstromschutzschalter (FI)": {
-  "folder": "Schutz und Leuchten",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -16.5,
-     8.75
-    ],
-    "p2": [
-     -13.5,
-     13.5
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -15.25,
-     11.25
-    ],
-    "p2": [
-     -23.5,
-     16.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "triangle",
-    "p": [
-     [
-      -11.395,
-      9.666
+     "p2": [
+      -5.625,
+      -11.875
      ],
-     [
-      -12.02,
-      8.584
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Halbleiterdiode, allgemein": {
+   "folder": "Allgemein/Halbleiter",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -11.25,
+      -3.689
      ],
-     [
-      -9.855,
-      7.334
+     "p2": [
+      28.75,
+      -3.689
      ],
-     [
-      -9.23,
-      8.416
-     ]
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     5.0
-    ],
-    "p2": [
-     -9.0,
-     7.5
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Handbetätigter Schalter, allgemein": {
-  "folder": "Taster und Betätigungen",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -12.5,
-     6.25
-    ],
-    "p2": [
-     -16.25,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -20.0,
-     6.25
-    ],
-    "p2": [
-     -22.5,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -22.5,
-     11.25
-    ],
-    "p2": [
-     -22.5,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     6.25
-    ],
-    "p2": [
-     -8.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Kippschalter": {
-  "folder": "Taster und Betätigungen",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -12.5,
-     6.25
-    ],
-    "p2": [
-     -16.25,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     6.25
-    ],
-    "p2": [
-     -18.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -21.25,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -18.75,
-     1.25
-    ],
-    "p2": [
-     -23.75,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     6.25
-    ],
-    "p2": [
-     -8.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Lasttrennschalter": {
-  "folder": "Schutz und Leuchten",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -3.75,
-     -5.0
-    ],
-    "p2": [
-     3.75,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "circle",
-    "c": [
-     0.0,
-     -3.75
-    ],
-    "r": 1.25,
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Thermische Betätigung Schalter": {
-  "folder": "Taster und Betätigungen",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -12.5,
-     6.25
-    ],
-    "p2": [
-     -16.25,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -8.75,
-     -3.75
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -23.75,
-     11.25
-    ],
-    "p2": [
-     -23.75,
-     17.5
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -23.75,
-     1.25
-    ],
-    "p2": [
-     -23.75,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -21.25,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     6.25
-    ],
-    "p2": [
-     -18.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     -20.0
-    ],
-    "p2": [
-     0.0,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     1.25
-    ],
-    "p2": [
-     -23.75,
-     1.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -21.25,
-     11.25
-    ],
-    "p2": [
-     -23.75,
-     11.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -5.0,
-     6.25
-    ],
-    "p2": [
-     -8.75,
-     6.25
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
- },
- "Wechsler mit Unterbrechung": {
-  "folder": "Kontakte",
-  "replaces": null,
-  "items": [
-   {
-    "type": "line",
-    "p1": [
-     -13.75,
-     -20.0
-    ],
-    "p2": [
-     -13.75,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -1.25,
-     -5.0
-    ],
-    "p2": [
-     -1.25,
-     -20.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -10.0,
-     -7.5
-    ],
-    "p2": [
-     0.0,
-     13.75
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     -13.75,
-     -5.0
-    ],
-    "p2": [
-     -7.5,
-     -5.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   },
-   {
-    "type": "line",
-    "p1": [
-     0.0,
-     13.75
-    ],
-    "p2": [
-     0.0,
-     30.0
-    ],
-    "color": "#1a1a1a",
-    "width": 1.0,
-    "dash": "solid",
-    "color2": "#f7d117"
-   }
-  ]
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      1.311,
+      -15.0
+     ],
+     "p2": [
+      1.311,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      1.311,
+      7.622
+     ],
+     "p2": [
+      19.409,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      19.409,
+      -15.0
+     ],
+     "p2": [
+      19.409,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      19.409,
+      -3.689
+     ],
+     "p2": [
+      1.311,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Heizwiderstand": {
+   "folder": "Allgemein/Widerstände",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      13.75,
+      -5.0
+     ],
+     "p2": [
+      1.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       15.0,
+       10.0
+      ],
+      [
+       0.0,
+       10.0
+      ],
+      [
+       0.0,
+       -25.0
+      ],
+      [
+       15.0,
+       -25.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      13.75,
+      -10.0
+     ],
+     "p2": [
+      1.25,
+      -10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      13.75,
+      -15.0
+     ],
+     "p2": [
+      1.25,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      13.75,
+      -20.0
+     ],
+     "p2": [
+      1.25,
+      -20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      30.0
+     ],
+     "p2": [
+      7.5,
+      10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      -25.0
+     ],
+     "p2": [
+      7.5,
+      -45.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      13.75,
+      0.0
+     ],
+     "p2": [
+      1.25,
+      0.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      13.75,
+      5.0
+     ],
+     "p2": [
+      1.25,
+      5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Ideale Spannungsquelle": {
+   "folder": "Allgemein/Spannungsquellen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      5.0,
+      -25.0
+     ],
+     "p2": [
+      5.0,
+      25.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "ellipse",
+     "p": [
+      [
+       -5.0,
+       -10.0
+      ],
+      [
+       15.0,
+       -10.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -5.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Ideale Stromquelle": {
+   "folder": "Allgemein/Spannungsquellen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      0.0
+     ],
+     "p2": [
+      15.0,
+      0.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      5.0,
+      10.0
+     ],
+     "p2": [
+      5.0,
+      25.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      5.0,
+      -10.0
+     ],
+     "p2": [
+      5.0,
+      -25.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "ellipse",
+     "p": [
+      [
+       -5.0,
+       -10.0
+      ],
+      [
+       15.0,
+       -10.0
+      ],
+      [
+       15.0,
+       10.0
+      ],
+      [
+       -5.0,
+       10.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Kondensator, allgemein": {
+   "folder": "Allgemein/Kondensatoren",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -6.25,
+      -25.0
+     ],
+     "p2": [
+      -6.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      -5.0
+     ],
+     "p2": [
+      6.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -6.25,
+      3.75
+     ],
+     "p2": [
+      -6.25,
+      23.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      2.5
+     ],
+     "p2": [
+      6.25,
+      2.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Kondensator, gepolt; Elektrolytkondensator": {
+   "folder": "Allgemein/Kondensatoren",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -6.25,
+      -25.0
+     ],
+     "p2": [
+      -6.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      -5.0
+     ],
+     "p2": [
+      6.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -6.25,
+      3.75
+     ],
+     "p2": [
+      -6.25,
+      23.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      -16.25
+     ],
+     "p2": [
+      -12.5,
+      -16.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      2.5
+     ],
+     "p2": [
+      6.25,
+      2.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -16.25,
+      -20.0
+     ],
+     "p2": [
+      -16.25,
+      -12.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Kondensator, veränderbar": {
+   "folder": "Allgemein/Kondensatoren",
+   "items": [
+    {
+     "type": "arrow",
+     "p1": [
+      -15.0,
+      25.0
+     ],
+     "p2": [
+      12.5,
+      -23.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.25,
+      -25.0
+     ],
+     "p2": [
+      -1.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      -5.0
+     ],
+     "p2": [
+      11.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.25,
+      3.75
+     ],
+     "p2": [
+      -1.25,
+      23.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      2.5
+     ],
+     "p2": [
+      11.25,
+      2.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Leuchtdiode, allgemein": {
+   "folder": "Allgemein/Halbleiter",
+   "items": [
+    {
+     "type": "triangle",
+     "p": [
+      [
+       19.098,
+       -22.501
+      ],
+      [
+       19.982,
+       -21.617
+      ],
+      [
+       18.214,
+       -19.849
+      ],
+      [
+       17.331,
+       -20.732
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -11.25,
+      -3.689
+     ],
+     "p2": [
+      28.75,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      1.311,
+      -15.0
+     ],
+     "p2": [
+      1.311,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       15.348,
+       -25.001
+      ],
+      [
+       16.232,
+       -24.117
+      ],
+      [
+       14.464,
+       -22.349
+      ],
+      [
+       13.581,
+       -23.232
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      11.25,
+      -13.75
+     ],
+     "p2": [
+      17.5,
+      -20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      -16.25
+     ],
+     "p2": [
+      13.75,
+      -22.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      1.311,
+      7.622
+     ],
+     "p2": [
+      19.409,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      19.409,
+      -15.0
+     ],
+     "p2": [
+      19.409,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      19.409,
+      -3.689
+     ],
+     "p2": [
+      1.311,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Masse, Gehäuse": {
+   "folder": "Allgemein/Erde, Masse",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      5.0
+     ],
+     "p2": [
+      -5.0,
+      22.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -16.25,
+      5.0
+     ],
+     "p2": [
+      -21.25,
+      22.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -16.25,
+      5.0
+     ],
+     "p2": [
+      17.5,
+      5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      17.5,
+      5.0
+     ],
+     "p2": [
+      12.5,
+      22.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Potentialausgleich": {
+   "folder": "Allgemein/Erde, Masse",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -20.0
+     ],
+     "p2": [
+      0.0,
+      5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       7.5,
+       20.0
+      ],
+      [
+       -7.5,
+       20.0
+      ],
+      [
+       -7.5,
+       5.0
+      ],
+      [
+       7.5,
+       5.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Primärzelle, Akkumulator": {
+   "folder": "Allgemein/Spannungsquellen",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      -5.0
+     ],
+     "p2": [
+      15.0,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      25.0
+     ],
+     "p2": [
+      0.0,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -5.0
+     ],
+     "p2": [
+      0.0,
+      -25.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -7.5,
+      1.25
+     ],
+     "p2": [
+      7.5,
+      1.25
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Scheinwiderstand": {
+   "folder": "Allgemein/Widerstände",
+   "items": [
+    {
+     "type": "text",
+     "text": "z",
+     "x": 9.539,
+     "y": 2.033,
+     "angle": 90.0,
+     "size": 14.0,
+     "color": "#1a1a1a"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       15.0,
+       20.0
+      ],
+      [
+       0.0,
+       20.0
+      ],
+      [
+       0.0,
+       -15.0
+      ],
+      [
+       15.0,
+       -15.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      40.0
+     ],
+     "p2": [
+      7.5,
+      20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      -15.0
+     ],
+     "p2": [
+      7.5,
+      -35.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Schutzerde": {
+   "folder": "Allgemein/Erde, Masse",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      -15.0,
+      15.0
+     ],
+     "p2": [
+      5.0,
+      15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -10.0,
+      20.0
+     ],
+     "p2": [
+      0.0,
+      20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.0,
+      10.0
+     ],
+     "p2": [
+      10.0,
+      10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "ellipse",
+     "p": [
+      [
+       -25.0,
+       -10.0
+      ],
+      [
+       15.0,
+       -10.0
+      ],
+      [
+       15.0,
+       30.0
+      ],
+      [
+       -25.0,
+       30.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -5.0,
+      -20.0
+     ],
+     "p2": [
+      -5.0,
+      10.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Spule": {
+   "folder": "Allgemein/Spulen",
+   "items": [
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      6.523
+     ],
+     "p2": [
+      0.0,
+      13.528
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -14.492
+     ],
+     "p2": [
+      0.0,
+      -7.487
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.528
+     ],
+     "p2": [
+      0.0,
+      24.036
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -7.487
+     ],
+     "p2": [
+      0.0,
+      -0.482
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -25.0
+     ],
+     "p2": [
+      0.0,
+      -14.492
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -0.482
+     ],
+     "p2": [
+      0.0,
+      6.523
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Spule mit Luftspalt im Magneten": {
+   "folder": "Allgemein/Spulen",
+   "items": [
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      6.523
+     ],
+     "p2": [
+      0.0,
+      13.528
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -14.492
+     ],
+     "p2": [
+      0.0,
+      -7.487
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.528
+     ],
+     "p2": [
+      0.0,
+      24.036
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -7.487
+     ],
+     "p2": [
+      0.0,
+      -0.482
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -25.0
+     ],
+     "p2": [
+      0.0,
+      -14.492
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -0.482
+     ],
+     "p2": [
+      0.0,
+      6.523
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      6.25,
+      -15.0
+     ],
+     "p2": [
+      6.25,
+      -5.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      6.25,
+      3.75
+     ],
+     "p2": [
+      6.25,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Spule mit Magneten": {
+   "folder": "Allgemein/Spulen",
+   "items": [
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      6.523
+     ],
+     "p2": [
+      0.0,
+      13.528
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -14.492
+     ],
+     "p2": [
+      0.0,
+      -7.487
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      13.528
+     ],
+     "p2": [
+      0.0,
+      24.036
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -7.487
+     ],
+     "p2": [
+      0.0,
+      -0.482
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      0.0,
+      -25.0
+     ],
+     "p2": [
+      0.0,
+      -14.492
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "semicircle",
+     "p1": [
+      0.0,
+      -0.482
+     ],
+     "p2": [
+      0.0,
+      6.523
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      6.25,
+      -15.0
+     ],
+     "p2": [
+      6.25,
+      13.75
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Tunneldiode": {
+   "folder": "Allgemein/Halbleiter",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      16.909,
+      -3.689
+     ],
+     "p2": [
+      -1.189,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      16.25,
+      -15.0
+     ],
+     "p2": [
+      10.0,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      16.909,
+      -15.0
+     ],
+     "p2": [
+      16.909,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      16.25,
+      7.5
+     ],
+     "p2": [
+      10.0,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.189,
+      7.622
+     ],
+     "p2": [
+      16.909,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.75,
+      -3.689
+     ],
+     "p2": [
+      26.25,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.189,
+      -15.0
+     ],
+     "p2": [
+      -1.189,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Unitunneldiode": {
+   "folder": "Allgemein/Halbleiter",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      16.909,
+      -3.689
+     ],
+     "p2": [
+      -1.189,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      16.909,
+      -15.0
+     ],
+     "p2": [
+      16.909,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      15.0,
+      -15.0
+     ],
+     "p2": [
+      18.75,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      15.0,
+      7.5
+     ],
+     "p2": [
+      18.75,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.189,
+      7.622
+     ],
+     "p2": [
+      16.909,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.75,
+      -3.689
+     ],
+     "p2": [
+      26.25,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.189,
+      -15.0
+     ],
+     "p2": [
+      -1.189,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Veränderbarer Widerstand": {
+   "folder": "Allgemein/Widerstände",
+   "items": [
+    {
+     "type": "arrow",
+     "p1": [
+      -30.0,
+      -20.0
+     ],
+     "p2": [
+      10.0,
+      20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       -20.0,
+       -20.0
+      ],
+      [
+       -5.0,
+       -20.0
+      ],
+      [
+       -5.0,
+       15.0
+      ],
+      [
+       -20.0,
+       15.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      -40.0
+     ],
+     "p2": [
+      -12.5,
+      -20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -12.5,
+      15.0
+     ],
+     "p2": [
+      -12.5,
+      35.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Widerstand, allgemein": {
+   "folder": "Allgemein/Widerstände",
+   "items": [
+    {
+     "type": "rect",
+     "p": [
+      [
+       0.0,
+       -20.0
+      ],
+      [
+       15.0,
+       -20.0
+      ],
+      [
+       15.0,
+       15.0
+      ],
+      [
+       0.0,
+       15.0
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      -40.0
+     ],
+     "p2": [
+      7.5,
+      -20.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      7.5,
+      15.0
+     ],
+     "p2": [
+      7.5,
+      35.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Widerstand, lichtempfindlich": {
+   "folder": "Allgemein/Sensoren",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      34.375,
+      9.375
+     ],
+     "p2": [
+      14.375,
+      9.375
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -25.625,
+      -13.125
+     ],
+     "p2": [
+      -19.375,
+      -6.875
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "rect",
+     "p": [
+      [
+       14.375,
+       1.875
+      ],
+      [
+       14.375,
+       16.875
+      ],
+      [
+       -20.625,
+       16.875
+      ],
+      [
+       -20.625,
+       1.875
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -14.373,
+       -9.026
+      ],
+      [
+       -15.257,
+       -8.143
+      ],
+      [
+       -17.026,
+       -9.911
+      ],
+      [
+       -16.143,
+       -10.794
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -20.625,
+      9.375
+     ],
+     "p2": [
+      -40.625,
+      9.375
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "triangle",
+     "p": [
+      [
+       -16.873,
+       -5.276
+      ],
+      [
+       -17.757,
+       -4.393
+      ],
+      [
+       -19.526,
+       -6.161
+      ],
+      [
+       -18.643,
+       -7.044
+      ]
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -23.125,
+      -16.875
+     ],
+     "p2": [
+      -16.875,
+      -10.625
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  },
+  "Z-Diode": {
+   "folder": "Allgemein/Halbleiter",
+   "items": [
+    {
+     "type": "line",
+     "p1": [
+      16.909,
+      -3.689
+     ],
+     "p2": [
+      -1.189,
+      -15.0
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      16.909,
+      -15.0
+     ],
+     "p2": [
+      16.909,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      16.25,
+      7.5
+     ],
+     "p2": [
+      10.0,
+      7.5
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.189,
+      7.622
+     ],
+     "p2": [
+      16.909,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -13.75,
+      -3.689
+     ],
+     "p2": [
+      26.25,
+      -3.689
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    },
+    {
+     "type": "line",
+     "p1": [
+      -1.189,
+      -15.0
+     ],
+     "p2": [
+      -1.189,
+      7.622
+     ],
+     "color": "#1a1a1a",
+     "width": 1.0,
+     "dash": "solid",
+     "color2": "#f7d117"
+    }
+   ]
+  }
  }
 }

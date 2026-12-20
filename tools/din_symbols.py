@@ -259,26 +259,6 @@ def zweifach():
     return [line(0, 0, 0, STEM), line(-2 * CUP, STEM, 2 * CUP, STEM), cup(-CUP), cup(CUP)]
 
 
-def mehrfach(n):
-    return schuko() + [line(2, STEM + 5, 8, STEM + 1), text(str(n), 12, STEM + 3)]
-
-
-def drehstrom():
-    return schuko() + [text("3, N, PE", 22, STEM + 4, SMALL)]
-
-
-def abschaltbar(locked=False):
-    out = schuko()
-    d = unit(60)
-    s = (0.0, STEM - 3)
-    e = (s[0] + d[0] * 12, s[1] + d[1] * 12)
-    out += [line(*s, *e), line(*e, e[0] + 4.3, e[1] + 2.5)]
-    if locked:
-        out.append(fill(s, (s[0] + d[0] * 6 + 2, s[1] + d[1] * 6 + 1),
-                        (s[0] + d[0] * 6 - 2, s[1] + d[1] * 6 - 1)))  # fmt: skip
-    return out
-
-
 def trenntrafo():
     """Socket with an isolating transformer (shaver socket): two overlapping circles."""
     return poly((-8, 0), (0, 0), (0, 6)) + [circle(0, 11, 5), circle(0, 17, 5)]
@@ -311,26 +291,9 @@ def leuchtstoff(lamps):
     return bars + [line(-half, -end, -half, end), line(half, -end, half, end)]
 
 
-def dose(with_dot=False):
-    out = [circle(0, 0, 5.0)]
-    if with_dot:
-        out.append(dot(0, 0, 1.6))
-    return out
-
-
 def stem_box(w=16.0, h=12.0):
     """A box hanging from a stem: the wire comes in at the top (0, 0)."""
     return [line(0, 0, 0, 6), rect(-w / 2, 6, w / 2, 6 + h)]
-
-
-def hausanschluss():
-    return stem_box(12, 12) + [dot(0, 12, 1.6), text("IP 44", 16, 12, SMALL)]
-
-
-def verteilung():
-    out = [rect(-30, -10, 30, 0), line(0, 0, 0, 6)]
-    out += [line(x, -10, x, -14) for x in range(-24, 25, 8)]
-    return out
 
 
 def zeitrelais():
@@ -404,10 +367,6 @@ INSTALLATION = {
         "Steckdose": steckdose(),
         "Schutzkontaktsteckdose": schuko(),
         "Zweifach-Schutzkontaktsteckdose": zweifach(),
-        "Mehrfach-Schutzkontaktsteckdose (3 Dosen)": mehrfach(3),
-        "Schutzkontaktsteckdose für Drehstrom": drehstrom(),
-        "Schutzkontaktsteckdose, abschaltbar": abschaltbar(),
-        "Schutzkontaktsteckdose, verriegelt": abschaltbar(locked=True),
         "Steckdose mit Trenntrafo": trenntrafo(),
     },
     "Leuchten": {
@@ -419,10 +378,6 @@ INSTALLATION = {
         "Leuchte für 2 Leuchtstofflampen": leuchtstoff(2),
     },
     "Dosen und Verteiler": {
-        "Dose, allgemein": dose(),
-        "Anschlussdose": dose(with_dot=True),
-        "Hausanschlusskasten": hausanschluss(),
-        "Verteilung": verteilung(),
         "Zähler (kWh)": zaehler(),
     },
     "Leitungen": {
@@ -454,6 +409,10 @@ RETIRED = {
         "Dreifach-Schutzkontaktsteckdose", "Hauptverteiler", "Verteiler",
         "Gruppenschalter, einpolig",
         "Leiteranzahl 2", "Leiteranzahl 3", "Leiteranzahl 4", "Leiteranzahl 5",
+        # deleted by the user
+        "Mehrfach-Schutzkontaktsteckdose (3 Dosen)", "Schutzkontaktsteckdose für Drehstrom",
+        "Schutzkontaktsteckdose, abschaltbar", "Schutzkontaktsteckdose, verriegelt",
+        "Dose, allgemein", "Anschlussdose", "Hausanschlusskasten", "Verteilung",
     ],
     "Stromlaufpläne": [  # replaced by the user's own drawings (din_user_symbols.json)
         "Schließer", "Öffner", "Schließer, Schütz", "Öffner, Schütz", "Taster, Schließer",
@@ -731,24 +690,13 @@ def trenntransformator():
     return transformator() + [line(-9, MID - 0.8, 9, MID - 0.8), line(-9, MID + 0.8, 9, MID + 0.8)]
 
 
-# The user's own drawings, used as they are (moved so the wire ends are on the grid): they
-# replace the symbols this script drew for the same thing. See din_user_symbols.json.
-USER = json.loads((Path(__file__).with_name("din_user_symbols.json")).read_text(encoding="utf-8"))
-
-
-def users(folder):
-    return {name: d["items"] for name, d in USER.items() if d["folder"] == folder}
-
-
 AUFGELOEST = {
     "Kontakte": {
-        **users("Kontakte"),
         "Wechsler": wechsler(),
         "Schließer, ansprechverzögert": verzoegert(True),
         "Schließer, rückfallverzögert": verzoegert(False),
     },
     "Taster und Betätigungen": {
-        **users("Taster und Betätigungen"),
         "Taster, Öffner": button("druecken", closer=False),
         "Not-Aus-Taster, Öffner": button("notaus", closer=False),
         "Positionsschalter, Schließer": button("position"),
@@ -764,7 +712,6 @@ AUFGELOEST = {
         "Antrieb, thermisch (Motorschutzrelais)": coil("thermisch"),
     },
     "Schutz und Leuchten": {
-        **users("Schutz und Leuchten"),
         "Sicherung": sicherung(),
         "Meldeleuchte": meldeleuchte(),
         "Klemme": klemme(),
@@ -805,13 +752,36 @@ def _in(base, folders):
     return {f"{base}/{k}": v for k, v in folders.items()}
 
 
-LIBRARIES = {
+GENERATED = {
     "Installationspläne": INSTALLATION,
     "Stromlaufpläne": {
         **_in("Aufgelöst", AUFGELOEST),
         **_in("Zusammenhängend", ZUSAMMENHAENGEND),
     },
 }
+
+# The user's own drawings and corrections, used exactly as they are: {library: {name:
+# {"folder": ..., "items": [...]}}}. A symbol of the user's replaces the one this script draws
+# under the same name, wherever it is; the user's folders are kept.
+USER = json.loads(Path(__file__).with_name("din_user_symbols.json").read_text(encoding="utf-8"))
+
+
+def merged(generated: dict, user: dict) -> dict:
+    """{library: {folder: {name: items}}}: the generated symbols, with the user's in place
+    of those of the same name."""
+    out = {
+        lib: {f: dict(syms) for f, syms in folders.items()} for lib, folders in generated.items()
+    }
+    for library, symbols in user.items():
+        folders = out.setdefault(library, {})
+        for name, d in symbols.items():
+            for syms in folders.values():
+                syms.pop(name, None)
+            folders.setdefault(d["folder"], {})[name] = d["items"]
+    return {lib: {f: syms for f, syms in folders.items() if syms} for lib, folders in out.items()}
+
+
+LIBRARIES = merged(GENERATED, USER)
 
 
 def _manifest_path(root: Path) -> Path:
@@ -845,7 +815,7 @@ def write(root: Path) -> tuple[int, list[str]]:
             for name, items in symbols.items():
                 key = f"{library}/{name}"
                 old = lib.find(library, name) if library in lib.libraries() else None
-                adopted = library == "Stromlaufpläne" and name in USER  # may move
+                adopted = name in USER.get(library, {})  # the user's: it may move
                 if old is not None and old.folder not in folders and not adopted:
                     skipped.append(f"{library} / {old.folder} / {name} (yours)")
                     continue
