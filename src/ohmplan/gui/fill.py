@@ -32,8 +32,8 @@ from PySide6.QtGui import (
     QTransform,
 )
 
-from circuit_editor.gui.constants import PAGE
-from circuit_editor.gui.items import (
+from ohmplan.gui.constants import PAGE
+from ohmplan.gui.items import (
     CircleItem,
     CurveItem,
     RectItem,

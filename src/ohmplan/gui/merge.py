@@ -6,8 +6,8 @@ import math
 
 from PySide6.QtCore import QLineF, QPointF
 
-from circuit_editor.gui.commands import AddItemsCommand, RemoveItemsCommand
-from circuit_editor.gui.items import WireItem
+from ohmplan.gui.commands import AddItemsCommand, RemoveItemsCommand
+from ohmplan.gui.items import WireItem
 
 EPS = 0.01
 

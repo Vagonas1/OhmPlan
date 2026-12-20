@@ -107,8 +107,8 @@ class ExplodeSymbolsCommand(QUndoCommand):
 
     def __init__(self, scene, symbols):
         super().__init__("Explode symbol")
-        from circuit_editor.gui.items import item_from_dict
-        from circuit_editor.gui.serialize import scene_primitives
+        from ohmplan.gui.items import item_from_dict
+        from ohmplan.gui.serialize import scene_primitives
 
         self.scene = scene
         self.symbols = list(symbols)

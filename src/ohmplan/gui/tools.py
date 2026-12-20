@@ -12,16 +12,16 @@ from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPen, QTransform
 from PySide6.QtWidgets import QGraphicsEllipseItem, QGraphicsItem, QGraphicsView
 
-from circuit_editor.gui.clipboard import arranged, paste_at
-from circuit_editor.gui.commands import (
+from ohmplan.gui.clipboard import arranged, paste_at
+from ohmplan.gui.commands import (
     AddItemsCommand,
     FillShapesCommand,
     TextColorCommand,
     TransformItemsCommand,
 )
-from circuit_editor.gui.constants import into_paper, room_on_paper, snap
-from circuit_editor.gui.fill import FillError, region_at, shape_at
-from circuit_editor.gui.items import (
+from ohmplan.gui.constants import into_paper, room_on_paper, snap
+from ohmplan.gui.fill import FillError, region_at, shape_at
+from ohmplan.gui.items import (
     TRANSFORMABLE,
     ArrowItem,
     CircleItem,
@@ -50,10 +50,10 @@ from circuit_editor.gui.items import (
     s_curve,
     semicircle_ends,
 )
-from circuit_editor.gui.merge import add_lines
-from circuit_editor.gui.mirror import mirrored_turn
-from circuit_editor.gui.selection import Handle
-from circuit_editor.gui.title_block import box_rect
+from ohmplan.gui.merge import add_lines
+from ohmplan.gui.mirror import mirrored_turn
+from ohmplan.gui.selection import Handle
+from ohmplan.gui.title_block import box_rect
 
 
 class Tool:

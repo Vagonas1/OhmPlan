@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from circuit_editor.io.symbol_library import (
+from ohmplan.io.symbol_library import (
     FORMAT,
     VERSION,
     SymbolError,

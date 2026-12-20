@@ -30,27 +30,27 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from circuit_editor.gui import clipboard
-from circuit_editor.gui.button_order import use_yes_first
-from circuit_editor.gui.commands import FillShapesCommand
-from circuit_editor.gui.icons import make_icon
-from circuit_editor.gui.items import fillable
-from circuit_editor.gui.mirror import mirror_items
-from circuit_editor.gui.printing import print_pages, setup_printer
-from circuit_editor.gui.project import Project
-from circuit_editor.gui.side_panel import SHAPE_TOOLS, SidePanel
-from circuit_editor.gui.symbol_panel import SymbolPanel
-from circuit_editor.gui.title_block import TitleBlockDialog
-from circuit_editor.gui.view import CircuitView
-from circuit_editor.io.project_file import EXTENSION, ProjectError
-from circuit_editor.io.symbol_library import SymbolError, SymbolLibrary
+from ohmplan.gui import clipboard
+from ohmplan.gui.button_order import use_yes_first
+from ohmplan.gui.commands import FillShapesCommand
+from ohmplan.gui.icons import make_icon
+from ohmplan.gui.items import fillable
+from ohmplan.gui.mirror import mirror_items
+from ohmplan.gui.printing import print_pages, setup_printer
+from ohmplan.gui.project import Project
+from ohmplan.gui.side_panel import SHAPE_TOOLS, SidePanel
+from ohmplan.gui.symbol_panel import SymbolPanel
+from ohmplan.gui.title_block import TitleBlockDialog
+from ohmplan.gui.view import CircuitView
+from ohmplan.io.project_file import EXTENSION, ProjectError
+from ohmplan.io.symbol_library import SymbolError, SymbolLibrary
 
-APP_NAME = "Circuit Editor"
-FILE_FILTER = f"Circuit Editor projects (*{EXTENSION})"
+APP_NAME = "OhmPlan"
+FILE_FILTER = f"OhmPlan projects (*{EXTENSION})"
 
 
 def default_library_dir() -> Path:
-    """Folder with the user's symbol libraries (e.g. ~/.local/share/circuit-editor/libraries)."""
+    """Folder with the user's symbol libraries (e.g. ~/.local/share/OhmPlan/libraries)."""
     return Path(QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)) / "libraries"
 
 

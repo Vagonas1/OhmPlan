@@ -5,11 +5,11 @@ from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QPainter, QTransform
 from PySide6.QtWidgets import QGraphicsView
 
-from circuit_editor.gui.commands import AddItemsCommand, ChangeTextCommand, TransformItemsCommand
-from circuit_editor.gui.constants import PAGE, on_paper
-from circuit_editor.gui.items import TextItem
-from circuit_editor.gui.text_edit import TextEditor
-from circuit_editor.gui.tools import (
+from ohmplan.gui.commands import AddItemsCommand, ChangeTextCommand, TransformItemsCommand
+from ohmplan.gui.constants import PAGE, on_paper
+from ohmplan.gui.items import TextItem
+from ohmplan.gui.text_edit import TextEditor
+from ohmplan.gui.tools import (
     ArrowTool,
     BucketTool,
     CircleTool,

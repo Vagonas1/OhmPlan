@@ -23,11 +23,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from circuit_editor.gui.commands import StyleCommand, TextColorCommand, TransformItemsCommand
-from circuit_editor.gui.constants import MM
-from circuit_editor.gui.icons import sample_icon, swatch_icon
-from circuit_editor.gui.items import STYLED, DotItem, FillItem, TextItem
-from circuit_editor.gui.style import DASHED, DASHED2, DOTTED, DOTTED2, SOLID, STRIPED, TWO_COLOR
+from ohmplan.gui.commands import StyleCommand, TextColorCommand, TransformItemsCommand
+from ohmplan.gui.constants import MM
+from ohmplan.gui.icons import sample_icon, swatch_icon
+from ohmplan.gui.items import STYLED, DotItem, FillItem, TextItem
+from ohmplan.gui.style import DASHED, DASHED2, DOTTED, DOTTED2, SOLID, STRIPED, TWO_COLOR
 
 PALETTE = [
     ("Black", "#1a1a1a"),

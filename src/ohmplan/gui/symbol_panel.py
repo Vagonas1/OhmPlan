@@ -27,11 +27,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from circuit_editor.gui.commands import ExplodeSymbolsCommand
-from circuit_editor.gui.constants import snap
-from circuit_editor.gui.items import TRANSFORMABLE, SymbolItem
-from circuit_editor.gui.serialize import bounds, scene_primitives, shifted
-from circuit_editor.io.symbol_library import (
+from ohmplan.gui.commands import ExplodeSymbolsCommand
+from ohmplan.gui.constants import snap
+from ohmplan.gui.items import TRANSFORMABLE, SymbolItem
+from ohmplan.gui.serialize import bounds, scene_primitives, shifted
+from ohmplan.io.symbol_library import (
     MAX_FOLDER_DEPTH,
     SymbolError,
     check_folder_path,

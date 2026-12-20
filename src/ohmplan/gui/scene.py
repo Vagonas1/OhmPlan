@@ -4,13 +4,13 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QPen, QPolygonF, QUndoStack
 from PySide6.QtWidgets import QGraphicsScene
 
-from circuit_editor.gui.commands import RemoveItemsCommand
-from circuit_editor.gui.constants import FINE_GRID, FINEST_GRID, GRID, PAGE, grid_step, shift_step
-from circuit_editor.gui.constants import snap as snap_point
-from circuit_editor.gui.items import DEFAULT_TEXT_SIZE
-from circuit_editor.gui.selection import SelectionManager
-from circuit_editor.gui.style import LineStyle
-from circuit_editor.gui.title_block import draw_title_block
+from ohmplan.gui.commands import RemoveItemsCommand
+from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, GRID, PAGE, grid_step, shift_step
+from ohmplan.gui.constants import snap as snap_point
+from ohmplan.gui.items import DEFAULT_TEXT_SIZE
+from ohmplan.gui.selection import SelectionManager
+from ohmplan.gui.style import LineStyle
+from ohmplan.gui.title_block import draw_title_block
 
 MIN_DOT_SPACING_PX = 8  # below this the grid is drawn sparser, so it stays fast and readable
 

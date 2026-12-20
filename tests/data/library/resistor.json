@@ -1,5 +1,5 @@
 {
- "format": "circuit-editor-symbol",
+ "format": "ohmplan-symbol",
  "version": 1,
  "name": "Resistor",
  "items": [

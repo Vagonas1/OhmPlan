@@ -19,7 +19,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-FORMAT = "circuit-editor-symbol"
+FORMAT = "ohmplan-symbol"
+FORMATS = (FORMAT, "circuit-editor-symbol")  # files from before the program was renamed
 VERSION = 1
 DASHES = ("solid", "dashed", "dotted", "striped", "dashed2", "dotted2")
 
@@ -222,7 +223,7 @@ def parent_folder(path: str) -> str:
 
 
 def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
-    if not isinstance(data, dict) or data.get("format") != FORMAT:
+    if not isinstance(data, dict) or data.get("format") not in FORMATS:
         raise SymbolError("this is not a symbol file of this program")
     version = data.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or version > VERSION:

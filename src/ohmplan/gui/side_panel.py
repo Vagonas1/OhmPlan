@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from circuit_editor.gui.style_controls import StyleControls, heading
+from ohmplan.gui.style_controls import StyleControls, heading
 
 # tools listed under Shapes, in this order
 SHAPE_TOOLS = (

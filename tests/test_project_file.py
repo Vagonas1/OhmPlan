@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from circuit_editor.io.project_file import (
+from ohmplan.io.project_file import (
     ProjectError,
     parse_project,
     project_data,
@@ -17,7 +17,7 @@ SYMBOL = {"type": "symbol", "name": "R", "library": "Basic", "x": 10, "y": 20, "
 
 
 def project(*pages):
-    return {"format": "circuit-editor-project", "version": 1, "pages": list(pages)}
+    return {"format": "ohmplan-project", "version": 1, "pages": list(pages)}
 
 
 def test_roundtrip_and_defaults(tmp_path):
@@ -40,7 +40,7 @@ def test_project_data_matches_parse():
     "bad",
     [
         [],
-        {"format": "circuit-editor-symbol", "version": 1, "pages": [{"name": "A"}]},
+        {"format": "ohmplan-symbol", "version": 1, "pages": [{"name": "A"}]},
         {**project({"name": "A"}), "version": 99},
         project(),
         project({"name": ""}),
@@ -63,3 +63,19 @@ def test_unreadable_file(tmp_path):
         read_project(tmp_path / "x.cep")
     with pytest.raises(ProjectError):
         read_project(tmp_path / "missing.cep")
+
+
+def test_files_from_before_the_rename_still_open(tmp_path):
+    from ohmplan.io.project_file import read_project
+    from ohmplan.io.symbol_library import SymbolLibrary
+
+    old = tmp_path / "old.cep"
+    old.write_text('{"format": "circuit-editor-project", "version": 1, "pages": [{"name": "A"}]}')
+    assert [name for name, _ in read_project(old)] == ["A"]
+    folder = tmp_path / "lib" / "Old"
+    folder.mkdir(parents=True)
+    (folder / "r.json").write_text(
+        '{"format": "circuit-editor-symbol", "version": 1, "name": "R",'
+        ' "items": [{"type": "line", "p1": [0, 0], "p2": [20, 0]}]}'
+    )
+    assert [s.name for s in SymbolLibrary(tmp_path / "lib").load("Old")] == ["R"]

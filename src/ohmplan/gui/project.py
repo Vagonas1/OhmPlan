@@ -9,16 +9,16 @@ from pathlib import Path
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoGroup
 
-from circuit_editor.gui.scene import CircuitScene
-from circuit_editor.gui.serialize import item_from_record, page_records
-from circuit_editor.gui.title_block import TitleBlock, new_title_block
-from circuit_editor.io.project_file import (
+from ohmplan.gui.scene import CircuitScene
+from ohmplan.gui.serialize import item_from_record, page_records
+from ohmplan.gui.title_block import TitleBlock, new_title_block
+from ohmplan.io.project_file import (
     TITLE_FIELDS,
     ProjectError,
     read_project_file,
     write_project,
 )
-from circuit_editor.io.symbol_library import check_name
+from ohmplan.io.symbol_library import check_name
 
 DEFAULT_PAGE_NAME = "Page"
 

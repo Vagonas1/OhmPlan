@@ -1,4 +1,4 @@
-# Circuit Editor
+# OhmPlan
 
 **A simple, open-source editor for electrical schematics: easy to learn, fast to work with.**
 
@@ -11,7 +11,7 @@ own libraries, and print clean pages with a frame and title block.
 ![Qt for Python](https://img.shields.io/badge/GUI-PySide6%20(Qt%206)-41cd52)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
-![A contactor control circuit drawn with Circuit Editor](docs/images/screenshot.png)
+![A contactor control circuit drawn with OhmPlan](docs/images/screenshot.png)
 
 ## Features
 
@@ -57,7 +57,7 @@ You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
 git clone https://github.com/Vagonas1/circuit-editor.git
 cd circuit-editor
 uv sync
-uv run circuit-editor
+uv run ohmplan
 ```
 
 ## Keyboard shortcuts
@@ -126,4 +126,4 @@ Python with PySide6 (Qt 6). A port to C++/Qt 6 may follow once the features are 
 
 ## License
 
-Circuit Editor is free software under the [MIT License](LICENSE).
+OhmPlan is free software under the [MIT License](LICENSE).

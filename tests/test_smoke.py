@@ -10,18 +10,18 @@ from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMenu
 
-from circuit_editor.gui.commands import AddItemsCommand
-from circuit_editor.gui.constants import FINE_GRID, GRID, MM, PAGE, snap
-from circuit_editor.gui.items import WireItem, map_line
-from circuit_editor.gui.main_window import MainWindow
-from circuit_editor.gui.scene import CircuitScene
-from circuit_editor.gui.selection import ROTATE, SCALE
-from circuit_editor.io.symbol_library import SymbolError
+from ohmplan.gui.commands import AddItemsCommand
+from ohmplan.gui.constants import FINE_GRID, GRID, MM, PAGE, snap
+from ohmplan.gui.items import WireItem, map_line
+from ohmplan.gui.main_window import MainWindow
+from ohmplan.gui.scene import CircuitScene
+from ohmplan.gui.selection import ROTATE, SCALE
+from ohmplan.io.symbol_library import SymbolError
 
 
 @pytest.fixture(scope="session")
 def app():
-    from circuit_editor.gui import clipboard
+    from ohmplan.gui import clipboard
 
     app = QApplication.instance() or QApplication([])
     yield app
@@ -155,7 +155,7 @@ def test_lines_in_a_row_merge_into_one(win):
 
 
 def test_overlapping_line_merges_but_other_looks_and_gaps_do_not(win):
-    from circuit_editor.gui.style import DASHED
+    from ohmplan.gui.style import DASHED
 
     add_wire(win, 100, 200, 300, 200)
     win.view.set_tool("pen")
@@ -178,7 +178,7 @@ def test_overlapping_line_merges_but_other_looks_and_gaps_do_not(win):
 
 
 def test_merge_keeps_symbol_parts_and_slanted_lines_apart(win):
-    from circuit_editor.gui.merge import _mergeable
+    from ohmplan.gui.merge import _mergeable
 
     assert _mergeable(QLineF(0, 0, 100, 100), QLineF(50, 50, 200, 200)) == QLineF(0, 0, 200, 200)
     assert _mergeable(QLineF(0, 0, 100, 100), QLineF(0, 20, 100, 120)) is None
@@ -186,7 +186,7 @@ def test_merge_keeps_symbol_parts_and_slanted_lines_apart(win):
     win.view.set_tool("pen")
     click(win.view, 0, 400)
     click(win.view, 800, 400)  # over the symbol's leads: the symbol stays as it is
-    from circuit_editor.gui.merge import plain_lines
+    from ohmplan.gui.merge import plain_lines
 
     assert len(plain_lines(win.scene)) == 1
     assert len([i for i in win.scene.items() if type(i).__name__ == "SymbolItem"]) == 1
@@ -354,7 +354,7 @@ def test_pen_tool_clears_selection(win):
 
 # --- line style: color, width, type ---
 def test_style_pen_patterns(app):
-    from circuit_editor.gui.style import DASHED, DOTTED, LineStyle
+    from ohmplan.gui.style import DASHED, DOTTED, LineStyle
 
     assert LineStyle().pen().style() == Qt.SolidLine
     assert LineStyle(dash=DASHED).pen().style() == Qt.CustomDashLine
@@ -363,7 +363,7 @@ def test_style_pen_patterns(app):
 
 
 def test_style_applies_to_selected_wires_with_undo(win):
-    from circuit_editor.gui.style import DASHED, LineStyle
+    from ohmplan.gui.style import DASHED, LineStyle
 
     a = add_wire(win, 100, 100, 300, 100, selected=True)
     b = add_wire(win, 100, 200, 300, 200, selected=True)
@@ -378,7 +378,7 @@ def test_style_applies_to_selected_wires_with_undo(win):
 
 
 def test_style_for_new_lines_when_nothing_selected(win):
-    from circuit_editor.gui.style import DOTTED, LineStyle
+    from ohmplan.gui.style import DOTTED, LineStyle
 
     old = add_wire(win, 100, 400, 300, 400)
     win.style_controls.apply(color="#188038", dash=DOTTED)
@@ -391,7 +391,7 @@ def test_style_for_new_lines_when_nothing_selected(win):
 
 
 def test_controls_show_style_of_selection(win):
-    from circuit_editor.gui.style import DASHED, LineStyle
+    from ohmplan.gui.style import DASHED, LineStyle
 
     st = LineStyle("#9334e6", 6.0, DASHED)
     w = add_wire(win, 100, 100, 300, 100)
@@ -425,7 +425,7 @@ def test_grid_dots_stay_visible_when_zoomed(win):
 
 # --- zoom: snapping to visible dots ---
 def test_grid_step_follows_zoom():
-    from circuit_editor.gui.constants import FINE_GRID, FINEST_GRID, grid_step, shift_step
+    from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, grid_step, shift_step
 
     assert grid_step(0.3) == GRID and grid_step(1.0) == GRID
     assert grid_step(2.0) == FINE_GRID
@@ -551,7 +551,7 @@ def type_text(win, x, y, text):
 
 
 def texts(scene):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     return [i for i in scene.items() if isinstance(i, TextItem)]
 
@@ -790,7 +790,7 @@ def render_colors(scene, rect):
 
 
 def test_striped_line_type_uses_two_chosen_colors(win):
-    from circuit_editor.gui.style import SOLID, STRIPED, LineStyle
+    from ohmplan.gui.style import SOLID, STRIPED, LineStyle
 
     w = add_wire(win, 100, 100, 300, 100, selected=True)
     sc = win.style_controls
@@ -822,8 +822,8 @@ def test_color_choices_have_names(win):
 
 
 def test_striped_for_new_lines_preview_and_icons(win):
-    from circuit_editor.gui.items import LinePreview
-    from circuit_editor.gui.style import STRIPED
+    from ohmplan.gui.items import LinePreview
+    from ohmplan.gui.style import STRIPED
 
     win.style_controls.apply(color="#188038", color2="#f7d117", dash=STRIPED)
     win.view.set_tool("pen")
@@ -847,7 +847,7 @@ def test_plain_color_button_unchecks_when_custom_color(win):
 
 # --- symbols ---
 def symbols_on_canvas(win):
-    from circuit_editor.gui.items import SymbolItem
+    from ohmplan.gui.items import SymbolItem
 
     ghost = win.view.tools["symbol"]._ghost
     return [i for i in win.scene.items() if isinstance(i, SymbolItem) and i is not ghost]
@@ -925,7 +925,7 @@ def test_create_rename_switch_and_delete_libraries(win):
 
 
 def test_place_symbol_with_ghost_snap_rotate_undo(win):
-    from circuit_editor.gui.items import SymbolGeom
+    from ohmplan.gui.items import SymbolGeom
 
     panel, view = win.symbol_panel, win.view
     panel.activate(panel._rows[panel._id(win.library.find(LIB, "Resistor"))])
@@ -964,7 +964,7 @@ def test_symbol_tool_right_click_and_escape_return_to_select(win):
 
 
 def test_symbol_is_selected_moved_and_deleted_as_one(win):
-    from circuit_editor.gui.tools import SelectTool
+    from ohmplan.gui.tools import SelectTool
 
     s = place_symbol(win, "Resistor", 200, 200)
     win.view.set_tool("select")
@@ -1018,8 +1018,8 @@ def test_symbol_scale_and_rotate_with_undo(win):
 
 
 def test_save_selection_as_symbol_and_place_it(win):
-    from circuit_editor.gui.items import TextGeom, TextItem
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.items import TextGeom, TextItem
+    from ohmplan.gui.serialize import scene_primitives
 
     win.view.set_tool("select")
     add_wire(win, 100, 100, 300, 100, selected=True)
@@ -1058,7 +1058,7 @@ def test_save_with_nothing_selected_or_bad_library_raises(win):
 
 
 def test_saved_symbol_survives_restart(win, tmp_path):
-    from circuit_editor.io.symbol_library import SymbolLibrary
+    from ohmplan.io.symbol_library import SymbolLibrary
 
     win.view.set_tool("select")
     add_wire(win, 100, 100, 300, 100, selected=True)
@@ -1069,7 +1069,7 @@ def test_saved_symbol_survives_restart(win, tmp_path):
 
 
 def test_rotated_symbol_is_saved_in_its_rotated_form_and_explode_works(win):
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.serialize import scene_primitives
 
     s = place_symbol(win, "Resistor", 200, 200, rotations=1)  # turned 90° clockwise
     first = scene_primitives(s)[0]
@@ -1097,7 +1097,7 @@ def test_exploded_symbol_can_be_edited_and_saved_again(win):
 
 
 def test_text_tool_does_not_edit_text_inside_symbol(win):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     win.library.save("K", "With text", [{"type": "text", "text": "R", "x": 0, "y": 0}])
     win.symbol_panel.reload_libraries()
@@ -1118,7 +1118,7 @@ def test_import_delete_and_search(win, tmp_path):
     good.write_text(
         json.dumps(
             {
-                "format": "circuit-editor-symbol",
+                "format": "ohmplan-symbol",
                 "version": 1,
                 "name": "Bell",
                 "items": [{"type": "line", "p1": [0, 0], "p2": [40, 0]}],
@@ -1144,7 +1144,7 @@ def test_import_delete_and_search(win, tmp_path):
 
 
 def test_save_dialog_requires_a_name_and_a_library(win):
-    from circuit_editor.gui.symbol_panel import SaveSymbolDialog
+    from ohmplan.gui.symbol_panel import SaveSymbolDialog
 
     d = SaveSymbolDialog(win, win.library, win.library.libraries(), LIB)
     ok = d._ok
@@ -1186,13 +1186,13 @@ def test_status_bar_shows_no_hotkey_hints(win):
 
 # --- circle ---
 def circles(win):
-    from circuit_editor.gui.items import CircleItem
+    from ohmplan.gui.items import CircleItem
 
     return [i for i in win.scene.items() if isinstance(i, CircleItem) and i.parentItem() is None]
 
 
 def ellipses(win):
-    from circuit_editor.gui.items import EllipseItem
+    from ohmplan.gui.items import EllipseItem
 
     return [i for i in win.scene.items() if isinstance(i, EllipseItem) and i.parentItem() is None]
 
@@ -1270,7 +1270,7 @@ def test_ellipse_tool_shift_makes_a_perfect_circle(win):
 
 
 def test_ellipse_uses_pen_style_and_style_controls_change_it(win):
-    from circuit_editor.gui.style import DASHED
+    from ohmplan.gui.style import DASHED
 
     win.style_controls.apply(color="#d93025", width=4.0, dash=DASHED)
     win.view.set_tool("ellipse")
@@ -1289,8 +1289,8 @@ def test_ellipse_uses_pen_style_and_style_controls_change_it(win):
 def test_oval_select_by_outline_rotate_fill_save_and_paste(win, tmp_path):
     from PySide6.QtGui import QTransform
 
-    from circuit_editor.gui.items import EllipseItem, rect_corners
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.items import EllipseItem, rect_corners
+    from ohmplan.gui.serialize import page_records
 
     e = EllipseItem(rect_corners(QPointF(200, 200), QPointF(400, 300)))
     win.scene.addItem(e)
@@ -1322,7 +1322,7 @@ def test_oval_select_by_outline_rotate_fill_save_and_paste(win, tmp_path):
 
 
 def test_circle_select_by_outline_only_move_scale_rotate(win):
-    from circuit_editor.gui.items import CircleItem
+    from ohmplan.gui.items import CircleItem
 
     c = CircleItem(QPointF(400, 300), 100)
     win.scene.addItem(c)
@@ -1352,8 +1352,8 @@ def test_circle_select_by_outline_only_move_scale_rotate(win):
 
 
 def test_circle_in_symbol_save_place_scale_and_explode(win):
-    from circuit_editor.gui.items import CircleItem, SymbolGeom
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.items import CircleItem, SymbolGeom
+    from ohmplan.gui.serialize import scene_primitives
 
     c = CircleItem(QPointF(300, 300), 40)
     c.setSelected(True)
@@ -1377,7 +1377,7 @@ def test_circle_in_symbol_save_place_scale_and_explode(win):
 
 
 def test_circle_validation_rejects_bad_values():
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     ok = validate_item({"type": "circle", "c": [0, 0], "r": 10})
     assert ok["width"] == 2.0 and ok["color"] == "#1a1a1a"
@@ -1388,13 +1388,13 @@ def test_circle_validation_rejects_bad_values():
 
 # --- wave (S line) ---
 def curves(win):
-    from circuit_editor.gui.items import CurveItem
+    from ohmplan.gui.items import CurveItem
 
     return [i for i in win.scene.items() if isinstance(i, CurveItem) and i.parentItem() is None]
 
 
 def test_s_curve_goes_through_both_ends_and_crosses_the_chord():
-    from circuit_editor.gui.items import s_curve
+    from ohmplan.gui.items import s_curve
 
     pts = s_curve(QPointF(0, 0), QPointF(100, 0))
     assert pts[0] == (0, 0) and pts[3] == (100, 0)
@@ -1405,7 +1405,7 @@ def test_s_curve_goes_through_both_ends_and_crosses_the_chord():
 
 
 def test_curve_tool_draws_with_style_snaps_and_undoes(win):
-    from circuit_editor.gui.style import DASHED
+    from ohmplan.gui.style import DASHED
 
     assert win._tool_actions["curve"].shortcut().toString() == "Z"
     win.style_controls.apply(color="#d93025", dash=DASHED)
@@ -1438,8 +1438,8 @@ def test_curve_tool_right_click_returns_to_select_and_same_point_adds_nothing(wi
 
 
 def test_curve_select_style_scale_and_symbol_roundtrip(win):
-    from circuit_editor.gui.items import CurveItem, SymbolGeom, s_curve
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.items import CurveItem, SymbolGeom, s_curve
+    from ohmplan.gui.serialize import scene_primitives
 
     c = CurveItem(s_curve(QPointF(300, 300), QPointF(380, 300)))
     win.scene.addItem(c)
@@ -1464,7 +1464,7 @@ def test_curve_select_style_scale_and_symbol_roundtrip(win):
 
 # --- fill (bucket) ---
 def fills(win):
-    from circuit_editor.gui.items import FillItem
+    from ohmplan.gui.items import FillItem
 
     return [i for i in win.scene.items() if isinstance(i, FillItem) and i.parentItem() is None]
 
@@ -1525,7 +1525,7 @@ def test_bucket_open_area_shows_message_and_adds_nothing(win):
 
 
 def test_bucket_ring_between_shapes_has_hole_and_inner_shape_fills_separately(win):
-    from circuit_editor.gui.items import CircleItem
+    from ohmplan.gui.items import CircleItem
 
     _keep = add_box(win, 100, 100, 500, 500)
     circle = CircleItem(QPointF(300, 300), 100)
@@ -1540,7 +1540,7 @@ def test_bucket_ring_between_shapes_has_hole_and_inner_shape_fills_separately(wi
 
 
 def test_bucket_dashed_and_curved_borders_still_close_the_area(win):
-    from circuit_editor.gui.style import DASHED, LineStyle
+    from ohmplan.gui.style import DASHED, LineStyle
 
     for s in [
         (200, 200, 400, 200),
@@ -1580,11 +1580,11 @@ def test_bucket_right_click_returns_to_select(win):
 
 def test_bucket_does_not_count_symbol_ghost_and_uses_symbol_lines(win):
     # lines inside a symbol close an area too
-    from circuit_editor.gui.items import SymbolGeom, SymbolItem
-    from circuit_editor.io.symbol_library import parse_symbol
+    from ohmplan.gui.items import SymbolGeom, SymbolItem
+    from ohmplan.io.symbol_library import parse_symbol
 
     sides = [([0, 0], [80, 0]), ([80, 0], [80, 80]), ([80, 80], [0, 80]), ([0, 80], [0, 0])]
-    d = {"format": "circuit-editor-symbol", "version": 1, "name": "Box",
+    d = {"format": "ohmplan-symbol", "version": 1, "name": "Box",
          "items": [{"type": "line", "p1": a, "p2": b} for a, b in sides]}  # fmt: skip
     sym = SymbolItem(parse_symbol(d, "T"), SymbolGeom(300, 300, 0, 1.5))
     win.scene.addItem(sym)
@@ -1617,8 +1617,8 @@ def test_selected_fill_can_be_recolored_moved_and_deleted(win):
 
 
 def test_fill_in_symbol_save_place_scale_explode(win):
-    from circuit_editor.gui.items import SymbolGeom
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.items import SymbolGeom
+    from ohmplan.gui.serialize import scene_primitives
 
     _keep = add_box(win, 200, 200, 280, 280, selected=True)
     win.view.set_tool("bucket")
@@ -1648,7 +1648,7 @@ def test_fill_in_symbol_save_place_scale_explode(win):
 def test_fill_validation_and_unclosed_full_page_is_fast(win):
     import time
 
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     ok = validate_item({"type": "fill", "polys": [[[0, 0], [10, 0], [10, 10]]], "color": "#ff0000"})
     assert ok["color"] == "#ff0000"
@@ -1675,7 +1675,7 @@ def test_fill_validation_and_unclosed_full_page_is_fast(win):
 
 # --- half circle ---
 def semicircles(win):
-    from circuit_editor.gui.items import SemicircleItem
+    from ohmplan.gui.items import SemicircleItem
 
     return [
         i for i in win.scene.items() if isinstance(i, SemicircleItem) and i.parentItem() is None
@@ -1687,7 +1687,7 @@ def edges(rect):
 
 
 def test_semicircle_arc_is_left_of_p1_to_p2():
-    from circuit_editor.gui.items import semicircle_ends, semicircle_path
+    from ohmplan.gui.items import semicircle_ends, semicircle_path
 
     p1, p2 = semicircle_ends(QPointF(0, 0), 20, 90)  # arc top up
     assert (p1, p2) == (QPointF(-20, 0), QPointF(20, 0))
@@ -1741,8 +1741,8 @@ def test_semicircle_tool_shift_free_angle_zero_radius_and_cancel(win):
 def test_semicircle_style_select_by_arc_and_transforms(win):
     from PySide6.QtGui import QTransform
 
-    from circuit_editor.gui.items import SemicircleItem
-    from circuit_editor.gui.style import DASHED
+    from ohmplan.gui.items import SemicircleItem
+    from ohmplan.gui.style import DASHED
 
     win.style_controls.apply(color="#d93025", width=4.0, dash=DASHED)
     win.view.set_tool("semicircle")
@@ -1777,8 +1777,8 @@ def test_semicircle_style_select_by_arc_and_transforms(win):
 
 
 def test_semicircle_in_symbol_save_place_scale_and_explode(win):
-    from circuit_editor.gui.items import SemicircleItem, SymbolGeom
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.items import SemicircleItem, SymbolGeom
+    from ohmplan.gui.serialize import scene_primitives
 
     s = SemicircleItem(QPointF(260, 300), QPointF(340, 300))  # arc up
     win.scene.addItem(s)
@@ -1802,7 +1802,7 @@ def test_semicircle_in_symbol_save_place_scale_and_explode(win):
 
 
 def test_bucket_fills_area_closed_by_semicircle_and_line(win):
-    from circuit_editor.gui.items import SemicircleItem
+    from ohmplan.gui.items import SemicircleItem
 
     s = SemicircleItem(QPointF(200, 300), QPointF(400, 300))  # arc up
     win.scene.addItem(s)
@@ -1816,7 +1816,7 @@ def test_bucket_fills_area_closed_by_semicircle_and_line(win):
 
 
 def test_semicircle_validation_rejects_bad_values():
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     ok = validate_item({"type": "semicircle", "p1": [-20, 0], "p2": [20, 0]})
     assert ok["width"] == 2.0 and ok["dash"] == "solid" and ok["p1"] == [-20.0, 0.0]
@@ -1843,7 +1843,7 @@ def tab_names(win):
 def test_new_window_has_one_page_and_no_changes(win):
     assert page_names(win) == tab_names(win) == ["Page 1"]
     assert not win.project.is_modified() and not win.isWindowModified()
-    assert win.windowTitle() == "Untitled[*] — Circuit Editor"
+    assert win.windowTitle() == "Untitled[*] — OhmPlan"
 
 
 def test_pages_have_their_own_drawing_and_undo(win):
@@ -1923,7 +1923,7 @@ def test_changes_mark_the_project_as_modified(win):
 
 # --- saving and opening projects ---
 def test_save_and_open_project_with_all_kinds_of_elements(win, tmp_path):
-    from circuit_editor.gui.items import (
+    from ohmplan.gui.items import (
         CircleItem,
         CurveItem,
         FillItem,
@@ -1932,8 +1932,8 @@ def test_save_and_open_project_with_all_kinds_of_elements(win, tmp_path):
         TextItem,
         s_curve,
     )
-    from circuit_editor.gui.serialize import page_records
-    from circuit_editor.gui.style import DASHED, LineStyle
+    from ohmplan.gui.serialize import page_records
+    from ohmplan.gui.style import DASHED, LineStyle
 
     _keep = add_box(win, 200, 200, 400, 360)
     win.view.set_tool("bucket")
@@ -1951,7 +1951,7 @@ def test_save_and_open_project_with_all_kinds_of_elements(win, tmp_path):
     assert win.save_to(path)  # the extension is added
     saved = tmp_path / "board.cep"
     assert saved.exists() and win.project.path == saved
-    assert not win.project.is_modified() and win.windowTitle() == "board[*] — Circuit Editor"
+    assert not win.project.is_modified() and win.windowTitle() == "board[*] — OhmPlan"
 
     other = MainWindow(library_dir=tmp_path / "lib")  # a new program
     other.ask_to_save = False
@@ -1980,7 +1980,7 @@ def test_symbols_in_a_project_survive_deleting_them_from_the_library(win, tmp_pa
 
 
 def test_text_being_typed_is_saved(win, tmp_path):
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.serialize import page_records
 
     win.view.set_tool("text")
     click(win.view, 100, 100)
@@ -1990,11 +1990,11 @@ def test_text_being_typed_is_saved(win, tmp_path):
 
 
 def test_opening_a_bad_file_keeps_the_project(win, tmp_path):
-    from circuit_editor.io.project_file import ProjectError
+    from ohmplan.io.project_file import ProjectError
 
     add_wire(win, 100, 100, 200, 100)
     bad = tmp_path / "bad.cep"
-    bad.write_text('{"format": "circuit-editor-project", "version": 1, "pages": []}')
+    bad.write_text('{"format": "ohmplan-project", "version": 1, "pages": []}')
     with pytest.raises(ProjectError):
         win.project.load(bad)
     assert len(win.project.pages) == 1 and len(wires(win.scene)) == 1
@@ -2038,7 +2038,7 @@ def pdf_page_count(path):
 def test_print_all_pages_or_only_the_current_one(win, tmp_path):
     from PySide6.QtPrintSupport import QPrinter
 
-    from circuit_editor.gui.printing import print_pages, setup_printer
+    from ohmplan.gui.printing import print_pages, setup_printer
 
     add_wire(win, 100, 100, 600, 100, selected=True)
     win.add_page()
@@ -2073,8 +2073,8 @@ def test_printed_page_has_no_grid(win):
     from PySide6.QtCore import QRect
     from PySide6.QtGui import QImage, QPainter
 
-    from circuit_editor.gui.printing import render_page
-    from circuit_editor.gui.title_block import TitleBlock
+    from ohmplan.gui.printing import render_page
+    from ohmplan.gui.title_block import TitleBlock
 
     win.project.set_title_block(TitleBlock(show=False))
     img = QImage(594, 420, QImage.Format_RGB32)
@@ -2099,8 +2099,8 @@ def paste_at(win, point):
 
 
 def test_copy_paste_at_the_mouse_keeps_style_and_snaps(win):
-    from circuit_editor.gui.items import CircleItem, TextItem
-    from circuit_editor.gui.style import DASHED, LineStyle
+    from ohmplan.gui.items import CircleItem, TextItem
+    from ohmplan.gui.style import DASHED, LineStyle
 
     a = add_wire(win, 100, 100, 200, 100, selected=True)
     c = CircleItem(QPointF(150, 160), 40, LineStyle("#d93025", 4.0, DASHED))
@@ -2124,7 +2124,7 @@ def test_copy_paste_at_the_mouse_keeps_style_and_snaps(win):
 
 
 def test_paste_follows_the_mouse_and_places_until_right_click(win):
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.serialize import page_records
 
     add_wire(win, 100, 100, 200, 100, selected=True)
     win.copy()
@@ -2173,7 +2173,7 @@ def test_paste_with_the_mouse_off_the_drawing_waits_for_it(win, monkeypatch):
 
 
 def test_cut_and_paste_to_another_page_with_symbols_text_and_fill(win):
-    from circuit_editor.gui.items import FillItem, SemicircleItem, TextItem
+    from ohmplan.gui.items import FillItem, SemicircleItem, TextItem
 
     _keep = add_box(win, 200, 200, 400, 360)
     win.view.set_tool("bucket")
@@ -2214,14 +2214,14 @@ def test_paste_ignores_foreign_or_broken_clipboard(win):
     from PySide6.QtCore import QMimeData
     from PySide6.QtGui import QGuiApplication
 
-    from circuit_editor.gui.clipboard import MIME_TYPE
+    from ohmplan.gui.clipboard import MIME_TYPE
 
     QGuiApplication.clipboard().setText("just some text")
     assert paste_at(win, QPointF(400, 400)) == []
     assert win.view.tool is win.view.tools["select"]  # nothing to paste: nothing starts
     mime = QMimeData()
     mime.setData(
-        MIME_TYPE, b'{"format": "circuit-editor-clipboard", "version": 1, "items": [{"type": "x"}]}'
+        MIME_TYPE, b'{"format": "ohmplan-clipboard", "version": 1, "items": [{"type": "x"}]}'
     )
     QGuiApplication.clipboard().setMimeData(mime)
     assert paste_at(win, QPointF(400, 400)) == []
@@ -2256,7 +2256,7 @@ def test_edit_menu_has_the_usual_shortcuts(win):
 
 # --- rectangle ---
 def rects(win):
-    from circuit_editor.gui.items import RectItem
+    from ohmplan.gui.items import RectItem
 
     return [i for i in win.scene.items() if isinstance(i, RectItem) and i.parentItem() is None]
 
@@ -2298,8 +2298,8 @@ def test_rect_tool_flat_rectangle_adds_nothing_and_right_click_selects(win):
 def test_rect_style_select_by_outline_rotate_and_fill(win):
     from PySide6.QtGui import QTransform
 
-    from circuit_editor.gui.items import RectItem
-    from circuit_editor.gui.style import DASHED
+    from ohmplan.gui.items import RectItem
+    from ohmplan.gui.style import DASHED
 
     win.style_controls.apply(color="#d93025", width=4.0, dash=DASHED)
     win.view.set_tool("rect")
@@ -2323,8 +2323,8 @@ def test_rect_style_select_by_outline_rotate_and_fill(win):
 
 
 def test_rect_in_symbol_project_and_clipboard(win, tmp_path):
-    from circuit_editor.gui.items import RectItem, SymbolGeom, rect_corners
-    from circuit_editor.gui.serialize import page_records, scene_primitives
+    from ohmplan.gui.items import RectItem, SymbolGeom, rect_corners
+    from ohmplan.gui.serialize import page_records, scene_primitives
 
     r = RectItem(rect_corners(QPointF(260, 280), QPointF(340, 320)))
     win.scene.addItem(r)
@@ -2349,7 +2349,7 @@ def test_rect_in_symbol_project_and_clipboard(win, tmp_path):
 
 
 def test_rect_validation():
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     ok = validate_item({"type": "rect", "p": [[0, 0], [10, 0], [10, 5], [0, 5]]})
     assert ok["width"] == 2.0 and ok["p"][2] == [10.0, 5.0]
@@ -2362,7 +2362,7 @@ def test_rect_validation():
 def test_f_fills_the_shape_just_drawn_with_the_current_color(win):
     from PySide6.QtGui import QAction
 
-    from circuit_editor.gui.items import RectItem
+    from ohmplan.gui.items import RectItem
 
     assert not any(a.text() == "Whole page" for a in win.findChildren(QAction))
     win.style_controls.apply(color="#d93025")
@@ -2380,8 +2380,8 @@ def test_f_fills_the_shape_just_drawn_with_the_current_color(win):
 
 
 def test_f_fills_selected_circles_and_ovals_and_shift_f_removes(win, tmp_path):
-    from circuit_editor.gui.items import CircleItem, EllipseItem, rect_corners
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.items import CircleItem, EllipseItem, rect_corners
+    from ohmplan.gui.serialize import page_records
 
     old = CircleItem(QPointF(500, 400), 60)  # a circle from an older file
     oval = EllipseItem(rect_corners(QPointF(100, 100), QPointF(300, 200)))
@@ -2416,7 +2416,7 @@ def test_f_with_nothing_to_fill_says_so(win):
 
 
 def test_filled_shape_in_a_symbol(win):
-    from circuit_editor.gui.items import RectItem, rect_corners
+    from ohmplan.gui.items import RectItem, rect_corners
 
     r = RectItem(rect_corners(QPointF(260, 280), QPointF(340, 320)), fill="#188038")
     win.scene.addItem(r)
@@ -2477,7 +2477,7 @@ def test_shapes_button_opens_the_list_and_remembers_the_shape(win):
 
 
 def test_panel_shows_line_options_for_pen_and_selected_lines(win):
-    from circuit_editor.gui.style import DASHED
+    from ohmplan.gui.style import DASHED
 
     sc = win.style_controls
     win.view.set_tool("pen")
@@ -2501,7 +2501,7 @@ def test_panel_shows_line_options_for_pen_and_selected_lines(win):
 
 
 def test_panel_shows_only_color_for_text_and_fill(win):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     sc = win.style_controls
     win.view.set_tool("bucket")
@@ -2529,8 +2529,8 @@ def test_panel_does_not_move_the_drawing(win):
 
 # --- triangle, diamond, hexagon, arrow ---
 def test_new_box_shapes_draw_fill_save_and_paste(win, tmp_path):
-    from circuit_editor.gui.items import DiamondItem, HexagonItem, TriangleItem
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.items import DiamondItem, HexagonItem, TriangleItem
+    from ohmplan.gui.serialize import page_records
 
     made = {}
     for key, cls, x in (
@@ -2568,8 +2568,8 @@ def test_new_box_shapes_draw_fill_save_and_paste(win, tmp_path):
 
 
 def test_arrow_tool_draws_an_arrow_that_never_merges(win, tmp_path):
-    from circuit_editor.gui.items import ArrowItem
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.items import ArrowItem
+    from ohmplan.gui.serialize import page_records
 
     win.view.set_tool("arrow")
     click(win.view, 100, 300)
@@ -2589,7 +2589,7 @@ def test_arrow_tool_draws_an_arrow_that_never_merges(win, tmp_path):
 
 
 def test_new_shape_validation():
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     for kind in ("triangle", "diamond", "hexagon"):
         ok = validate_item(
@@ -2628,7 +2628,7 @@ def test_panel_hides_when_empty_and_is_full_height_on_the_right(win):
 
 
 def test_dashed_and_dotted_have_two_color_variants(win):
-    from circuit_editor.gui.style import DASHED, DASHED2, DOTTED2, STRIPED
+    from ohmplan.gui.style import DASHED, DASHED2, DOTTED2, STRIPED
 
     sc = win.style_controls
     w = add_wire(win, 100, 100, 400, 100, selected=True)
@@ -2648,7 +2648,7 @@ def test_dashed_and_dotted_have_two_color_variants(win):
 
 @pytest.mark.parametrize("dash", ["dashed2", "dotted2", "striped"])
 def test_two_color_lines_work_on_every_shape(win, dash):
-    from circuit_editor.gui.items import (
+    from ohmplan.gui.items import (
         ArrowItem,
         CircleItem,
         CurveItem,
@@ -2662,7 +2662,7 @@ def test_two_color_lines_work_on_every_shape(win, dash):
         rect_corners,
         s_curve,
     )
-    from circuit_editor.gui.style import LineStyle
+    from ohmplan.gui.style import LineStyle
 
     st = LineStyle("#d93025", 6.0, dash, "#1a73e8")
     box = rect_corners(QPointF(0, 0), QPointF(160, 120))
@@ -2682,10 +2682,10 @@ def test_two_color_lines_work_on_every_shape(win, dash):
 
 
 def test_two_color_dashes_are_saved_and_checked(win, tmp_path):
-    from circuit_editor.gui.items import RectItem, rect_corners
-    from circuit_editor.gui.serialize import page_records
-    from circuit_editor.gui.style import LineStyle
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.gui.items import RectItem, rect_corners
+    from ohmplan.gui.serialize import page_records
+    from ohmplan.gui.style import LineStyle
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     r = RectItem(rect_corners(QPointF(100, 100), QPointF(300, 200)), LineStyle(dash="dotted2"))
     win.scene.addItem(r)
@@ -2774,7 +2774,7 @@ def test_dialogs_put_yes_on_the_left(app):
     moves it to the left."""
     from PySide6.QtWidgets import QDialogButtonBox, QMessageBox, QProxyStyle, QStyle
 
-    from circuit_editor.gui.button_order import use_yes_first
+    from ohmplan.gui.button_order import use_yes_first
 
     class LinuxDesktop(QProxyStyle):  # what the user's desktop asks for
         def styleHint(self, hint, option=None, widget=None, data=None):
@@ -2856,7 +2856,7 @@ def test_search_looks_inside_closed_folders(win):
 
 
 def test_drop_targets_and_moving_by_drag(win):
-    from circuit_editor.gui.symbol_panel import SymbolTree
+    from ohmplan.gui.symbol_panel import SymbolTree
 
     panel = win.symbol_panel
     panel.create_folder("Motors")
@@ -2890,7 +2890,7 @@ def test_folder_rename_and_delete_from_the_panel(win, monkeypatch):
 
 
 def test_save_into_a_folder_and_the_dialog_lists_folders(win):
-    from circuit_editor.gui.symbol_panel import SaveSymbolDialog
+    from ohmplan.gui.symbol_panel import SaveSymbolDialog
 
     panel = win.symbol_panel
     panel.create_folder("Shapes2")
@@ -3007,7 +3007,7 @@ def test_left_and_bottom_handles_by_mouse(win):
 
 
 def test_side_handle_on_shapes_and_a_flat_selection(win):
-    from circuit_editor.gui.items import EllipseItem, rect_corners
+    from ohmplan.gui.items import EllipseItem, rect_corners
 
     e = EllipseItem(rect_corners(QPointF(200, 200), QPointF(300, 300)))  # a circle...
     win.scene.addItem(e)
@@ -3031,7 +3031,7 @@ def test_side_handle_on_shapes_and_a_flat_selection(win):
 
 
 def test_handles_never_cover_the_selected_lines_when_zoomed_out(win):
-    from circuit_editor.gui.selection import HANDLE_SIZE
+    from ohmplan.gui.selection import HANDLE_SIZE
 
     a = add_wire(win, 100, 100, 300, 100, selected=True)
     b = add_wire(win, 100, 200, 300, 200, selected=True)
@@ -3095,7 +3095,7 @@ def test_closing_the_panel_does_not_cancel_a_line_in_progress(win):
 
 
 def test_backspace_deletes_the_selection_like_delete(win):
-    from circuit_editor.gui.text_edit import TextEditor
+    from ohmplan.gui.text_edit import TextEditor
 
     a = add_wire(win, 100, 100, 300, 100, selected=True)
     b = add_wire(win, 100, 200, 300, 200, selected=True)
@@ -3160,7 +3160,7 @@ def test_shapes_first_right_click_cancels_second_goes_to_select(win):
 
 # --- connection dots ---
 def dots(win):
-    from circuit_editor.gui.items import DotItem
+    from ohmplan.gui.items import DotItem
 
     return [i for i in win.scene.items() if isinstance(i, DotItem) and i.parentItem() is None]
 
@@ -3180,7 +3180,7 @@ def test_dot_button_sits_next_to_the_pen(win):
 
 
 def test_dot_tool_places_dots_on_the_grid_in_the_pen_color(win):
-    from circuit_editor.gui.items import DOT_RADIUS
+    from ohmplan.gui.items import DOT_RADIUS
 
     win.view.set_tool("dot")
     assert win.side_panel.isVisible() and win.style_controls.mode == "color"
@@ -3232,8 +3232,8 @@ def test_dot_select_recolor_move_resize_copy_and_delete(win):
 
 
 def test_dot_saved_in_projects_and_symbols(win, tmp_path):
-    from circuit_editor.gui.items import DotItem
-    from circuit_editor.gui.serialize import page_records, scene_primitives
+    from ohmplan.gui.items import DotItem
+    from ohmplan.gui.serialize import page_records, scene_primitives
 
     dot = DotItem(QPointF(240, 160), "#188038")
     win.scene.addItem(dot)
@@ -3261,7 +3261,7 @@ def test_dot_saved_in_projects_and_symbols(win, tmp_path):
 
 
 def test_dot_validation():
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     assert validate_item({"type": "dot", "c": [1, 2]}) == {
         "type": "dot",
@@ -3275,7 +3275,7 @@ def test_dot_validation():
 
 # --- text size ---
 def text_items(win):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     return [i for i in win.scene.items() if isinstance(i, TextItem) and i.parentItem() is None]
 
@@ -3325,7 +3325,7 @@ def test_text_size_before_placing(win):
 
 
 def test_selected_text_size_with_undo_and_minus_plus(win):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     style = win.style_controls
     a = TextItem("A", QPointF(200, 200), size=20)
@@ -3352,7 +3352,7 @@ def test_selected_text_size_with_undo_and_minus_plus(win):
 
 
 def test_retyping_text_shows_and_changes_its_size(win):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     style = win.style_controls
     t = TextItem("Old", QPointF(300, 300), size=28)  # 7 mm
@@ -3370,7 +3370,7 @@ def test_retyping_text_shows_and_changes_its_size(win):
 
 
 def test_text_size_limits(win):
-    from circuit_editor.gui.items import TextItem
+    from ohmplan.gui.items import TextItem
 
     style = win.style_controls
     t = TextItem("A", QPointF(200, 200), size=4)  # 1 mm: the smallest
@@ -3384,7 +3384,7 @@ def test_text_size_limits(win):
 
 # --- arrowhead size ---
 def head_length(item):
-    from circuit_editor.gui.items import arrow_head
+    from ohmplan.gui.items import arrow_head
 
     line = item.line()
     head = arrow_head(line, item.style.width)
@@ -3392,8 +3392,8 @@ def head_length(item):
 
 
 def test_arrowhead_keeps_its_size_however_long_the_arrow(win):
-    from circuit_editor.gui.items import ArrowItem
-    from circuit_editor.gui.style import LineStyle
+    from ohmplan.gui.items import ArrowItem
+    from ohmplan.gui.style import LineStyle
 
     sizes = {}
     for width_mm in (0.25, 0.5, 1.0, 2.0):
@@ -3419,7 +3419,7 @@ def test_arrow_preview_head_does_not_grow_while_stretching(win):
 
 
 def test_arrow_resized_with_handles_keeps_its_head(win):
-    from circuit_editor.gui.items import ArrowItem
+    from ohmplan.gui.items import ArrowItem
 
     a = ArrowItem(QPointF(100, 100), QPointF(200, 100))
     win.scene.addItem(a)
@@ -3434,7 +3434,7 @@ def test_arrow_resized_with_handles_keeps_its_head(win):
 
 
 def test_short_arrow_head_is_fully_drawn(win):
-    from circuit_editor.gui.items import ArrowItem, arrow_head
+    from ohmplan.gui.items import ArrowItem, arrow_head
 
     a = ArrowItem(QPointF(100, 100), QPointF(105, 100))  # shorter than its head
     head = arrow_head(a.line(), a.style.width).boundingRect()
@@ -3460,8 +3460,8 @@ def no_light_pixels(scene, rect, zoom=20):
 
 
 def test_bucket_inside_a_triangle_fills_the_triangle_itself(win):
-    from circuit_editor.gui.items import TriangleItem, rect_corners
-    from circuit_editor.gui.style import LineStyle
+    from ohmplan.gui.items import TriangleItem, rect_corners
+    from ohmplan.gui.style import LineStyle
 
     for width in (2.0, 8.0):  # 0.5 mm and 2 mm lines
         t = TriangleItem(rect_corners(QPointF(100, 100), QPointF(160, 180)), LineStyle(width=width))
@@ -3480,7 +3480,7 @@ def test_bucket_inside_a_triangle_fills_the_triangle_itself(win):
 
 
 def test_bucket_inside_a_shape_with_something_in_it_fills_only_the_area(win):
-    from circuit_editor.gui.items import RectItem, rect_corners
+    from ohmplan.gui.items import RectItem, rect_corners
 
     r = RectItem(rect_corners(QPointF(100, 100), QPointF(300, 300)))
     win.scene.addItem(r)
@@ -3493,7 +3493,7 @@ def test_bucket_inside_a_shape_with_something_in_it_fills_only_the_area(win):
 
 
 def test_bucket_picks_the_innermost_shape(win):
-    from circuit_editor.gui.items import EllipseItem, RectItem, rect_corners
+    from ohmplan.gui.items import EllipseItem, RectItem, rect_corners
 
     big = RectItem(rect_corners(QPointF(100, 100), QPointF(500, 500)))
     small = EllipseItem(rect_corners(QPointF(250, 250), QPointF(350, 350)))
@@ -3507,7 +3507,7 @@ def test_bucket_picks_the_innermost_shape(win):
 
 
 def test_bucket_on_a_shape_touched_from_outside_still_fills_the_shape(win):
-    from circuit_editor.gui.items import TriangleItem, rect_corners
+    from ohmplan.gui.items import TriangleItem, rect_corners
 
     t = TriangleItem(rect_corners(QPointF(100, 100), QPointF(160, 180)))
     win.scene.addItem(t)
@@ -3542,7 +3542,7 @@ def shift_drag(view, x1, y1, x2, y2):
 
 
 def test_shift_moves_shapes_and_lines_finer_at_every_zoom(win):
-    from circuit_editor.gui.items import EllipseItem, RectItem, TriangleItem, rect_corners
+    from ohmplan.gui.items import EllipseItem, RectItem, TriangleItem, rect_corners
 
     for zoom, expected in ((1.0, 5.0), (3.0, 1.25), (12.0, 0.25)):
         win.view.fit_page()
@@ -3573,8 +3573,8 @@ def test_shift_moves_shapes_and_lines_finer_at_every_zoom(win):
 
 
 def test_a_dot_can_be_resized_with_its_handles(win, tmp_path):
-    from circuit_editor.gui.items import DOT_RADIUS, DotItem
-    from circuit_editor.gui.serialize import page_records
+    from ohmplan.gui.items import DOT_RADIUS, DotItem
+    from ohmplan.gui.serialize import page_records
 
     dot = DotItem(QPointF(300, 300))
     win.scene.addItem(dot)
@@ -3603,7 +3603,7 @@ def test_a_dot_can_be_resized_with_its_handles(win, tmp_path):
 
 
 def test_dot_size_validation_and_default_records():
-    from circuit_editor.io.symbol_library import SymbolError, validate_item
+    from ohmplan.io.symbol_library import SymbolError, validate_item
 
     assert "r" not in validate_item({"type": "dot", "c": [0, 0]})  # the usual size
     assert validate_item({"type": "dot", "c": [0, 0], "r": 6})["r"] == 6
@@ -3613,7 +3613,7 @@ def test_dot_size_validation_and_default_records():
 
 
 def test_dot_resizes_smoothly_around_its_middle_without_shift(win):
-    from circuit_editor.gui.items import DOT_RADIUS, DotItem
+    from ohmplan.gui.items import DOT_RADIUS, DotItem
 
     dot = DotItem(QPointF(300, 300))
     win.scene.addItem(dot)
@@ -3661,7 +3661,7 @@ def drawn_outside(item, zoom=3):
 
 
 def test_selected_elements_draw_only_inside_their_area(win):
-    from circuit_editor.gui.items import (
+    from ohmplan.gui.items import (
         ArrowItem,
         CircleItem,
         CurveItem,
@@ -3677,7 +3677,7 @@ def test_selected_elements_draw_only_inside_their_area(win):
         rect_corners,
         s_curve,
     )
-    from circuit_editor.gui.style import LineStyle
+    from ohmplan.gui.style import LineStyle
 
     for width in (1.0, 2.0, 8.0):
         st = LineStyle(width=width)
@@ -3708,7 +3708,7 @@ def test_selected_elements_draw_only_inside_their_area(win):
 def test_fill_edge_is_built_once_and_follows_moves(win):
     from PySide6.QtGui import QTransform
 
-    from circuit_editor.gui.items import FILL_OVERLAP, FillItem
+    from ohmplan.gui.items import FILL_OVERLAP, FillItem
 
     f = FillItem([[(0, 0), (100, 0), (100, 60), (0, 60)]], "#1a73e8")
     win.scene.addItem(f)
@@ -3721,7 +3721,7 @@ def test_fill_edge_is_built_once_and_follows_moves(win):
 def test_panned_view_looks_the_same_as_a_fresh_redraw(win):
     from PySide6.QtWidgets import QGraphicsView
 
-    from circuit_editor.gui.items import CircleItem, CurveItem, s_curve
+    from ohmplan.gui.items import CircleItem, CurveItem, s_curve
 
     assert win.view.cacheMode() == QGraphicsView.CacheBackground
     win.scene.addItem(CircleItem(QPointF(300, 300), 100))
@@ -3767,7 +3767,7 @@ def staircase_circle(cx, cy, r):
 def test_smooth_ring_irons_out_the_pixel_steps():
     import math
 
-    from circuit_editor.gui.items import smooth_ring
+    from ohmplan.gui.items import smooth_ring
 
     steps = staircase_circle(0, 0, 60)
     smooth = smooth_ring(steps)
@@ -3788,7 +3788,7 @@ def test_smooth_ring_irons_out_the_pixel_steps():
 def test_selected_fill_glow_is_smooth_cached_and_follows_moves(win):
     from PySide6.QtGui import QTransform
 
-    from circuit_editor.gui.items import FillItem
+    from ohmplan.gui.items import FillItem
 
     f = FillItem([staircase_circle(300, 300, 60)], "#d93025")
     win.scene.addItem(f)
@@ -3810,9 +3810,9 @@ def test_selected_fill_glow_is_smooth_cached_and_follows_moves(win):
 def test_lamp_wedge_fill_stays_inside_thin_lines_without_gaps(win):
     import math
 
-    from circuit_editor.gui.fill import region_at
-    from circuit_editor.gui.items import CircleItem, WireItem
-    from circuit_editor.gui.style import LineStyle
+    from ohmplan.gui.fill import region_at
+    from ohmplan.gui.items import CircleItem, WireItem
+    from ohmplan.gui.style import LineStyle
 
     thin = LineStyle(width=1.0)
     c, r = QPointF(300, 300), 40
@@ -3846,9 +3846,9 @@ def test_lamp_wedge_fill_stays_inside_thin_lines_without_gaps(win):
 
 # --- the X shape ---
 def test_x_shape_is_drawn_from_the_shapes_list_and_saved(win):
-    from circuit_editor.gui.items import CrossItem
-    from circuit_editor.gui.serialize import item_from_record, item_record
-    from circuit_editor.io.symbol_library import validate_item
+    from ohmplan.gui.items import CrossItem
+    from ohmplan.gui.serialize import item_from_record, item_record
+    from ohmplan.io.symbol_library import validate_item
 
     win.side_panel.shape_buttons["cross"].click()
     assert win.view.tool is win.view.tools["cross"]
@@ -3875,7 +3875,7 @@ def test_x_shape_is_drawn_from_the_shapes_list_and_saved(win):
 
 
 def test_x_splits_a_box_into_four_areas_for_the_bucket(win):
-    from circuit_editor.gui.items import CrossItem, rect_corners
+    from ohmplan.gui.items import CrossItem, rect_corners
 
     _keep = add_box(win, 200, 200, 280, 280)
     win.scene.addItem(CrossItem(rect_corners(QPointF(200, 200), QPointF(280, 280))))
@@ -3890,10 +3890,10 @@ def test_x_splits_a_box_into_four_areas_for_the_bucket(win):
 def test_lamp_fills_stay_on_the_lines_when_enlarged(win):
     import math
 
-    from circuit_editor.gui.items import CircleItem, FillItem, WireItem
-    from circuit_editor.gui.serialize import item_from_record, item_record
-    from circuit_editor.gui.style import LineStyle
-    from circuit_editor.io.symbol_library import validate_item
+    from ohmplan.gui.items import CircleItem, FillItem, WireItem
+    from ohmplan.gui.serialize import item_from_record, item_record
+    from ohmplan.gui.style import LineStyle
+    from ohmplan.io.symbol_library import validate_item
 
     thin = LineStyle(width=1.0)
     d = 20 / math.sqrt(2)
@@ -3936,7 +3936,7 @@ def test_lamp_fills_stay_on_the_lines_when_enlarged(win):
 def test_moving_a_selected_fill_shifts_its_glow_instead_of_rebuilding_it(win):
     from PySide6.QtGui import QTransform
 
-    from circuit_editor.gui.items import FillItem
+    from ohmplan.gui.items import FillItem
 
     f = FillItem([staircase_circle(300, 300, 60)], "#d93025", centered=True)
     win.scene.addItem(f)
@@ -3993,9 +3993,9 @@ def test_lamp_fill_does_not_spill_past_a_thinner_x(win):
     touch the thick line): each wedge stays on its own side of the X lines."""
     import math
 
-    from circuit_editor.gui.fill import region_at
-    from circuit_editor.gui.items import CircleItem, WireItem
-    from circuit_editor.gui.style import LineStyle
+    from ohmplan.gui.fill import region_at
+    from ohmplan.gui.items import CircleItem, WireItem
+    from ohmplan.gui.style import LineStyle
 
     thick, thin = LineStyle(width=8.0), LineStyle(width=2.0)
     win.scene.addItem(CircleItem(QPointF(300, 300), 60, thick))
@@ -4021,7 +4021,7 @@ def test_zooming_out_stops_when_the_paper_is_shown_whole(win):
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QWheelEvent
 
-    from circuit_editor.gui.constants import PAGE
+    from ohmplan.gui.constants import PAGE
 
     view = win.view
     centre = QPointF(view.viewport().rect().center())
@@ -4044,7 +4044,7 @@ def title_values(win, page=0):
 
 
 def test_title_block_shows_project_fields_and_counts_pages(win):
-    from circuit_editor.gui.title_block import TitleBlock
+    from ohmplan.gui.title_block import TitleBlock
 
     v = title_values(win)
     assert v["page"] == "1 / 1" and v["date"]  # dated today
@@ -4071,7 +4071,7 @@ def test_title_block_shows_project_fields_and_counts_pages(win):
 def test_title_block_is_saved_loaded_and_old_files_have_none(win, tmp_path):
     import json
 
-    from circuit_editor.gui.title_block import TitleBlock
+    from ohmplan.gui.title_block import TitleBlock
 
     block = TitleBlock(company="ACME", drawn_by="EK", date="1.2.2027", project="")
     win.project.set_title_block(block)
@@ -4097,9 +4097,9 @@ def test_title_block_prints_and_double_click_opens_its_dialog(win, monkeypatch):
     from PySide6.QtCore import QRect
     from PySide6.QtGui import QColor, QImage, QPainter
 
-    from circuit_editor.gui import main_window
-    from circuit_editor.gui.printing import render_page
-    from circuit_editor.gui.title_block import TitleBlock, box_rect
+    from ohmplan.gui import main_window
+    from ohmplan.gui.printing import render_page
+    from ohmplan.gui.title_block import TitleBlock, box_rect
 
     win.project.set_title_block(TitleBlock(company="ACME", date="1.2.2027"))
     BOX = box_rect(win.project.title_block)
@@ -4134,7 +4134,7 @@ def test_title_block_prints_and_double_click_opens_its_dialog(win, monkeypatch):
 
 
 def test_title_block_button_opens_the_editor(win, monkeypatch):
-    from circuit_editor.gui import main_window
+    from ohmplan.gui import main_window
 
     # the Title block button in the menu bar opens the editor
     opened = []
@@ -4152,7 +4152,7 @@ def test_title_block_button_opens_the_editor(win, monkeypatch):
 
 
 def test_coordinates_run_only_along_the_top_and_left(win):
-    from circuit_editor.gui.title_block import BAND, COLUMNS, FRAME, OUTER, ROWS
+    from ohmplan.gui.title_block import BAND, COLUMNS, FRAME, OUTER, ROWS
 
     assert COLUMNS == "ABCDEFGH" and ROWS == 8
     assert FRAME.left() == OUTER.left() + BAND and FRAME.top() == OUTER.top() + BAND
@@ -4161,7 +4161,7 @@ def test_coordinates_run_only_along_the_top_and_left(win):
 
 # --- your own title block fields, and switching fields off ---
 def test_title_block_own_fields_and_hidden_fields_change_the_box(win, tmp_path):
-    from circuit_editor.gui.title_block import ROW1, ROW3, TitleBlock, _layout, box_rect
+    from ohmplan.gui.title_block import ROW1, ROW3, TitleBlock, _layout, box_rect
 
     plain = TitleBlock(company="ACME")
     assert box_rect(plain).height() == ROW1 + ROW3  # company+project, then 3 small cells
@@ -4198,7 +4198,7 @@ def test_title_block_own_fields_and_hidden_fields_change_the_box(win, tmp_path):
 
 
 def test_title_block_dialog_adds_removes_and_switches_fields(win):
-    from circuit_editor.gui.title_block import TitleBlock, TitleBlockDialog
+    from ohmplan.gui.title_block import TitleBlock, TitleBlockDialog
 
     block = TitleBlock(company="ACME", fields=(("Revision", "A", True),))
     d = TitleBlockDialog(win, block, "Untitled")
@@ -4220,9 +4220,9 @@ def test_title_block_dialog_adds_removes_and_switches_fields(win):
 
 # --- renaming a saved symbol ---
 def test_renaming_a_symbol_keeps_its_folder_and_drawing(win, monkeypatch):
-    from circuit_editor.gui import symbol_panel
-    from circuit_editor.gui.serialize import item_from_record
-    from circuit_editor.io.symbol_library import SymbolError
+    from ohmplan.gui import symbol_panel
+    from ohmplan.gui.serialize import item_from_record
+    from ohmplan.io.symbol_library import SymbolError
 
     panel = win.symbol_panel
     panel.move_symbol(win.library.find(LIB, "Resistor"), "Passive")
@@ -4263,7 +4263,7 @@ def test_renaming_a_symbol_keeps_its_folder_and_drawing(win, monkeypatch):
 
 # --- nothing is drawn, moved or placed outside the paper ---
 def test_drawing_stops_at_the_edge_of_the_paper(win):
-    from circuit_editor.gui.constants import PAGE, into_paper, on_paper
+    from ohmplan.gui.constants import PAGE, into_paper, on_paper
 
     assert on_paper(QPointF(-50, 2000)) == QPointF(0, PAGE.bottom())
     assert into_paper(QRectF(-7, 100, 40, 40), 20) == QPointF(20, 0)
@@ -4291,7 +4291,7 @@ def test_drawing_stops_at_the_edge_of_the_paper(win):
 
 
 def test_moving_and_pasting_keep_elements_on_the_paper(win):
-    from circuit_editor.gui.constants import PAGE
+    from ohmplan.gui.constants import PAGE
 
     win.view.fit_page()
     item = add_wire(win, 100, 100, 200, 100)
@@ -4310,8 +4310,8 @@ def test_moving_and_pasting_keep_elements_on_the_paper(win):
 
 
 def test_a_symbol_placed_at_the_edge_lands_on_the_paper(win):
-    from circuit_editor.gui.constants import PAGE
-    from circuit_editor.gui.items import SymbolItem
+    from ohmplan.gui.constants import PAGE
+    from ohmplan.gui.items import SymbolItem
 
     win.view.fit_page()
     win.view.tools["symbol"].set_symbol(win.library.find(LIB, "Resistor"))
@@ -4324,7 +4324,7 @@ def test_a_symbol_placed_at_the_edge_lands_on_the_paper(win):
 def test_the_app_opens_maximized_and_the_paper_follows_the_window(win):
     import inspect
 
-    from circuit_editor import app
+    from ohmplan import app
 
     assert "showMaximized()" in inspect.getsource(app.main)
     view = win.view
@@ -4342,7 +4342,7 @@ def test_the_app_opens_maximized_and_the_paper_follows_the_window(win):
 
 
 def test_panning_only_moves_within_the_paper(win):
-    from circuit_editor.gui.constants import PAGE
+    from ohmplan.gui.constants import PAGE
 
     view = win.view
     vp = view.viewport()
@@ -4373,7 +4373,7 @@ def test_panning_only_moves_within_the_paper(win):
 
 # --- subfolders in a library ---
 def test_library_subfolders_hold_symbols_and_can_be_renamed_and_deleted(tmp_path):
-    from circuit_editor.io.symbol_library import SymbolError, SymbolLibrary
+    from ohmplan.io.symbol_library import SymbolError, SymbolLibrary
 
     lib = SymbolLibrary(tmp_path)
     lib.create_library("Stromlaufpläne")
@@ -4416,7 +4416,7 @@ def test_library_subfolders_hold_symbols_and_can_be_renamed_and_deleted(tmp_path
 
 
 def test_panel_shows_subfolders_inside_folders(win, monkeypatch):
-    from circuit_editor.gui import symbol_panel
+    from ohmplan.gui import symbol_panel
 
     panel = win.symbol_panel
     panel.create_folder("Aufgelöst")
@@ -4453,7 +4453,7 @@ def test_din_symbol_generator_writes_valid_symbols_on_the_grid(tmp_path):
     import importlib.util
     import pathlib
 
-    from circuit_editor.io.symbol_library import SymbolLibrary
+    from ohmplan.io.symbol_library import SymbolLibrary
 
     path = pathlib.Path(__file__).resolve().parents[1] / "tools" / "din_symbols.py"
     spec = importlib.util.spec_from_file_location("din_symbols", path)
@@ -4489,7 +4489,7 @@ def test_din_symbol_generator_writes_valid_symbols_on_the_grid(tmp_path):
 
 # --- mirroring (M, Shift+M) ---
 def test_mirror_selection_horizontally_and_vertically_with_undo(win):
-    from circuit_editor.gui.items import SemicircleItem
+    from ohmplan.gui.items import SemicircleItem
 
     a = add_wire(win, 100, 100, 200, 140, selected=True)
     arc = SemicircleItem(QPointF(100, 200), QPointF(140, 200))  # arc above (left of p1 -> p2)
@@ -4510,8 +4510,8 @@ def test_mirror_selection_horizontally_and_vertically_with_undo(win):
 
 
 def test_mirror_symbol_in_place_keeps_text_readable_and_is_saved(win, tmp_path):
-    from circuit_editor.gui.items import SymbolGeom, TextItem
-    from circuit_editor.gui.serialize import scene_primitives
+    from ohmplan.gui.items import SymbolGeom, TextItem
+    from ohmplan.gui.serialize import scene_primitives
 
     items = [{"type": "line", "p1": [0, 0], "p2": [40, 0]}, {"type": "text", "text": "A1",
              "x": 30, "y": -10}]  # fmt: skip
@@ -4543,7 +4543,7 @@ def test_mirror_symbol_in_place_keeps_text_readable_and_is_saved(win, tmp_path):
 
 
 def test_mirror_while_placing_a_symbol_and_pasting(win):
-    from circuit_editor.gui.items import SymbolGeom
+    from ohmplan.gui.items import SymbolGeom
 
     panel, view = win.symbol_panel, win.view
     panel.activate(panel._rows[panel._id(win.library.find(LIB, "Resistor"))])

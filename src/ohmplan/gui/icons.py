@@ -11,7 +11,7 @@ from PySide6.QtCore import QLineF, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QApplication
 
-from circuit_editor.gui.style import LineStyle
+from ohmplan.gui.style import LineStyle
 
 ICON_DIR = Path(__file__).resolve().parent.parent / "resources" / "icons"
 SIZE = 64

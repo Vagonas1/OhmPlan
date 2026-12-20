@@ -16,7 +16,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QGraphicsItem
 
-from circuit_editor.gui.style import LineStyle
+from ohmplan.gui.style import LineStyle
 
 SELECTED_COLOR = QColor("#1a73e8")
 HALO_COLOR = QColor(26, 115, 232, 90)

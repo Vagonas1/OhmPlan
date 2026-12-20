@@ -9,14 +9,14 @@ import json
 from PySide6.QtCore import QMimeData, QPointF
 from PySide6.QtGui import QGuiApplication, QTransform
 
-from circuit_editor.gui.commands import AddItemsCommand, RemoveItemsCommand
-from circuit_editor.gui.constants import GRID, snap
-from circuit_editor.gui.serialize import bounds, drawing_items, item_from_record, item_record
-from circuit_editor.io.project_file import validate_record
-from circuit_editor.io.symbol_library import SymbolError
+from ohmplan.gui.commands import AddItemsCommand, RemoveItemsCommand
+from ohmplan.gui.constants import GRID, snap
+from ohmplan.gui.serialize import bounds, drawing_items, item_from_record, item_record
+from ohmplan.io.project_file import validate_record
+from ohmplan.io.symbol_library import SymbolError
 
-MIME_TYPE = "application/x-circuit-editor-items"
-FORMAT = "circuit-editor-clipboard"
+MIME_TYPE = "application/x-ohmplan-items"
+FORMAT = "ohmplan-clipboard"
 VERSION = 1
 MAX_ITEMS = 100_000
 

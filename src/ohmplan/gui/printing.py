@@ -3,7 +3,7 @@
 from PySide6.QtCore import QMarginsF, Qt
 from PySide6.QtGui import QPageLayout, QPageSize, QPainter
 
-from circuit_editor.gui.constants import PAGE
+from ohmplan.gui.constants import PAGE
 
 OVERLAY_Z = 1000  # previews, the symbol ghost and selection handles are at or above this
 

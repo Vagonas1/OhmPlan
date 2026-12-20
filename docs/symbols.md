@@ -30,7 +30,7 @@ Each library is a folder, and each symbol is a JSON file in that folder. The fol
 the library name. A folder of the library is a subfolder (up to 3 levels deep). A symbol name is
 unique in its whole library, whatever folder it is in, so drawings find their symbols again
 after they are moved between folders. **Open folder** in the panel opens the chosen library's folder. On Linux the
-libraries are usually in `~/.local/share/circuit-editor/libraries`.
+libraries are usually in `~/.local/share/OhmPlan/libraries`.
 
 A library or folder name cannot start with a dot or contain any of `/ \ : * ? " < > |`.
 
@@ -38,7 +38,7 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 
 ```json
 {
-  "format": "circuit-editor-symbol",
+  "format": "ohmplan-symbol",
   "version": 1,
   "name": "Resistor",
   "items": [
@@ -106,7 +106,7 @@ is JSON:
 
 ```json
 {
-  "format": "circuit-editor-project",
+  "format": "ohmplan-project",
   "version": 1,
   "pages": [
     {"name": "Power supply", "items": [

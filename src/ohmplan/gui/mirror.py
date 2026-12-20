@@ -8,10 +8,10 @@ insertion point. Text moves to its mirrored place but is never drawn backwards.
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QTransform
 
-from circuit_editor.gui.commands import TransformItemsCommand
-from circuit_editor.gui.constants import GRID, snap
-from circuit_editor.gui.items import TRANSFORMABLE, SymbolItem, TextItem
-from circuit_editor.gui.serialize import bounds
+from ohmplan.gui.commands import TransformItemsCommand
+from ohmplan.gui.constants import GRID, snap
+from ohmplan.gui.items import TRANSFORMABLE, SymbolItem, TextItem
+from ohmplan.gui.serialize import bounds
 
 
 def flip(center: QPointF, horizontal: bool) -> QTransform:

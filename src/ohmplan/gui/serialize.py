@@ -3,7 +3,7 @@
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtWidgets import QGraphicsItem
 
-from circuit_editor.gui.items import (
+from ohmplan.gui.items import (
     BOX_SHAPES,
     DOT_RADIUS,
     TRANSFORMABLE,
@@ -20,7 +20,7 @@ from circuit_editor.gui.items import (
     item_from_dict,
     map_line,
 )
-from circuit_editor.io.symbol_library import SymbolDef
+from ohmplan.io.symbol_library import SymbolDef
 
 
 def _line_dict(line, style, kind="line") -> dict:

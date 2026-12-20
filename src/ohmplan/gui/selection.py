@@ -18,9 +18,9 @@ from PySide6.QtWidgets import (
     QGraphicsSimpleTextItem,
 )
 
-from circuit_editor.gui.commands import TransformItemsCommand
-from circuit_editor.gui.constants import MM, on_paper, snap
-from circuit_editor.gui.items import SELECTED_COLOR, TRANSFORMABLE, DotItem, WireItem
+from ohmplan.gui.commands import TransformItemsCommand
+from ohmplan.gui.constants import MM, on_paper, snap
+from ohmplan.gui.items import SELECTED_COLOR, TRANSFORMABLE, DotItem, WireItem
 
 SCALE, ROTATE = "scale", "rotate"
 ROTATE_COLOR = QColor("#e37400")

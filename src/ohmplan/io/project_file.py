@@ -2,7 +2,7 @@
 
 No Qt here, so it can be tested on its own. A project file is JSON:
 
-    {"format": "circuit-editor-project", "version": 1,
+    {"format": "ohmplan-project", "version": 1,
      "pages": [{"name": "Page 1", "items": [ ...elements... ]}, ...]}
 
 Elements are the same as in symbol files (line, circle, semicircle, curve, fill, dot, text),
@@ -32,7 +32,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from circuit_editor.io.symbol_library import (
+from ohmplan.io.symbol_library import (
     SymbolError,
     _number,
     check_name,
@@ -40,7 +40,8 @@ from circuit_editor.io.symbol_library import (
     validate_items,
 )
 
-FORMAT = "circuit-editor-project"
+FORMAT = "ohmplan-project"
+FORMATS = (FORMAT, "circuit-editor-project")  # files from before the program was renamed
 VERSION = 1
 EXTENSION = ".cep"
 MAX_PAGES = 1000
@@ -78,7 +79,7 @@ def validate_record(d) -> dict:
 
 def parse_project(data) -> list[tuple[str, list[dict]]]:
     """[(page name, elements), ...] from the JSON data of a project file."""
-    if not isinstance(data, dict) or data.get("format") != FORMAT:
+    if not isinstance(data, dict) or data.get("format") not in FORMATS:
         raise ProjectError("This is not a project file of this program.")
     version = data.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or version > VERSION:

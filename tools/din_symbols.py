@@ -796,7 +796,7 @@ def write(root: Path) -> tuple[int, list[str]]:
     the user changed since this script wrote it (fold the change into the code first,
     then delete or rename the user's copy to let the script write it again)."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from circuit_editor.io.symbol_library import SymbolLibrary, validate_items
+    from ohmplan.io.symbol_library import SymbolLibrary, validate_items
 
     lib = SymbolLibrary(root)
     manifest_path = _manifest_path(root)
@@ -833,7 +833,7 @@ def default_root() -> Path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     from PySide6.QtCore import QCoreApplication, QStandardPaths
 
-    QCoreApplication.setApplicationName("circuit-editor")
+    QCoreApplication.setApplicationName("OhmPlan")
     data = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
     return Path(data) / "libraries"
 

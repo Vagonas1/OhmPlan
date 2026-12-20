@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from circuit_editor.gui.constants import MM, PAGE
+from ohmplan.gui.constants import MM, PAGE
 
 MAX_TEXT = 120  # longest text in a field
 
