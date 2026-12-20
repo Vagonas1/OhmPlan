@@ -24,6 +24,8 @@ SHAPE_TOOLS = (
     "circle",
     "ellipse",
     "semicircle",
+    "halfellipse",
+    "arc",
     "rect",
     "triangle",
     "diamond",

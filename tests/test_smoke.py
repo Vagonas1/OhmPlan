@@ -2448,6 +2448,8 @@ def test_toolbar_has_one_shapes_button_and_no_style_buttons(win):
         "circle",
         "ellipse",
         "semicircle",
+        "halfellipse",
+        "arc",
         "rect",
         "triangle",
         "diamond",
@@ -4569,3 +4571,112 @@ def test_mirror_menu_entries_and_keys(win):
     actions = {a.text(): a for m in win.findChildren(QMenu) for a in m.actions()}
     assert actions["&Mirror horizontally"].shortcut() == QKeySequence("M")
     assert actions["Mirror &vertically"].shortcut() == QKeySequence("Shift+M")
+
+
+# --- arc (center, start, end) and curve through points ---
+def test_arc_tool_quarter_door_swing_undo_turn_save(win, tmp_path):
+    from PySide6.QtGui import QTransform
+
+    from ohmplan.gui.items import ArcItem, fillable
+    from ohmplan.gui.serialize import page_records, scene_primitives
+
+    view = win.view
+    QTest.keyClick(view, Qt.Key_A)
+    assert view.tool is view.tools["arc"]
+    click(view, 300, 300)  # the center (the door's hinge)
+    click(view, 400, 300)  # the start: 100 to the right
+    for x, y in ((395, 270), (370, 230), (330, 205), (302, 199)):  # around, counterclockwise
+        hover(view, x, y)
+    click(view, 302, 199)  # the end: 90° (snapped), straight up
+    (arc,) = [i for i in win.scene.items() if isinstance(i, ArcItem)]
+    g = arc.geometry()
+    assert (g.start, g.span) == (0, 90)
+    path = arc._path
+    assert path.pointAtPercent(0) == QPointF(400, 300)
+    end = path.pointAtPercent(1)
+    assert (end.x(), end.y()) == pytest.approx((300, 200), abs=1e-6)
+    mid = path.pointAtPercent(0.5)  # on the circle
+    assert QLineF(QPointF(300, 300), mid).length() == pytest.approx(100, abs=0.1)
+    assert not fillable(arc)
+    win.scene.undo_stack.undo()
+    assert arc.scene() is None
+    win.scene.undo_stack.redo()
+    # the other way around (clockwise), a half circle
+    click(view, 600, 300)
+    click(view, 700, 300)
+    for x, y in ((690, 340), (640, 395), (600, 400), (560, 395), (510, 340), (500, 301)):
+        hover(view, x, y)
+    click(view, 500, 301)
+    arcs = [i for i in win.scene.items() if isinstance(i, ArcItem) and i is not arc]
+    assert [(a.geometry().start, a.geometry().span) for a in arcs] == [(0, -180)]
+    # stretched: part of an oval; mirrored and saved as it is
+    flat = ArcItem.mapped_geometry(g, QTransform.fromScale(2, 1))
+    assert ArcItem(flat)._path.pointAtPercent(0) == QPointF(800, 300)
+    records = page_records(win.scene)
+    assert {d["type"] for d in records} == {"arc"}
+    assert win.save_to(tmp_path / "arc.cep")
+    win.project.load(tmp_path / "arc.cep")
+    assert page_records(win.scene) == records
+    arc2 = next(i for i in win.scene.items() if isinstance(i, ArcItem))
+    arc2.setSelected(True)
+    sym = win.symbol_panel.save_selection("Door", "Shapes")
+    placed = place_symbol(win, "Door", 200, 600, library="Shapes")
+    assert sym.items[0]["type"] == "arc"
+    assert [d["type"] for d in scene_primitives(placed)] == ["arc"]
+
+
+def test_arc_tool_steps_back_with_right_click(win):
+    from ohmplan.gui.items import ArcItem
+
+    view = win.view
+    view.set_tool("arc")
+    tool = view.tools["arc"]
+    click(view, 300, 300)
+    click(view, 400, 300)
+    assert tool.radius_point is not None
+    QTest.keyClick(view, Qt.Key_Escape)  # back to choosing the start
+    assert tool.radius_point is None and tool.start == QPointF(300, 300)
+    QTest.keyClick(view, Qt.Key_Escape)  # nothing started
+    assert tool.start is None
+    QTest.keyClick(view, Qt.Key_Escape)  # back to Select
+    assert view.tool is view.tools["select"]
+    assert not [i for i in win.scene.items() if isinstance(i, ArcItem)]
+
+
+# --- half ellipse ---
+def test_half_ellipse_draw_stretch_mirror_save_explode(win, tmp_path):
+    from PySide6.QtGui import QTransform
+
+    from ohmplan.gui.items import HalfEllipseItem, fillable
+    from ohmplan.gui.serialize import page_records, scene_primitives
+
+    view = win.view
+    view.set_tool("halfellipse")
+    click(view, 200, 200)
+    click(view, 400, 280)  # a box 200 wide, 80 high
+    (h,) = [i for i in win.scene.items() if isinstance(i, HalfEllipseItem)]
+    b = h.scene_bounds()
+    assert (b.left(), b.top(), b.width(), b.height()) == pytest.approx((200, 200, 200, 80), abs=0.5)
+    path = h.path()  # an arc: its ends at the bottom corners, high in the middle, open below
+    assert path.pointAtPercent(0) == QPointF(200, 280) and path.pointAtPercent(1) == QPointF(
+        400, 280
+    )
+    assert path.pointAtPercent(0.5).y() == pytest.approx(200, abs=0.5)
+    assert not fillable(h) and h.fill_color is None
+    tall = HalfEllipseItem.mapped_geometry(h.geometry(), QTransform.fromScale(0.5, 2))
+    tb = HalfEllipseItem(tall.pts).scene_bounds()  # any proportions, not a half circle
+    assert (tb.width(), tb.height()) == pytest.approx((100, 160), abs=0.5)
+    view.set_tool("select")
+    h.setSelected(True)
+    win.mirror(False)  # the open side is now at the top
+    assert h.path().pointAtPercent(0.5).y() == pytest.approx(280, abs=0.5)
+    records = page_records(win.scene)
+    assert records[0]["type"] == "halfellipse" and "fill" not in records[0]
+    assert win.save_to(tmp_path / "h.cep")
+    win.project.load(tmp_path / "h.cep")
+    assert page_records(win.scene) == records
+    win.scene.items()[0].setSelected(True)
+    sym = win.symbol_panel.save_selection("Arch", "Shapes")
+    assert sym.items[0]["type"] == "halfellipse"
+    placed = place_symbol(win, "Arch", 600, 400, library="Shapes")
+    assert [d["type"] for d in scene_primitives(placed)] == ["halfellipse"]

@@ -72,6 +72,17 @@ def _semicircle(p):
     p.drawPath(path)
 
 
+def _arc(p):
+    p.drawArc(QRectF(-28, 12, 80, 80), 0, 90 * 16)  # a quarter: a door swing
+    p.drawLine(QLineF(12, 52, 12, 12))
+
+
+def _halfellipse(p):
+    path = QPainterPath(QPointF(6, 48))
+    path.arcTo(QRectF(6, 16, 52, 64), 180, -180)  # wide and low: not a half circle
+    p.drawPath(path)
+
+
 def _rect(p):
     p.drawRect(QRectF(12, 14, 40, 36))
 
@@ -168,6 +179,8 @@ _DRAWN = {
     "circle": (_circle, False),
     "ellipse": (_ellipse, False),
     "semicircle": (_semicircle, False),
+    "halfellipse": (_halfellipse, False),
+    "arc": (_arc, False),
     "rect": (_rect, False),
     "triangle": (_triangle, False),
     "diamond": (_diamond, False),

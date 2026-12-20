@@ -10,6 +10,7 @@ from ohmplan.gui.constants import PAGE, on_paper
 from ohmplan.gui.items import TextItem
 from ohmplan.gui.text_edit import TextEditor
 from ohmplan.gui.tools import (
+    ArcTool,
     ArrowTool,
     BucketTool,
     CircleTool,
@@ -18,6 +19,7 @@ from ohmplan.gui.tools import (
     DiamondTool,
     DotTool,
     EllipseTool,
+    HalfEllipseTool,
     HexagonTool,
     PasteTool,
     PenTool,
@@ -71,7 +73,9 @@ class CircuitView(QGraphicsView):
             "diamond": DiamondTool(),
             "hexagon": HexagonTool(),
             "cross": CrossTool(),
+            "halfellipse": HalfEllipseTool(),
             "curve": CurveTool(),
+            "arc": ArcTool(),
             "arrow": ArrowTool(),
             "bucket": BucketTool(),
             "text": TextTool(),

@@ -77,7 +77,8 @@ def _color(d: dict, key: str, default: str) -> str:
 
 
 # shapes stored as the 4 corners of their box
-BOX_KINDS = ("rect", "ellipse", "triangle", "diamond", "hexagon", "cross")
+BOX_KINDS = ("rect", "ellipse", "triangle", "diamond", "hexagon", "cross", "halfellipse")
+OPEN_KINDS = ("cross", "halfellipse")  # shapes without an inside: never filled
 
 
 def _fill(d: dict) -> dict:
@@ -109,7 +110,7 @@ def validate_item(d) -> dict:
             raise SymbolError("a filled area's 'edge' must be 'inside' or 'center'")
         out = {"type": "fill", "polys": clean, "color": _color(d, "color", "#d93025")}
         return {**out, "edge": "center"} if edge == "center" else out
-    if kind in ("line", "arrow", "circle", "semicircle", "curve", *BOX_KINDS):
+    if kind in ("line", "arrow", "circle", "semicircle", "curve", "arc", *BOX_KINDS):
         width = _number(d, "width", 2.0)
         if not 0 < width <= 100:
             raise SymbolError("line width must be between 0 and 100")
@@ -122,6 +123,17 @@ def validate_item(d) -> dict:
             "dash": dash,
             "color2": _color(d, "color2", "#f7d117"),
         }
+        if kind == "arc":  # part of a circle or oval: its box, where it starts, how far
+            pts = d.get("p")
+            if not isinstance(pts, (list, tuple)) or len(pts) != 4:
+                raise SymbolError("an arc's 'p' must have exactly 4 points")
+            clean = [_point({"v": pt}, "v") for pt in pts]
+            if len({tuple(pt) for pt in clean}) < 3:
+                raise SymbolError("an arc must not be flat")
+            start, span = _number(d, "start"), _number(d, "span")
+            if not (-360 <= span <= 360 and span != 0 and -360 <= start <= 360):
+                raise SymbolError("an arc's 'span' must be between -360 and 360, not 0")
+            return {"type": "arc", "p": clean, "start": start, "span": span, **style}
         if kind == "curve" or kind in BOX_KINDS:
             pts = d.get("p")
             if not isinstance(pts, (list, tuple)) or len(pts) != 4:
@@ -129,7 +141,7 @@ def validate_item(d) -> dict:
             clean = [_point({"v": pt}, "v") for pt in pts]
             if kind != "curve" and len({tuple(pt) for pt in clean}) < 3:
                 raise SymbolError(f"a {kind} must not be flat")
-            fill = _fill(d) if kind != "cross" else {}  # an X has no inside
+            fill = {} if kind in OPEN_KINDS else _fill(d)  # an X has no inside
             return {"type": kind, "p": clean, **style, **fill}
         if kind == "circle":
             radius = _number(d, "r")

@@ -79,6 +79,14 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
   fits in; optional `fill`).
 - `cross`: an X, the two diagonals of its box; like `rect` (`p` = the 4 corners) but it has
   no inside, so no `fill`.
+- `halfellipse`: the upper half of an oval that fills its box (`p` = the 4 corners, like
+  `rect`): from the bottom left corner up to the middle of the top side and down to the
+  bottom right corner. The bottom side stays open, so it has no `fill`. Unlike
+  `semicircle`, its width and height can differ.
+- `arc`: part of a circle or oval. `p` = the 4 corners of the box of the whole circle (like
+  `ellipse`), `start` = where the arc begins and `span` = how far it goes, in degrees
+  (counterclockwise from the right side of the box; a negative `span` goes clockwise, at
+  most ±360). Plus the line style; no `fill`.
 - `arrow`: like `line` (`p1`, `p2`, style); the arrowhead is at `p2`. Its size depends only on
   the line width (2.5 mm + 2 × width: 3 mm for a 0.25 mm line, the default), not on the arrow's length.
 - `rect`: `p` = its 4 corners in order (a rectangle or square, outline only), and the same

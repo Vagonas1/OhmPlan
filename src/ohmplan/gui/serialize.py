@@ -7,6 +7,7 @@ from ohmplan.gui.items import (
     BOX_SHAPES,
     DOT_RADIUS,
     TRANSFORMABLE,
+    ArcItem,
     CircleItem,
     CurveItem,
     DotItem,
@@ -70,9 +71,22 @@ def _rect_dict(g, style, kind="rect") -> dict:
     }
 
 
-def _curve_dict(g, style) -> dict:
+def _arc_dict(g, style) -> dict:
     return {
-        "type": "curve",
+        "type": "arc",
+        "p": [[round(x, 3), round(y, 3)] for x, y in g.pts],
+        "start": round(g.start, 3),
+        "span": round(g.span, 3),
+        "color": style.color,
+        "width": style.width,
+        "dash": style.dash,
+        "color2": style.color2,
+    }
+
+
+def _curve_dict(g, style, kind="curve") -> dict:
+    return {
+        "type": kind,
         "p": [[round(x, 3), round(y, 3)] for x, y in g.pts],
         "color": style.color,
         "width": style.width,
@@ -125,7 +139,8 @@ def _shape_dict(item, transform=None) -> dict | None:
         (CircleItem, lambda g: _circle_dict(g, item.style)),
         (SemicircleItem, lambda g: _semicircle_dict(g, item.style)),
         (RectItem, lambda g: _rect_dict(g, item.style, item.KIND)),
-        (CurveItem, lambda g: _curve_dict(g, item.style)),
+        (ArcItem, lambda g: _arc_dict(g, item.style)),
+        (CurveItem, lambda g: _curve_dict(g, item.style, item.KIND)),
         (FillItem, lambda g: _fill_dict(g, item.color)),
         (DotItem, lambda g: _dot_dict(g, item.color)),
         (TextItem, lambda g: _text_dict(item.text(), g, item.color)),
@@ -157,7 +172,7 @@ def shifted(d: dict, origin: QPointF) -> dict:
     if d["type"] in ("line", "arrow", "semicircle"):
         d["p1"] = [round(d["p1"][0] - ox, 3), round(d["p1"][1] - oy, 3)]
         d["p2"] = [round(d["p2"][0] - ox, 3), round(d["p2"][1] - oy, 3)]
-    elif d["type"] == "curve" or d["type"] in BOX_SHAPES:
+    elif d["type"] in ("curve", "arc") or d["type"] in BOX_SHAPES:
         d["p"] = [[round(x - ox, 3), round(y - oy, 3)] for x, y in d["p"]]
     elif d["type"] == "fill":
         d["polys"] = [

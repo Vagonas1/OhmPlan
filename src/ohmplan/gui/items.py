@@ -572,12 +572,13 @@ class RectItem(Fillable, QGraphicsItem):
 
     KIND = "rect"
     ANGLE_MOD = 90  # a rectangle turned by 90° looks like a rectangle again
+    OPEN = False  # an open shape (X, half ellipse) has no inside: it cannot be filled
     make_path = staticmethod(rect_path)
 
     def __init__(self, pts, style: LineStyle | None = None, fill: str | None = None):
         super().__init__()
         self._style = style or LineStyle()
-        self._fill = fill if self.KIND != "cross" else None
+        self._fill = None if self.OPEN else fill
         self._pts = ()
         self._path = QPainterPath()
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
@@ -734,6 +735,7 @@ class CrossItem(RectItem):
 
     KIND = "cross"
     ANGLE_MOD = 180
+    OPEN = True
     make_path = staticmethod(cross_path)
 
     def set_fill(self, color):
@@ -743,9 +745,36 @@ class CrossItem(RectItem):
         return QPainterPath()  # no inside: nothing to fill, not a closed area for the bucket
 
 
+def half_ellipse_path(pts) -> QPainterPath:
+    """The upper half of an oval, filling its box: from the bottom left corner up to the
+    middle of the top side and down to the bottom right corner. The bottom stays open."""
+    (x0, y0), (x1, y1), _, (x3, y3) = pts
+    unit = QPainterPath(QPointF(0, 1))
+    unit.arcTo(QRectF(0, 0, 1, 2), 180, -180)
+    box = QTransform(x1 - x0, y1 - y0, x3 - x0, y3 - y0, x0, y0)
+    return box.map(unit)
+
+
+class HalfEllipseItem(CrossItem):
+    """Half of an oval: stretch it to any width and height with its handles, unlike the
+    half circle. Open like the X, so it has no fill."""
+
+    KIND = "halfellipse"
+    ANGLE_MOD = 360
+    make_path = staticmethod(half_ellipse_path)
+
+
 BOX_SHAPES = {
     cls.KIND: cls
-    for cls in (RectItem, EllipseItem, TriangleItem, DiamondItem, HexagonItem, CrossItem)
+    for cls in (
+        RectItem,
+        EllipseItem,
+        TriangleItem,
+        DiamondItem,
+        HexagonItem,
+        CrossItem,
+        HalfEllipseItem,
+    )
 }
 
 
@@ -821,7 +850,7 @@ class ArrowItem(WireItem):
 
 
 class CurvePreview(QGraphicsItem):
-    """Preview of a curve while drawing."""
+    """Preview of a curve while drawing (or of any line given as a path: set_path)."""
 
     def __init__(self):
         super().__init__()
@@ -832,8 +861,11 @@ class CurvePreview(QGraphicsItem):
         self.setAcceptedMouseButtons(Qt.NoButton)
 
     def set(self, pts, style: LineStyle):
+        self.set_path(curve_path(pts), style)
+
+    def set_path(self, path: QPainterPath, style: LineStyle):
         self.prepareGeometryChange()
-        self._path, self._style = curve_path(pts), style
+        self._path, self._style = path, style
         self.update()
 
     def boundingRect(self):
@@ -858,12 +890,14 @@ class CurveItem(QGraphicsItem):
     """Curved line ("S" line, e.g. the ~ sign for alternating current).
     Its style (color, width, type) works like a line's."""
 
+    KIND = "curve"
     ANGLE_MOD = 360
+    make_path = staticmethod(curve_path)
 
     def __init__(self, pts, style: LineStyle | None = None):
         super().__init__()
         self._pts = tuple((float(x), float(y)) for x, y in pts)
-        self._path = curve_path(self._pts)
+        self._path = self.make_path(self._pts)
         self._style = style or LineStyle()
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
 
@@ -882,7 +916,7 @@ class CurveItem(QGraphicsItem):
     def set_geometry(self, g: CurveGeom):
         self.prepareGeometryChange()
         self._pts = tuple(g.pts)
-        self._path = curve_path(self._pts)
+        self._path = self.make_path(self._pts)
         self.update()
 
     @staticmethod
@@ -921,6 +955,69 @@ class CurveItem(QGraphicsItem):
             painter.setPen(halo)
             painter.drawPath(self._path)
         draw_path(painter, self._path, self._style)
+
+
+@dataclass(frozen=True)
+class ArcGeom:
+    """Part of a circle or oval: the 4 corners of the box of the whole circle (like an
+    ellipse), and where the arc starts and how far it goes (degrees, counterclockwise, 0 =
+    the right side of the box), measured on the circle before any stretching."""
+
+    pts: tuple
+    start: float
+    span: float
+
+
+def arc_path(g: ArcGeom) -> QPainterPath:
+    (x0, y0), (x1, y1), _, (x3, y3) = g.pts
+    unit = QPainterPath()
+    unit.arcMoveTo(QRectF(0, 0, 1, 1), g.start)
+    unit.arcTo(QRectF(0, 0, 1, 1), g.start, g.span)
+    box = QTransform(x1 - x0, y1 - y0, x3 - x0, y3 - y0, x0, y0)
+    return box.map(unit)
+
+
+def circle_box(center: QPointF, r: float) -> tuple:
+    """The 4 corners of the square around a circle, clockwise from the top left."""
+    cx, cy = center.x(), center.y()
+    pts = ((cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + r), (cx - r, cy + r))
+    return tuple((round(x, 3), round(y, 3)) for x, y in pts)
+
+
+class ArcItem(CurveItem):
+    """An arc: part of a circle (Arc tool: center, start, end), e.g. a door swing. Stretch it
+    with the handles and it becomes part of an oval; it turns and mirrors like any element."""
+
+    KIND = "arc"
+
+    def __init__(self, geom: ArcGeom, style: LineStyle | None = None):
+        QGraphicsItem.__init__(self)
+        self._style = style or LineStyle()
+        self._geom = geom
+        self._pts = geom.pts
+        self._path = arc_path(geom)
+        self.setFlag(QGraphicsItem.ItemIsSelectable, True)
+
+    def geometry(self) -> ArcGeom:
+        return self._geom
+
+    def set_geometry(self, g: ArcGeom):
+        self.prepareGeometryChange()
+        self._geom, self._pts = g, g.pts
+        self._path = arc_path(g)
+        self.update()
+
+    @staticmethod
+    def mapped_geometry(g: ArcGeom, transform: QTransform) -> ArcGeom:
+        pts = []
+        for x, y in g.pts:
+            p = transform.map(QPointF(x, y))
+            pts.append((round(p.x(), 3), round(p.y(), 3)))
+        return ArcGeom(tuple(pts), g.start, g.span)
+
+    @staticmethod
+    def abs_angle(g: ArcGeom) -> float:
+        return QLineF(QPointF(*g.pts[0]), QPointF(*g.pts[1])).angle()
 
 
 @dataclass(frozen=True)
@@ -1330,6 +1427,10 @@ def item_from_dict(d: dict):
     if d["type"] == "curve":
         style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
         return CurveItem(d["p"], style)
+    if d["type"] == "arc":
+        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        pts = tuple((float(x), float(y)) for x, y in d["p"])
+        return ArcItem(ArcGeom(pts, float(d["start"]), float(d["span"])), style)
     if d["type"] == "fill":
         return FillItem(d["polys"], d["color"], d.get("edge") == "center")
     if d["type"] == "dot":
@@ -1472,4 +1573,4 @@ FILLABLE = (CircleItem, RectItem)  # closed shapes that can be filled (F); ovals
 
 def fillable(item) -> bool:
     """A closed shape that F can fill (not an X: it has no inside)."""
-    return isinstance(item, FILLABLE) and not isinstance(item, CrossItem)
+    return isinstance(item, FILLABLE) and not getattr(item, "OPEN", False)

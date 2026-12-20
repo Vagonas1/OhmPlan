@@ -23,6 +23,8 @@ from ohmplan.gui.constants import into_paper, room_on_paper, snap
 from ohmplan.gui.fill import FillError, region_at, shape_at
 from ohmplan.gui.items import (
     TRANSFORMABLE,
+    ArcGeom,
+    ArcItem,
     ArrowItem,
     CircleItem,
     CirclePreview,
@@ -35,6 +37,7 @@ from ohmplan.gui.items import (
     EllipseItem,
     EllipsePreview,
     FillItem,
+    HalfEllipseItem,
     HexagonItem,
     LinePreview,
     RectItem,
@@ -46,6 +49,8 @@ from ohmplan.gui.items import (
     TextItem,
     TriangleItem,
     WireItem,
+    arc_path,
+    circle_box,
     rect_corners,
     s_curve,
     semicircle_ends,
@@ -53,6 +58,7 @@ from ohmplan.gui.items import (
 from ohmplan.gui.merge import add_lines
 from ohmplan.gui.mirror import mirrored_turn
 from ohmplan.gui.selection import Handle
+from ohmplan.gui.style import DOTTED, LineStyle
 from ohmplan.gui.title_block import box_rect
 
 
@@ -621,6 +627,16 @@ class CrossTool(RectTool):
     undo_text = "Add X"
 
 
+class HalfEllipseTool(RectTool):
+    """Half of an oval in a box: click one corner, then the opposite one. The open side is
+    at the bottom (turn it with the selection, or mirror it). Shift: equal box sides."""
+
+    name = "Half ellipse"
+    shortcut = ""
+    item_class = HalfEllipseItem
+    undo_text = "Add half ellipse"
+
+
 class CurveTool(PenTool):
     """Wave ("S" line, e.g. the ~ sign for alternating current): click = start, click = end.
     Like the pen: horizontal/vertical snaps to the grid, Shift = slanted. Esc: cancel.
@@ -666,6 +682,109 @@ class CurveTool(PenTool):
             view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add wave"))
             self._cancel(view)
         return True
+
+
+ARC_STEP = 15.0  # the arc's length snaps to 15° (90° = a quarter: a door), Shift: 1°
+
+
+class ArcTool(PenTool):
+    """Arc (part of a circle), in three clicks: the center, where the arc starts (this sets
+    its size; on the grid), then where it ends: move the mouse around the center, either
+    way. Its length snaps to 15° steps (Shift: 1°). Right click/Esc: one step back."""
+
+    name = "Arc"
+    shortcut = "A"
+
+    def __init__(self):
+        super().__init__()
+        self.radius_point: QPointF | None = None
+        self._sweep = (
+            0.0  # how far the mouse went around the center (degrees, + = counterclockwise)
+        )
+        self._last_angle = 0.0
+        self._guide: LinePreview | None = None
+
+    def _cancel(self, view):
+        super()._cancel(view)
+        self.radius_point = None
+        if self._guide is not None:
+            view.scene().removeItem(self._guide)
+            self._guide = None
+
+    def _stop(self, view):
+        if self.radius_point is not None:  # back to choosing the start
+            self.radius_point = None
+            if self._preview is not None:
+                view.scene().removeItem(self._preview)
+                self._preview = None
+            self._refresh(view, False)
+            return
+        super()._stop(view)
+
+    def geometry(self, shift=False) -> ArcGeom | None:
+        """The arc as it would be drawn now, or None (no length yet)."""
+        step = 1.0 if shift else ARC_STEP
+        span = max(-360.0, min(360.0, round(self._sweep / step) * step))
+        if span == 0:
+            return None
+        r = QLineF(self.start, self.radius_point).length()
+        start = QLineF(self.start, self.radius_point).angle()
+        return ArcGeom(circle_box(self.start, r), round(start, 3) % 360, span)
+
+    def _update_preview(self, view, end, shift=False):
+        scene = view.scene()
+        if self._guide is None:
+            self._guide = LinePreview()
+            scene.addItem(self._guide)
+        guide_style = LineStyle(scene.pen_style.color, 1.0, DOTTED)
+        if self.radius_point is None:  # the size: a dotted line from the center
+            self._guide.set(QLineF(self.start, end), guide_style)
+            return
+        angle = QLineF(self.start, self._last_pos).angle() if self._last_pos else 0.0
+        delta = (angle - self._last_angle + 180) % 360 - 180
+        self._sweep += delta
+        self._last_angle = angle
+        self._guide.set(QLineF(self.start, self.radius_point), guide_style)
+        g = self.geometry(shift)
+        if g is None:
+            if self._preview is not None:
+                self._preview.hide()
+            return
+        if self._preview is None:
+            self._preview = CurvePreview()
+            scene.addItem(self._preview)
+        self._preview.show()
+        self._preview.set_path(arc_path(g), scene.pen_style)
+
+    def mouse_press(self, view, pos, event):
+        if event.button() == Qt.RightButton:
+            self._stop(view)
+            return True
+        if event.button() != Qt.LeftButton:
+            return False
+        self._last_pos = pos
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        p = self._target(view, pos, shift)
+        if self.start is None:
+            self.start = p
+            self._update_preview(view, p, shift)
+        elif self.radius_point is None:
+            if p != self.start:
+                self.radius_point = p
+                self._sweep = 0.0
+                self._last_angle = QLineF(self.start, p).angle()
+        else:
+            self._update_preview(view, p, shift)
+            g = self.geometry(shift)
+            if g is not None:
+                scene = view.scene()
+                item = ArcItem(g, scene.pen_style)
+                scene.undo_stack.push(AddItemsCommand(scene, [item], "Add arc"))
+                self._cancel(view)
+        return True
+
+    def mouse_double_click(self, view, pos, event):
+        return self.mouse_press(view, pos, event)
 
 
 class ArrowTool(CurveTool):

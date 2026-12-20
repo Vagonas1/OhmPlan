@@ -16,7 +16,8 @@ own libraries, and print clean pages with a frame and title block.
 ## Features
 
 ### Drawing
-- Lines, circles, ellipses, half circles, rectangles, triangles, diamonds, hexagons, X shapes,
+- Lines, circles, ellipses, half circles, half ellipses (any width and height), arcs (any part of a circle, e.g. door swings),
+  rectangles, triangles, diamonds, hexagons, X shapes,
   waves, arrows, connection dots, text and fills, all on a 5 mm grid. The Shapes button lists
   them all.
 - The pen follows an L-shaped path to points that are not in line. Lines that overlap or
@@ -74,6 +75,7 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | K | Circle, from its center out (click the center, then a point on the circle) |
 | E | Ellipse (oval), corner to corner (Shift: perfect circle) |
 | H | Half circle |
+| A | Arc: click the center, then where it starts (its size), then move around and click where it ends (15° steps, Shift: 1°). A quarter is a door swing |
 | Q | Rectangle (Shift: square) |
 | Z | Wave |
 | B | Fill |
