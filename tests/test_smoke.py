@@ -4776,12 +4776,23 @@ def place_new(win, name, x, y, rotations=0):
     return new
 
 
+def name_symbol(win, item, text):
+    """Types a symbol's name in the panel on the right."""
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    item.setSelected(True)
+    settle()
+    name = win.side_panel.symbol.name
+    name.setText(text)
+    name.editingFinished.emit()
+
+
 def test_symbols_are_named_by_hand_and_the_name_is_shown(win, tmp_path):
     a = place_new(win, "Resistor", 200, 200)
     b = place_new(win, "Resistor", 300, 200)
     assert (a.ref(), b.ref()) == ("", "")  # placed without a name: the user types it
     assert a.ref_bounds() is None
-    win.rename_symbol(a, "-R1")
+    name_symbol(win, a, "-R1")
     # the name is shown upright to the right of the symbol, also when it is turned
     ra, box = a.ref_bounds(), a.scene_bounds()
     from ohmplan.gui.items import REF_GAP
@@ -4789,7 +4800,7 @@ def test_symbols_are_named_by_hand_and_the_name_is_shown(win, tmp_path):
     assert abs(ra.left() - box.right() - REF_GAP) < 1  # right next to it
     assert abs(ra.center().y() - box.center().y()) < 1
     turned = place_new(win, "Resistor", 200, 400, rotations=1)
-    win.rename_symbol(turned, "-R3")
+    name_symbol(win, turned, "-R3")
     r = turned.ref_bounds()
     st = turned._label("ref").sceneTransform()
     assert abs(st.m12()) < 1e-6 and st.m11() > 0  # still upright, left to right
@@ -4800,30 +4811,42 @@ def test_symbols_are_named_by_hand_and_the_name_is_shown(win, tmp_path):
     assert sorted(i.ref() for i in symbols_on_canvas(win)) == ["", "-R1", "-R3"]
 
 
-def test_pasted_symbols_keep_their_names_and_names_can_be_changed(win, monkeypatch):
+def test_pasted_symbols_keep_their_names_and_names_can_be_changed(win):
     a = place_new(win, "Resistor", 200, 200)
-    win.rename_symbol(a, "-R1")
+    name_symbol(win, a, "-R1")
     win.view.set_tool("select")
     win.scene.clearSelection()
     a.setSelected(True)
     win.copy()
     (copy,) = paste_at(win, QPointF(400, 300))
     assert copy.ref() == "-R1"  # never renumbered: the user names each symbol
-    win.rename_symbol(copy, "  -R 7 ")  # spaces tidied
+    name_symbol(win, copy, "  -R 7 ")  # spaces tidied
     assert copy.ref() == "-R 7"
-    win.rename_symbol(copy, "R7")
+    name_symbol(win, copy, "R7")
     win.scene.undo_stack.undo()
     assert copy.ref() == "-R 7"
-    win.rename_symbol(copy, "")  # no name at all
+    name_symbol(win, copy, "")  # no name at all
     assert copy.ref() == "" and copy.ref_bounds() is None
-    # a double-click on a symbol (or on its name) asks for its name
+
+
+def test_double_click_on_a_symbol_asks_for_nothing(win, monkeypatch):
     from PySide6.QtWidgets import QInputDialog
 
-    monkeypatch.setattr(QInputDialog, "getText", staticmethod(lambda *a, **k: ("R9", True)))
+    asked = []
+    monkeypatch.setattr(
+        QInputDialog, "getText", staticmethod(lambda *a, **k: asked.append(a) or ("R9", True))
+    )
+    a = place_new(win, "Resistor", 200, 200)
+    name_symbol(win, a, "R1")
     win.view.set_tool("select")
-    point = win.view.mapFromScene(a.ref_bounds().center())
-    QTest.mouseDClick(win.view.viewport(), Qt.LeftButton, Qt.NoModifier, point)
-    assert a.ref() == "R9"
+    count, place = win.scene.undo_stack.count(), a.geometry()
+    for spot in (a.scene_bounds().center(), a.ref_bounds().center()):  # the symbol, its name
+        point = win.view.mapFromScene(spot)
+        QTest.mouseClick(win.view.viewport(), Qt.LeftButton, Qt.NoModifier, point)
+        QTest.mouseDClick(win.view.viewport(), Qt.LeftButton, Qt.NoModifier, point)
+        assert not asked and a.ref() == "R1" and a.isSelected()
+    assert win.scene.undo_stack.count() == count and a.geometry() == place  # nothing changed
+    assert win.side_panel.symbol.name.isVisible()  # the name is typed here
 
 
 def test_symbol_names_are_checked():

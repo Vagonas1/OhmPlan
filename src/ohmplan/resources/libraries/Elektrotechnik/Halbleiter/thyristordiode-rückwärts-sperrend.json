@@ -1,0 +1,97 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Thyristordiode, rückwärts sperrend",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -8.689,
+    -20.0
+   ],
+   "p2": [
+    -8.689,
+    2.622
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.689,
+    2.622
+   ],
+   "p2": [
+    9.409,
+    -8.689
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    9.409,
+    -20.0
+   ],
+   "p2": [
+    9.409,
+    2.622
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    1.909,
+    -20.0
+   ],
+   "p2": [
+    1.909,
+    2.622
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    9.409,
+    -8.689
+   ],
+   "p2": [
+    -8.689,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -21.25,
+    -8.689
+   ],
+   "p2": [
+    18.75,
+    -8.689
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

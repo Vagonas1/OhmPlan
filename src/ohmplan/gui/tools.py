@@ -234,10 +234,6 @@ class SelectTool(Tool):
             self._press = None
             view.edit_text(item=hit)
             return True
-        if isinstance(hit, SymbolItem) and event.button() == Qt.LeftButton:
-            self._press = None
-            view.symbol_name_requested.emit(hit)  # rename it (E1 -> E5)
-            return True
         scene = view.scene()
         shown = scene.title_block() if scene.title_block is not None else None
         if hit is None and shown is not None and box_rect(shown[0]).contains(pos):

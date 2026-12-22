@@ -38,7 +38,7 @@ own libraries, and print clean pages with a frame and title block.
 - Keep your own symbols in named libraries, sorted into folders and subfolders (up to 3
   levels deep). The built-in library **Elektrotechnik** comes with OhmPlan.
 - Name each placed symbol yourself, with its letter and number (e.g. -E1, -Q2): type it in the
-  panel on the right, or double-click the symbol. The name is shown next to the symbol.
+  panel on the right. The name is shown next to the symbol.
 - Click a placed symbol to see its name and fields in the panel on the right. Fields hold
   values such as Nennstrom 16 A or Bemessungsfehlerstrom 30 mA; the ticked values are written
   next to the symbol. Drag the name or a value on the drawing to move it (Shift: off the

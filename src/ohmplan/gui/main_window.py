@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 
 from ohmplan.gui import clipboard
 from ohmplan.gui.button_order import use_yes_first
-from ohmplan.gui.commands import FillShapesCommand, RenameSymbolCommand
+from ohmplan.gui.commands import FillShapesCommand
 from ohmplan.gui.icons import make_icon
 from ohmplan.gui.items import fillable
 from ohmplan.gui.mirror import mirror_items
@@ -291,7 +291,6 @@ class MainWindow(QMainWindow):
         self.view.text_editing.connect(self.style_controls.refresh)
         self.view.message.connect(lambda text: self.statusBar().showMessage(text, 6000))
         self.view.title_block_clicked.connect(self.title_block_dialog)
-        self.view.symbol_name_requested.connect(self.symbol_name_dialog)
         self.project.pages_changed.connect(self.page_tabs.refresh)
         self.project.current_changed.connect(self._on_page_shown)
         self.project.modified_changed.connect(lambda _m: self._update_title())
@@ -591,23 +590,6 @@ class MainWindow(QMainWindow):
     def add_page(self, name=None):
         self.project.add_page(name, self.project.current + 1)
         self.view.fit_page()
-
-    def symbol_name_dialog(self, item):
-        """Asks for a placed symbol's name (E1, -Q2...)."""
-        text, ok = QInputDialog.getText(
-            self,
-            "Symbol name",
-            "Name of this symbol (for example E1).\nLeave it empty for no name.",
-            QLineEdit.Normal,
-            item.ref(),
-        )
-        if ok:
-            self.rename_symbol(item, text)
-
-    def rename_symbol(self, item, text: str):
-        text = " ".join(text.split())[:40]
-        if text != item.ref():
-            self.scene.undo_stack.push(RenameSymbolCommand(item, item.ref(), text))
 
     def title_block_dialog(self):
         """Edits the title block (company, project, drawn by, date) of every page."""

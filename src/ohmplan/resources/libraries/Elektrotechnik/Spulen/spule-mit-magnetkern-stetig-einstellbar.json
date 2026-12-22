@@ -1,0 +1,168 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Spule mit Magnetkern, stetig einstellbar",
+ "items": [
+  {
+   "type": "triangle",
+   "p": [
+    [
+     5.73,
+     -7.456
+    ],
+    [
+     7.895,
+     -6.206
+    ],
+    [
+     4.77,
+     -0.794
+    ],
+    [
+     2.605,
+     -2.044
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    5.13,
+    12.643
+   ],
+   "p2": [
+    12.135,
+    12.643
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -15.885,
+    12.643
+   ],
+   "p2": [
+    -8.88,
+    12.643
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    12.135,
+    12.643
+   ],
+   "p2": [
+    22.643,
+    12.643
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -8.88,
+    12.643
+   ],
+   "p2": [
+    -1.875,
+    12.643
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -26.393,
+    12.643
+   ],
+   "p2": [
+    -15.885,
+    12.643
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -1.875,
+    12.643
+   ],
+   "p2": [
+    5.13,
+    12.643
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -16.393,
+    6.393
+   ],
+   "p2": [
+    12.357,
+    6.393
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    6.25,
+    3.75
+   ],
+   "p2": [
+    11.75,
+    -7.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -12.5,
+    26.25
+   ],
+   "p2": [
+    3.75,
+    -1.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

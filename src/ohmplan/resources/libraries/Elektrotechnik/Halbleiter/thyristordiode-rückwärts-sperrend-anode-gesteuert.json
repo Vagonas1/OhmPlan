@@ -1,0 +1,127 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Thyristordiode, rückwärts sperrend, Anode gesteuert",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    1.311,
+    -21.25
+   ],
+   "p2": [
+    1.311,
+    1.372
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    1.311,
+    1.372
+   ],
+   "p2": [
+    19.409,
+    -9.939
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    -3.75
+   ],
+   "p2": [
+    10.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    19.409,
+    -21.25
+   ],
+   "p2": [
+    19.409,
+    1.372
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    19.409,
+    -9.939
+   ],
+   "p2": [
+    1.311,
+    -21.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -7.0,
+    1.75
+   ],
+   "p2": [
+    -7.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    1.25,
+    -1.25
+   ],
+   "p2": [
+    -7.0,
+    1.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -11.25,
+    -9.939
+   ],
+   "p2": [
+    28.75,
+    -9.939
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

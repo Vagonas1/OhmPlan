@@ -1,0 +1,93 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Unijunction-Transistor, P-Typ",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -12.5,
+    5.0
+   ],
+   "p2": [
+    22.5,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    25.0
+   ],
+   "p2": [
+    20.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    25.0
+   ],
+   "p2": [
+    -10.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     -3.648,
+     -5.631
+    ],
+    [
+     -0.612,
+     -7.456
+    ],
+    [
+     2.126,
+     -2.902
+    ],
+    [
+     -0.91,
+     -1.077
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -6.935,
+    -14.627
+   ],
+   "p2": [
+    4.435,
+    4.627
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

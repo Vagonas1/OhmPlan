@@ -1,0 +1,93 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Schütz mit selbsttätiger Auslösung",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -15.0,
+    -15.0
+   ],
+   "p2": [
+    0.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    10.0
+   ],
+   "p2": [
+    0.0,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -40.0
+   ],
+   "p2": [
+    0.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -15.979,
+     -9.886
+    ],
+    [
+     -13.218,
+     -11.479
+    ],
+    [
+     -11.625,
+     -8.718
+    ],
+    [
+     -14.386,
+     -7.125
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    0.0,
+    -15.0
+   ],
+   "p2": [
+    0.0,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

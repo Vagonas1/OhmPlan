@@ -1,0 +1,93 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "FET, P-Kanal",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -12.5,
+    5.0
+   ],
+   "p2": [
+    22.5,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    25.0
+   ],
+   "p2": [
+    20.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    25.0
+   ],
+   "p2": [
+    -10.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     -12.011,
+     -7.995
+    ],
+    [
+     -8.469,
+     -8.058
+    ],
+    [
+     -8.375,
+     -2.745
+    ],
+    [
+     -11.917,
+     -2.683
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.36,
+    -17.43
+   ],
+   "p2": [
+    -10.14,
+    4.93
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

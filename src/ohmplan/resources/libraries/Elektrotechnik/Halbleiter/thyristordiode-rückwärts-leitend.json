@@ -1,0 +1,112 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Thyristordiode, rückwärts leitend",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    9.409,
+    -7.5
+   ],
+   "p2": [
+    9.409,
+    15.122
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -0.591,
+    -7.5
+   ],
+   "p2": [
+    -0.591,
+    15.122
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    8.75,
+    15.0
+   ],
+   "p2": [
+    2.5,
+    15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -21.25,
+    3.811
+   ],
+   "p2": [
+    18.75,
+    3.811
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.689,
+    15.122
+   ],
+   "p2": [
+    9.409,
+    3.811
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.689,
+    -7.5
+   ],
+   "p2": [
+    -8.689,
+    15.122
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    9.409,
+    3.811
+   ],
+   "p2": [
+    -8.689,
+    -7.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

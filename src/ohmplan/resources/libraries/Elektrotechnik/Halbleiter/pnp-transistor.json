@@ -1,0 +1,93 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "PNP-Transistor",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    5.0
+   ],
+   "p2": [
+    20.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    5.0,
+    25.0
+   ],
+   "p2": [
+    5.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     -2.652,
+     -4.203
+    ],
+    [
+     -5.808,
+     -2.595
+    ],
+    [
+     -8.221,
+     -7.328
+    ],
+    [
+     -5.066,
+     -8.937
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    5.0
+   ],
+   "p2": [
+    -10.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    11.25,
+    5.0
+   ],
+   "p2": [
+    21.25,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

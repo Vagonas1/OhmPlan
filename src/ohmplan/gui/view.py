@@ -65,7 +65,6 @@ class CircuitView(QGraphicsView):
     tool_changed = Signal(str)  # tool key, whenever the tool changes (also from code)
     message = Signal(str)  # short message for the status bar (e.g. "area is not closed")
     title_block_clicked = Signal()  # double-click on the title block: edit it
-    symbol_name_requested = Signal(object)  # double-click on a symbol: give it another name
 
     def __init__(self, scene):
         super().__init__(scene)

@@ -1,0 +1,102 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Magnetempfindlicher Widerstand",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    29.375,
+    -5.625
+   ],
+   "p2": [
+    9.375,
+    -5.625
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -25.0,
+    15.0
+   ],
+   "p2": [
+    7.5,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "cross",
+   "p": [
+    [
+     -6.25,
+     4.25
+    ],
+    [
+     3.75,
+     4.25
+    ],
+    [
+     3.75,
+     14.25
+    ],
+    [
+     -6.25,
+     14.25
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     9.375,
+     -13.125
+    ],
+    [
+     9.375,
+     1.875
+    ],
+    [
+     -25.625,
+     1.875
+    ],
+    [
+     -25.625,
+     -13.125
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -25.625,
+    -5.625
+   ],
+   "p2": [
+    -45.625,
+    -5.625
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}
