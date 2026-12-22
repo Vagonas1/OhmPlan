@@ -33,6 +33,7 @@ from ohmplan.gui.tools import (
 )
 
 ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
+WHEEL_MOST = 480  # one wheel signal zooms at most 4 clicks (some mice send a wild one)
 ZOOM_OUT_ROOM = 1.06  # zoomed out the most, the paper just fits, with a thin margin
 CROSSHAIR_COLOR = QColor(26, 115, 232, 220)  # the Pen tool's big crosshair
 
@@ -112,6 +113,7 @@ class CircuitView(QGraphicsView):
         self._space = False
         self._whole_page = False  # showing the whole paper: kept so when the window resizes
         self._pan_last = None
+        self._zoom_anchor = None  # (view state, scene point) of the wheel zoom going on
         self._crosshair: QPointF | None = None  # scene point of the big crosshair (Pen tool)
         self._cross_lines: list[CrosshairLine] = []
         self.set_tool("select")
@@ -269,13 +271,39 @@ class CircuitView(QGraphicsView):
         return max(ZOOM_MIN, fit / ZOOM_OUT_ROOM)
 
     def wheelEvent(self, event):
-        factor = 1.15 ** (event.angleDelta().y() / 120)
+        event.accept()
+        turn = event.angleDelta().y()  # 120 = one click; many mice send several small parts
+        if turn == 0:
+            return  # only a sideways turn, or the start or end of a scroll
+        turn = max(-WHEEL_MOST, min(WHEEL_MOST, turn))
+        factor = 1.15 ** (turn / 120)
         current = self.transform().m11()
         lowest = min(self.min_zoom(), current)  # (a very small window: no jump)
         factor = max(lowest / current, min(ZOOM_MAX / current, factor))
-        self.scale(factor, factor)
+        self._zoom_at(event.position(), factor)
         self._whole_page = False
         self._zoom_changed()
+
+    def _zoom_at(self, pos: QPointF, factor: float):
+        """Zooms so that the drawing under `pos` (in the window) stays there. The place comes
+        from the wheel event: what Qt remembers of the mouse is out of date after panning, and
+        can be wrong with some mice and systems, and then the drawing jumped away."""
+        bars = (self.horizontalScrollBar(), self.verticalScrollBar())
+
+        def state():
+            return (QPointF(pos), self.transform(), *(b.value() for b in bars))
+
+        if self._zoom_anchor is None or self._zoom_anchor[0] != state():
+            self._zoom_anchor = (state(), self.viewportTransform().inverted()[0].map(pos))
+        point = self._zoom_anchor[1]  # kept while only the wheel turns: rounding never adds up
+        usual = self.transformationAnchor()
+        self.setTransformationAnchor(QGraphicsView.NoAnchor)
+        self.scale(factor, factor)
+        self.setTransformationAnchor(usual)
+        away = self.viewportTransform().map(point) - pos
+        bars[0].setValue(bars[0].value() + round(away.x()))
+        bars[1].setValue(bars[1].value() + round(away.y()))
+        self._zoom_anchor = (state(), point)
 
     def _zoom_changed(self):
         self._place_editor()

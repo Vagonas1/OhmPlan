@@ -5862,3 +5862,73 @@ def test_the_sides_of_a_box_are_not_wires(win):
     box = [{"type": "line", "p1": c[i], "p2": c[(i + 1) % 4]} for i in range(4)]
     s = put_symbol(win, 300, 300, SymbolDef("Box", LIB, validate_items(box)))
     assert symbol_positions(s) == ((300,), (300,))
+
+
+# --- the wheel zooms at the mouse, whatever the mouse and system report ---
+def turn_wheel(win, x, y, delta):
+    from PySide6.QtGui import QWheelEvent
+
+    pos = QPointF(x, y)
+    vp = win.view.viewport()
+    event = QWheelEvent(
+        pos,
+        QPointF(vp.mapToGlobal(pos.toPoint())),
+        QPoint(0, 0),
+        QPoint(0, delta),
+        Qt.NoButton,
+        Qt.NoModifier,
+        Qt.NoScrollPhase,
+        False,
+    )
+    QApplication.sendEvent(vp, event)
+
+
+def under(win, x, y):
+    return win.view.viewportTransform().inverted()[0].map(QPointF(x, y))
+
+
+def slipped(win, point, x, y):
+    now = win.view.viewportTransform().map(point)
+    return max(abs(now.x() - x), abs(now.y() - y))
+
+
+def test_wheel_zoom_stays_at_the_mouse_after_panning(win):
+    win.view.fit_page()
+    for _ in range(10):
+        turn_wheel(win, 500, 300, 120)
+    vp = win.view.viewport()
+    QTest.mousePress(vp, Qt.MiddleButton, Qt.NoModifier, QPoint(500, 300))
+    QTest.mouseMove(vp, QPoint(450, 330))
+    QTest.mouseMove(vp, QPoint(420, 350))
+    QTest.mouseRelease(vp, Qt.MiddleButton, Qt.NoModifier, QPoint(420, 350))
+    point = under(win, 420, 350)
+    turn_wheel(win, 420, 350, 120)
+    assert slipped(win, point, 420, 350) <= 1
+    turn_wheel(win, 420, 350, -120)
+    assert slipped(win, point, 420, 350) <= 1
+    point = under(win, 300, 250)  # the mouse is elsewhere now, without having been seen moving
+    turn_wheel(win, 300, 250, 120)
+    assert slipped(win, point, 300, 250) <= 1
+
+
+def test_a_fine_wheel_zooms_as_far_as_a_normal_one_without_drifting(win):
+    win.view.fit_page()
+    for _ in range(8):
+        turn_wheel(win, 500, 300, 120)
+    start = win.view.transform().m11()
+    point = under(win, 500, 300)
+    for _ in range(60):  # 4 clicks in 60 parts
+        turn_wheel(win, 500, 300, 8)
+    assert win.view.transform().m11() == pytest.approx(start * 1.15**4, rel=1e-6)
+    assert slipped(win, point, 500, 300) <= 1
+
+
+def test_strange_wheel_signals_do_no_harm(win):
+    win.view.fit_page()
+    fit = win.view.transform().m11()
+    turn_wheel(win, 500, 300, 0)
+    assert win.view.transform().m11() == fit and win.view._whole_page
+    turn_wheel(win, 500, 300, 12000)  # a wild jump: at most 4 clicks
+    assert win.view.transform().m11() == pytest.approx(fit * 1.15**4, rel=1e-6)
+    turn_wheel(win, 500, 300, -12000)
+    assert win.view.transform().m11() == pytest.approx(fit, rel=1e-6)
