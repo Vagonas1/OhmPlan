@@ -16,6 +16,7 @@ from ohmplan.gui.clipboard import arranged, paste_at
 from ohmplan.gui.commands import (
     AddItemsCommand,
     FillShapesCommand,
+    SymbolTextsCommand,
     TextColorCommand,
     TransformItemsCommand,
 )
@@ -57,7 +58,7 @@ from ohmplan.gui.items import (
 )
 from ohmplan.gui.merge import add_lines
 from ohmplan.gui.mirror import mirrored_turn
-from ohmplan.gui.selection import Handle
+from ohmplan.gui.selection import Handle, pick
 from ohmplan.gui.style import DOTTED, LineStyle
 from ohmplan.gui.title_block import box_rect
 
@@ -130,22 +131,43 @@ class SelectTool(Tool):
 
     @staticmethod
     def _hit(view, pos):
-        for item in view.scene().items(
-            pos, Qt.IntersectsItemShape, Qt.DescendingOrder, view.transform()
-        ):
-            if item.parentItem() is not None:
-                continue  # parts of a symbol: the whole symbol is picked
-            if isinstance(item, (Handle, *TRANSFORMABLE)):
+        """A handle, or the element meant by a click there (see selection.pick)."""
+        scene = view.scene()
+        for item in scene.items(pos, Qt.IntersectsItemShape, Qt.DescendingOrder, view.transform()):
+            if isinstance(item, Handle):
                 return item
-        return None
+        return pick(scene, pos, view.transform())
 
     def mouse_press(self, view, pos, event):
         if event.button() != Qt.LeftButton or event.modifiers() & Qt.ControlModifier:
             return False  # Ctrl+click: Qt adds to / removes from the selection
-        hit = self._hit(view, pos)
+        scene = view.scene()
+        # a selected symbol's name or value wins over a handle lying on it
+        hit = next(
+            (
+                i
+                for i in scene.selectedItems()
+                if isinstance(i, SymbolItem) and i.text_at(pos) is not None
+            ),
+            None,
+        ) or self._hit(view, pos)
         if not isinstance(hit, TRANSFORMABLE):
             return False  # empty spot (rubber band) or a handle: left to Qt
-        scene = view.scene()
+        key = hit.text_at(pos) if isinstance(hit, SymbolItem) else None
+        if key is not None:  # on a symbol's name or value: that text is dragged on its own
+            if not hit.isSelected() or len(scene.selectedItems()) > 1:
+                scene.clearSelection()
+                hit.setSelected(True)
+            self._press = SimpleNamespace(
+                screen=event.position().toPoint(),
+                pos=pos,
+                symbol=hit,
+                key=key,
+                anchor=hit.text_anchor(key),
+                old=hit.texts(),
+                moved=False,
+            )
+            return True
         was_selected = hit.isSelected()
         if not was_selected:
             scene.clearSelection()
@@ -172,6 +194,13 @@ class SelectTool(Tool):
                 return True
             st.moved = True
         scene = view.scene()
+        if hasattr(st, "symbol"):  # dragging a symbol's text: on the fine grid, Shift: free
+            delta = pos - st.pos
+            if not event.modifiers() & Qt.ShiftModifier:
+                delta = snap(delta, scene.step(True))
+            spot = st.symbol.text_offset(st.anchor + delta)
+            st.symbol.set_texts(st.old.moved(st.key, spot))
+            return True
         step = scene.step(bool(event.modifiers() & Qt.ShiftModifier))
         delta = snap(pos - st.pos, step)
         delta += into_paper(st.bounds.translated(delta), step)  # never off the paper
@@ -186,6 +215,11 @@ class SelectTool(Tool):
         if st is None:
             return False
         scene = view.scene()
+        if hasattr(st, "symbol"):
+            if st.moved and st.symbol.texts() != st.old:
+                new = st.symbol.texts()
+                scene.undo_stack.push(SymbolTextsCommand(st.symbol, st.old, new, "Move text"))
+            return True
         if st.moved:
             new = [i.geometry() for i in st.items]
             if new != st.states:
@@ -199,6 +233,10 @@ class SelectTool(Tool):
         if isinstance(hit, TextItem) and event.button() == Qt.LeftButton:
             self._press = None
             view.edit_text(item=hit)
+            return True
+        if isinstance(hit, SymbolItem) and event.button() == Qt.LeftButton:
+            self._press = None
+            view.symbol_name_requested.emit(hit)  # rename it (E1 -> E5)
             return True
         scene = view.scene()
         shown = scene.title_block() if scene.title_block is not None else None
@@ -256,7 +294,7 @@ class PenTool(Tool):
 
     name = "Pen"
     shortcut = "W"
-    cursor = Qt.CrossCursor
+    cursor = Qt.BlankCursor  # the view draws a big crosshair across the window instead
 
     def __init__(self):
         self.start: QPointF | None = None
@@ -270,6 +308,7 @@ class PenTool(Tool):
 
     def deactivate(self, view):
         self._cancel(view)
+        view.set_crosshair(None)
         if self._marker is not None:
             view.scene().removeItem(self._marker)
             self._marker = None
@@ -285,6 +324,7 @@ class PenTool(Tool):
             self._marker.setZValue(1001)
             view.scene().addItem(self._marker)
         self._marker.setPos(p)
+        view.set_crosshair(p)  # the big crosshair, through the same grid point
 
     def _target(self, view, pos, shift):
         scene = view.scene()

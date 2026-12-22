@@ -1,0 +1,139 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Kreuzschalter",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    2.25,
+    -10.0
+   ],
+   "p2": [
+    -7.5,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.25,
+    -10.0
+   ],
+   "p2": [
+    20.0,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    -22.5
+   ],
+   "p2": [
+    23.75,
+    -19.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    6.25,
+    -5.0
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.25,
+    0.0
+   ],
+   "p2": [
+    20.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -7.5,
+    -22.5
+   ],
+   "p2": [
+    -11.25,
+    -19.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    2.25,
+    0.0
+   ],
+   "p2": [
+    -7.5,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -7.5,
+    12.5
+   ],
+   "p2": [
+    -11.25,
+    9.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    12.5
+   ],
+   "p2": [
+    23.75,
+    9.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

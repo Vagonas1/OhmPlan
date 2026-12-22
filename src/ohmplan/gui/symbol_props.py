@@ -1,0 +1,241 @@
+"""The symbol part of the panel on the right: shown when exactly one placed symbol is selected.
+
+Its name (E1) and its fields (Nennstrom 16 A, Bemessungsfehlerstrom 30 mA...) can be changed
+here; each change is one undo step. The texts themselves are moved by dragging them on the
+drawing; "Reset text positions" puts them back next to the symbol.
+"""
+
+from dataclasses import replace
+
+import shiboken6
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ohmplan.gui.commands import SymbolTextsCommand
+from ohmplan.gui.items import MAX_FIELDS, SymbolField, SymbolItem
+from ohmplan.gui.style_controls import heading
+from ohmplan.io.symbol_library import MAX_FIELD_TEXT
+
+MIN_TEXT_PERCENT, MAX_TEXT_PERCENT = 20, 500
+
+
+class SymbolProps(QWidget):
+    changed = Signal()  # another symbol (or none) is shown: the panel may open or close
+
+    def __init__(self, scene, parent=None):
+        super().__init__(parent)
+        self.scene = None
+        self.item: SymbolItem | None = None
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 10)
+        layout.setSpacing(4)
+        layout.addWidget(heading("Symbol"))
+        self.title = QLabel()
+        self.title.setWordWrap(True)
+        self.title.setStyleSheet("font-style: italic;")
+        layout.addWidget(self.title)
+
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Name"))
+        self.name = QLineEdit()
+        self.name.setMaxLength(40)
+        self.name.setPlaceholderText("e.g. E1")
+        self.name.setToolTip("The name shown next to the symbol (Betriebsmittelkennzeichen)")
+        self.name.editingFinished.connect(self._apply)
+        row.addWidget(self.name, 1)
+        layout.addLayout(row)
+
+        # the size of the name and values (they also grow with the symbol)
+        srow = QHBoxLayout()
+        srow.addWidget(QLabel("Text size"))
+        self.text_size = QSpinBox()
+        self.text_size.setRange(MIN_TEXT_PERCENT, MAX_TEXT_PERCENT)
+        self.text_size.setSingleStep(10)
+        self.text_size.setSuffix(" %")
+        self.text_size.setKeyboardTracking(False)  # typed: taken when done, not per digit
+        self.text_size.setToolTip(
+            "Size of the name and values. They also grow and shrink\nwhen the symbol is scaled."
+        )
+        self.text_size.valueChanged.connect(lambda _v: self._apply())
+        srow.addWidget(self.text_size, 1)
+        layout.addLayout(srow)
+
+        layout.addWidget(heading("Fields"))
+        hint = QLabel("The ticked values are shown next to the symbol.")
+        hint.setWordWrap(True)
+        hint.setStyleSheet("font-size: 11px;")
+        layout.addWidget(hint)
+        self.grid = QGridLayout()
+        self.grid.setSpacing(3)
+        self.grid.setColumnStretch(0, 1)
+        layout.addLayout(self.grid)
+        self.rows: list[tuple[QLineEdit, QLineEdit, QCheckBox, QToolButton]] = []
+
+        self.add_btn = QPushButton("Add field")
+        self.add_btn.setToolTip("A value shown next to the symbol, e.g. Nennstrom 16 A")
+        self.add_btn.clicked.connect(lambda: self.add_field())  # not its checked state
+        layout.addWidget(self.add_btn)
+        self.reset_btn = QPushButton("Reset text positions")
+        self.reset_btn.setToolTip("Puts the name and values back next to the symbol")
+        self.reset_btn.clicked.connect(self.reset_positions)
+        layout.addWidget(self.reset_btn)
+        drag = QLabel("Drag a name or value on the drawing to move it.")
+        drag.setWordWrap(True)
+        drag.setStyleSheet("font-size: 11px;")
+        layout.addWidget(drag)
+        self.set_scene(scene)
+
+    # --- following the selection ---
+    def set_scene(self, scene):
+        if self.scene is not None and shiboken6.isValid(self.scene):
+            self.scene.selectionChanged.disconnect(self.refresh)
+            self.scene.undo_stack.indexChanged.disconnect(self.refresh)
+        self.scene = scene
+        scene.selectionChanged.connect(self.refresh)
+        scene.undo_stack.indexChanged.connect(self.refresh)
+        self.refresh()
+
+    def _selected_symbol(self):
+        if not shiboken6.isValid(self.scene):
+            return None  # the page is being closed (a project was opened)
+        items = [i for i in self.scene.selectedItems() if i.parentItem() is None]
+        if len(items) == 1 and isinstance(items[0], SymbolItem):
+            return items[0]
+        return None
+
+    def refresh(self, *_):
+        item = self._selected_symbol()
+        changed = item is not self.item
+        self.item = item
+        if item is None:
+            if changed:
+                self.changed.emit()
+            return
+        texts = item.texts()
+        self.title.setText(item.definition.name)
+        if not self.name.hasFocus():
+            self.name.setText(texts.ref)
+        self.text_size.blockSignals(True)
+        self.text_size.setValue(round(texts.size * 100))
+        self.text_size.blockSignals(False)
+        if len(self.rows) != len(texts.fields) or changed:
+            self._build_rows(texts.fields)
+        else:
+            for (label, value, show, _rm), f in zip(self.rows, texts.fields):
+                if not label.hasFocus():
+                    label.setText(f.label)
+                if not value.hasFocus():
+                    value.setText(f.value)
+                show.blockSignals(True)
+                show.setChecked(f.show)
+                show.blockSignals(False)
+        self.add_btn.setEnabled(len(texts.fields) < MAX_FIELDS)
+        self.reset_btn.setEnabled(texts.reset_positions() != texts)
+        if changed:
+            self.changed.emit()
+
+    def _build_rows(self, fields):
+        for widgets in self.rows:
+            for w in widgets:
+                self.grid.removeWidget(w)
+                w.deleteLater()
+        for row in range(self.grid.rowCount()):
+            self.grid.setRowMinimumHeight(row, 0)
+        self.rows = []
+        for n, f in enumerate(fields):
+            label = QLineEdit(f.label)
+            label.setPlaceholderText("Name")
+            label.setMaxLength(MAX_FIELD_TEXT)
+            label.setToolTip("What the value is, e.g. Nennstrom (not shown on the drawing)")
+            value = QLineEdit(f.value)
+            value.setPlaceholderText("Value")
+            value.setMaxLength(MAX_FIELD_TEXT)
+            value.setToolTip("Shown next to the symbol, e.g. 16 A")
+            show = QCheckBox()
+            show.setChecked(f.show)
+            show.setToolTip("Show the value on the drawing")
+            remove = QToolButton()
+            remove.setText("×")
+            remove.setAutoRaise(True)
+            remove.setToolTip("Remove this field")
+            label.editingFinished.connect(self._apply)
+            value.editingFinished.connect(self._apply)
+            show.toggled.connect(lambda _on: self._apply())
+            remove.clicked.connect(lambda _=False, i=n: self.remove_field(i))
+            # the field's name on top (long names fit), its value under it
+            top = 3 * n
+            if n:
+                self.grid.setRowMinimumHeight(top - 1, 6)
+            self.grid.addWidget(label, top, 0)
+            self.grid.addWidget(show, top, 1)
+            self.grid.addWidget(remove, top, 2)
+            self.grid.addWidget(value, top + 1, 0, 1, 3)
+            self.rows.append((label, value, show, remove))
+
+    # --- changes (one undo step each) ---
+    def _push(self, new, text="Change symbol"):
+        item = self.item
+        if item is None or new == item.texts():
+            return
+        self.scene.undo_stack.push(SymbolTextsCommand(item, item.texts(), new, text))
+
+    def _apply(self):
+        """Takes what is typed in the panel."""
+        item = self.item
+        if item is None:
+            return
+        old = item.texts()
+        fields = []
+        for (label, value, show, _rm), f in zip(self.rows, old.fields):
+            fields.append(
+                replace(
+                    f,
+                    label=" ".join(label.text().split()),
+                    value=" ".join(value.text().split()),
+                    show=show.isChecked(),
+                )
+            )
+        ref = " ".join(self.name.text().split())
+        new = replace(old, ref=ref, fields=tuple(fields))
+        size = self.text_size.value() / 100
+        if abs(size - old.size) > 1e-9:
+            new = replace(new, size=size)
+        self._push(new)
+
+    def add_field(self, label: str = "", value: str = ""):
+        if not isinstance(label, str) or not isinstance(value, str):
+            label, value = "", ""
+        if self.item is None or len(self.item.fields()) >= MAX_FIELDS:
+            return
+        old = self.item.texts()
+        self._push(replace(old, fields=(*old.fields, SymbolField(label, value))), "Add field")
+        if self.rows:
+            self.rows[-1][0].setFocus()
+
+    def remove_field(self, index: int):
+        if self.item is None:
+            return
+        old = self.item.texts()
+        fields = tuple(f for i, f in enumerate(old.fields) if i != index)
+        self._push(replace(old, fields=fields), "Remove field")
+
+    def reset_positions(self):
+        if self.item is not None:
+            self._push(self.item.texts().reset_positions(), "Reset text positions")
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self._apply()
+            return
+        super().keyPressEvent(event)

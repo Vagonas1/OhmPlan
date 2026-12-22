@@ -45,13 +45,63 @@ class SymbolDef:
     items: list[dict] = field(default_factory=list)
     path: Path | None = None
     folder: str = ""  # the folder inside the library ("" = not in a folder)
+    # fields every placed copy gets, still empty, e.g. ["Nennstrom", "Charakteristik"]
+    fields: list[str] = field(default_factory=list)
+    # "NO" Schließer (contact numbers 13/14, 23/24…), "NC" Öffner (11/12, 21/22…), "" none
+    contact: str = ""
 
     @property
     def key(self) -> tuple[str, str]:
         return (self.library.casefold(), self.name.casefold())
 
     def to_dict(self) -> dict:
-        return {"format": FORMAT, "version": VERSION, "name": self.name, "items": self.items}
+        d = {"format": FORMAT, "version": VERSION, "name": self.name}
+        if self.fields:
+            d["fields"] = list(self.fields)
+        if self.contact:
+            d["contact"] = self.contact
+        d["items"] = self.items
+        return d
+
+
+MAX_FIELD_LABELS = 20
+MAX_FIELD_TEXT = 60
+
+
+def check_field_text(value, label="field") -> str:
+    """One line of at most MAX_FIELD_TEXT characters ("" allowed)."""
+    if value is None:
+        return ""
+    if not isinstance(value, str) or "\n" in value or len(value.strip()) > MAX_FIELD_TEXT:
+        raise SymbolError(f"A {label} must be one line of at most {MAX_FIELD_TEXT} characters.")
+    return value.strip()
+
+
+def check_field_labels(value) -> list[str]:
+    """The field template of a library symbol: names, none empty, none twice."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > MAX_FIELD_LABELS:
+        raise SymbolError(f"A symbol can have at most {MAX_FIELD_LABELS} fields.")
+    out, seen = [], set()
+    for v in value:
+        label = check_field_text(v, "field name")
+        if label and label.casefold() not in seen:
+            seen.add(label.casefold())
+            out.append(label)
+    return out
+
+
+CONTACT_KINDS = ("NO", "NC")  # Schließer, Öffner
+
+
+def check_contact(value) -> str:
+    """ "NO" (Schließer), "NC" (Öffner) or "" (not a contact)."""
+    if value in (None, ""):
+        return ""
+    if value not in CONTACT_KINDS:
+        raise SymbolError('"contact" must be "NO" (Schließer) or "NC" (Öffner).')
+    return value
 
 
 # ---------------------------------------------------------------- validation
@@ -155,6 +205,11 @@ def validate_item(d) -> dict:
             return {"type": "semicircle", "p1": p1, "p2": p2, **style}
         if p1 == p2 and kind == "arrow":
             raise SymbolError("an arrow needs two different ends")
+        if kind == "arrow" and d.get("head") is not None:  # a resized arrow's head
+            head = _number(d, "head")
+            if not 0.01 <= head <= 100:
+                raise SymbolError("an arrow's 'head' must be between 0.01 and 100")
+            return {"type": kind, "p1": p1, "p2": p2, **style, "head": head}
         return {"type": kind, "p1": p1, "p2": p2, **style}
     if kind == "dot":
         clean = {"type": "dot", "c": _point(d, "c"), "color": _color(d, "color", "#1a1a1a")}
@@ -241,7 +296,10 @@ def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
     if not isinstance(version, int) or isinstance(version, bool) or version > VERSION:
         raise SymbolError("the file was made with a newer version of the program")
     name = check_name(data.get("name"))
-    return SymbolDef(name, library, validate_items(data.get("items")), path)
+    fields = check_field_labels(data.get("fields"))
+    contact = check_contact(data.get("contact"))
+    items = validate_items(data.get("items"))
+    return SymbolDef(name, library, items, path, fields=fields, contact=contact)
 
 
 def _slug(text: str) -> str:
@@ -250,6 +308,18 @@ def _slug(text: str) -> str:
 
 
 # ---------------------------------------------------------------- libraries
+# the libraries that come with the program (e.g. "Elektrotechnik")
+BUILTIN_DIR = Path(__file__).resolve().parent.parent / "resources" / "libraries"
+
+
+def builtin_is_editable(builtin: Path = BUILTIN_DIR) -> bool:
+    """True when the program runs from its project folder (a git checkout, as with
+    `uv run ohmplan`): then the built-in libraries are edited right there, to be committed.
+    An installed program cannot change them."""
+    project = builtin.resolve().parents[3]  # <project>/src/ohmplan/resources/libraries
+    return (project / "pyproject.toml").is_file() and (project / ".git").exists()
+
+
 class SymbolLibrary:
     """All of the user's symbol libraries: one folder per library, one JSON file per symbol.
     A library can have folders (e.g. "Resistors", "Contacts"), and folders can have
@@ -258,13 +328,47 @@ class SymbolLibrary:
     A symbol name is unique in its whole library, whatever folder the symbol is in, so a
     drawing finds its symbols again after they are moved between folders."""
 
-    def __init__(self, root: Path | str):
+    def __init__(
+        self,
+        root: Path | str,
+        builtin: Path | str | None = None,
+        builtin_editable: bool = False,
+    ):
+        """`root`: the user's own libraries. `builtin`: libraries that come with the program;
+        they are shown with the user's (a user library of the same name is hidden), and can
+        only be changed when `builtin_editable`. They can never be renamed or deleted here."""
         self.root = Path(root)
+        self.builtin = Path(builtin) if builtin is not None else None
+        self.builtin_editable = builtin_editable
         self.errors: list[str] = []
 
     # --- libraries ---
+    def _builtin_names(self) -> list[str]:
+        if self.builtin is None or not self.builtin.is_dir():
+            return []
+        return [p.name for p in self.builtin.iterdir() if p.is_dir() and not p.name.startswith(".")]
+
+    def is_builtin(self, library: str) -> bool:
+        wanted = (library or "").strip().casefold()
+        return any(n.casefold() == wanted for n in self._builtin_names())
+
+    def is_editable(self, library: str) -> bool:
+        """False for a built-in library of an installed program."""
+        return not self.is_builtin(library) or self.builtin_editable
+
+    def _check_editable(self, library: str) -> None:
+        if not self.is_editable(library):
+            raise SymbolError(
+                f'"{library}" comes with OhmPlan and cannot be changed. '
+                "Copy its symbols into a library of your own to change them."
+            )
+
     def _dir(self, library: str) -> Path:
-        return self.root / check_library_name(library)
+        name = check_library_name(library)
+        if self.is_builtin(name):
+            wanted = name.strip().casefold()
+            return self.builtin / next(n for n in self._builtin_names() if n.casefold() == wanted)
+        return self.root / name
 
     def _existing(self, library: str) -> str | None:
         """The library's name as it is on disk (names are not case sensitive), or None."""
@@ -272,10 +376,17 @@ class SymbolLibrary:
         return next((n for n in self.libraries() if n.casefold() == wanted), None)
 
     def libraries(self) -> list[str]:
-        if not self.root.is_dir():
-            return []
-        names = [p.name for p in self.root.iterdir() if p.is_dir() and not p.name.startswith(".")]
-        return sorted(names, key=str.casefold)
+        """The built-in libraries first, then the user's."""
+        builtin = sorted(self._builtin_names(), key=str.casefold)
+        taken = {n.casefold() for n in builtin}
+        own = []
+        if self.root.is_dir():
+            own = [
+                p.name
+                for p in self.root.iterdir()
+                if p.is_dir() and not p.name.startswith(".") and p.name.casefold() not in taken
+            ]
+        return builtin + sorted(own, key=str.casefold)
 
     def create_library(self, name: str) -> str:
         name = check_library_name(name)
@@ -289,6 +400,8 @@ class SymbolLibrary:
         current = self._existing(old)
         if current is None:
             raise SymbolError(f'There is no library named "{old}".')
+        if self.is_builtin(current):
+            raise SymbolError(f'"{current}" comes with OhmPlan and cannot be renamed.')
         other = self._existing(new)
         if other is not None and other != current:
             raise SymbolError(f'A library named "{new}" already exists.')
@@ -300,6 +413,8 @@ class SymbolLibrary:
         current = self._existing(name)
         if current is None:
             raise SymbolError(f'There is no library named "{name}".')
+        if self.is_builtin(current):
+            raise SymbolError(f'"{current}" comes with OhmPlan and cannot be deleted.')
         shutil.rmtree(self._dir(current))
 
     # --- reading ---
@@ -359,9 +474,11 @@ class SymbolLibrary:
         return next((f for f in self.folders(library) if folder_key(f) == wanted), None)
 
     def _library_or_error(self, library: str) -> str:
+        """The library's name as on disk; an error if it is missing or cannot be changed."""
         current = self._existing(library)
         if current is None:
             raise SymbolError(f'There is no library named "{library}".')
+        self._check_editable(current)
         return current
 
     def create_folder(self, library: str, name: str, parent: str = "") -> str:
@@ -410,6 +527,7 @@ class SymbolLibrary:
         folder)."""
         if symbol.path is None:
             raise SymbolError("This symbol is not stored in a library.")
+        self._check_editable(symbol.library)
         folder = self._folder_for(symbol.library, folder)
         if folder == symbol.folder:
             return symbol
@@ -425,6 +543,7 @@ class SymbolLibrary:
         path = check_folder_path(folder or "")
         if not path:
             return ""
+        self._check_editable(library)
         done = ""
         for part in path.split("/"):
             wanted = f"{done}/{part}" if done else part
@@ -460,6 +579,7 @@ class SymbolLibrary:
         raise SymbolError("no free file name")
 
     def _write(self, symbol: SymbolDef) -> SymbolDef:
+        self._check_editable(symbol.library)
         folder = self._dir(symbol.library)
         if symbol.folder:
             folder = folder / symbol.folder
@@ -476,18 +596,39 @@ class SymbolLibrary:
         symbol.path = path
         return symbol
 
-    def save(self, library: str, name: str, items: list[dict], folder: str | None = None):
+    def save(
+        self,
+        library: str,
+        name: str,
+        items: list[dict],
+        folder: str | None = None,
+        fields: list[str] | None = None,
+        contact: str | None = None,
+    ):
         """Saves (or overwrites) a symbol. A library or folder that does not exist yet is
         created. `folder` None: an existing symbol stays in its folder, a new one goes to the
-        top of the library. A symbol with the same name in another folder is replaced."""
+        top of the library. A symbol with the same name in another folder is replaced.
+        `fields`, `contact` None: an existing symbol keeps its own."""
         library = self._existing(library) or check_library_name(library)
         name = check_name(name)
         items = validate_items(items)
+        self._check_editable(library)
         self._dir(library).mkdir(parents=True, exist_ok=True)
         old = self.find(library, name)
         if folder is None:
             folder = old.folder if old is not None else ""
-        symbol = SymbolDef(name, library, items, folder=self._folder_for(library, folder))
+        if fields is None:
+            fields = list(old.fields) if old is not None else []
+        if contact is None:
+            contact = old.contact if old is not None else ""
+        symbol = SymbolDef(
+            name,
+            library,
+            items,
+            folder=self._folder_for(library, folder),
+            fields=check_field_labels(fields),
+            contact=check_contact(contact),
+        )
         self._write(symbol)
         if old is not None and old.path != symbol.path:
             old.path.unlink(missing_ok=True)  # it moved to another folder
@@ -507,7 +648,14 @@ class SymbolLibrary:
                 f'There is already a symbol named "{other.name}" in "{symbol.library}".'
             )
         old = symbol.path
-        renamed = SymbolDef(new, symbol.library, symbol.items, folder=symbol.folder)
+        renamed = SymbolDef(
+            new,
+            symbol.library,
+            symbol.items,
+            folder=symbol.folder,
+            fields=list(symbol.fields),
+            contact=symbol.contact,
+        )
         self._write(renamed)
         if old != renamed.path:
             old.unlink(missing_ok=True)
@@ -516,11 +664,13 @@ class SymbolLibrary:
     def delete(self, symbol: SymbolDef) -> None:
         if symbol.path is None:
             raise SymbolError("This symbol is not stored in a library.")
+        self._check_editable(symbol.library)
         symbol.path.unlink(missing_ok=True)
 
     def import_file(self, library: str, path: Path | str, folder: str = "") -> SymbolDef:
         """Imports a symbol file. Never overwrites: with the same name it adds (2)."""
         library = self._existing(library) or check_library_name(library)
+        self._check_editable(library)
         symbol = self._read(Path(path), library)
         self._dir(library).mkdir(parents=True, exist_ok=True)
         symbol.folder = self._folder_for(library, folder)

@@ -1,0 +1,109 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Heißwassergerät",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -20.0
+   ],
+   "p2": [
+    0.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    18.75,
+    10.0
+   ],
+   "p2": [
+    18.75,
+    -16.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    6.25,
+    -21.25
+   ],
+   "p2": [
+    6.25,
+    13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    -16.25
+   ],
+   "p2": [
+    -5.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    6.562,
+    -3.438
+   ],
+   "r": 17.812,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    12.5,
+    13.25
+   ],
+   "p2": [
+    12.5,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -11.25,
+    -3.75
+   ],
+   "p2": [
+    -20.0,
+    -3.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

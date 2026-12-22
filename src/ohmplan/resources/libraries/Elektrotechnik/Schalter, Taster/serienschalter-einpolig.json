@@ -1,0 +1,79 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Serienschalter, einpolig",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    2.25,
+    10.0
+   ],
+   "p2": [
+    -7.5,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.25,
+    10.0
+   ],
+   "p2": [
+    20.0,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    -2.5
+   ],
+   "p2": [
+    23.75,
+    0.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    6.25,
+    15.0
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -7.5,
+    -2.5
+   ],
+   "p2": [
+    -11.25,
+    0.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Elektroherd, allgemein",
+ "items": [
+  {
+   "type": "dot",
+   "c": [
+    8.25,
+    16.25
+   ],
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "dot",
+   "c": [
+    -13.0,
+    16.25
+   ],
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "dot",
+   "c": [
+    -2.5,
+    -2.75
+   ],
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -10.0
+    ],
+    [
+     15.0,
+     -10.0
+    ],
+    [
+     15.0,
+     25.0
+    ],
+    [
+     -20.0,
+     25.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

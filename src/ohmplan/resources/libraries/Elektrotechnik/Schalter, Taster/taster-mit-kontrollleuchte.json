@@ -1,0 +1,56 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Taster mit Kontrollleuchte",
+ "items": [
+  {
+   "type": "circle",
+   "c": [
+    1.25,
+    -2.5
+   ],
+   "r": 3.75,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    1.25,
+    -2.5
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "cross",
+   "p": [
+    [
+     -1.25,
+     -5.0
+    ],
+    [
+     3.75,
+     -5.0
+    ],
+    [
+     3.75,
+     0.0
+    ],
+    [
+     -1.25,
+     0.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

@@ -1,0 +1,82 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Wäschetrockner",
+ "items": [
+  {
+   "type": "circle",
+   "c": [
+    -8.438,
+    -0.188
+   ],
+   "r": 5.312,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "dot",
+   "c": [
+    -8.25,
+    15.0
+   ],
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.25,
+    4.062
+   ],
+   "p2": [
+    -8.438,
+    -5.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -26.25,
+     -10.0
+    ],
+    [
+     8.75,
+     -10.0
+    ],
+    [
+     8.75,
+     25.0
+    ],
+    [
+     -26.25,
+     25.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.438,
+    -5.5
+   ],
+   "p2": [
+    -11.979,
+    3.708
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

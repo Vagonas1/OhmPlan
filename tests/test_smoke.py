@@ -3033,8 +3033,6 @@ def test_side_handle_on_shapes_and_a_flat_selection(win):
 
 
 def test_handles_never_cover_the_selected_lines_when_zoomed_out(win):
-    from ohmplan.gui.selection import HANDLE_SIZE
-
     a = add_wire(win, 100, 100, 300, 100, selected=True)
     b = add_wire(win, 100, 200, 300, 200, selected=True)
     for zoom in (0.3, 0.7, 2.0):
@@ -3044,7 +3042,7 @@ def test_handles_never_cover_the_selected_lines_when_zoomed_out(win):
         settle()
         top = side_handle(win, 0)
         gap_px = (a.line().y1() - top.pos().y()) * zoom
-        assert gap_px > HANDLE_SIZE / 2  # the handle ends before the line starts
+        assert gap_px > win.scene.selection._size / 2  # the handle ends before the line starts
     win.view.fit_page()
     settle()
     drag(win.view, 200, 100, 200, 160)  # grabbing the top line moves the selection
@@ -4450,45 +4448,6 @@ def test_panel_shows_subfolders_inside_folders(win, monkeypatch):
     assert win.library.find(LIB, "Resistor") is None
 
 
-# --- the DIN symbol generator ---
-def test_din_symbol_generator_writes_valid_symbols_on_the_grid(tmp_path):
-    import importlib.util
-    import pathlib
-
-    from ohmplan.io.symbol_library import SymbolLibrary
-
-    path = pathlib.Path(__file__).resolve().parents[1] / "tools" / "din_symbols.py"
-    spec = importlib.util.spec_from_file_location("din_symbols", path)
-    din = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(din)
-    root = tmp_path / "libraries"
-    lib = SymbolLibrary(root)
-    mine = [{"type": "line", "p1": [0, 0], "p2": [20, 0]}]
-    lib.save("Stromlaufpläne", "Wechsler", mine, folder="Allgemein")  # the user's own
-    count, skipped = din.write(root)
-    assert skipped == ["Stromlaufpläne / Allgemein / Wechsler (yours)"]  # left alone
-    assert lib.find("Stromlaufpläne", "Wechsler").folder == "Allgemein"
-    total = 0
-    for library, folders in din.LIBRARIES.items():
-        symbols = [s for s in lib.load(library) if s.folder in folders]
-        total += len(symbols)
-        assert {s.folder for s in symbols} == set(folders)
-        for s in symbols:  # one line width (0.25 mm) for the whole set
-            assert {i["width"] for i in s.items if "width" in i} == {1.0}, s.name
-    assert total == count >= 90 and lib.errors == []
-    # the ends of a contact are on the grid, 12.5 mm apart (the user's own Öffner)
-    (contact,) = [s for s in lib.load("Stromlaufpläne") if s.name == "Öffner, allgemein"]
-    ends = {tuple(p) for i in contact.items if i["type"] == "line" for p in (i["p1"], i["p2"])}
-    assert {(0.0, -20.0), (0.0, 30.0)} <= ends
-    # a symbol the user fixed after it was written is not overwritten on the next run
-    taster = lib.find("Installationspläne", "Taster")
-    lib.save("Installationspläne", "Taster", mine)
-    count2, skipped = din.write(root)
-    assert count2 == count - 1
-    assert "Installationspläne / Schalter und Taster / Taster (changed by you)" in skipped
-    assert lib.find("Installationspläne", "Taster").items != taster.items
-
-
 # --- mirroring (M, Shift+M) ---
 def test_mirror_selection_horizontally_and_vertically_with_undo(win):
     from ohmplan.gui.items import SemicircleItem
@@ -4680,3 +4639,636 @@ def test_half_ellipse_draw_stretch_mirror_save_explode(win, tmp_path):
     assert sym.items[0]["type"] == "halfellipse"
     placed = place_symbol(win, "Arch", 600, 400, library="Shapes")
     assert [d["type"] for d in scene_primitives(placed)] == ["halfellipse"]
+
+
+# --- arrows scale with their head ---
+def test_arrow_resizes_like_a_shape_head_included(win, tmp_path):
+    from ohmplan.gui.items import ArrowItem, arrow_head_size
+    from ohmplan.gui.serialize import page_records
+
+    view = win.view
+    view.set_tool("arrow")
+    click(view, 200, 300)
+    click(view, 400, 300)
+    QTest.keyClick(view, Qt.Key_Escape)
+    (a,) = [i for i in win.scene.items() if isinstance(i, ArrowItem)]
+    usual = arrow_head_size(a.style.width)
+    assert a.head_scale == 1
+    assert page_records(win.scene)[0].get("head") is None  # the usual head is not stored
+    view.set_tool("select")
+    a.setSelected(True)
+    sel = win.scene.selection
+    sel.rebuild_now()
+    assert sel._box is not None and len(sel._handles) == 8  # a box, like the shapes
+    b = a.scene_bounds()
+    assert b.height() == pytest.approx(usual * 0.8, abs=0.01)  # the box takes in the head
+    # dragging a corner to twice the size: the line and the head both double
+    handle = next(h for h in sel._handles if h.kind == "corner" and h.index == 2)
+    start = handle.pos()
+    corner = sel._corners(sel._tight())[2]
+    anchor = sel._corners(sel._tight())[0]
+    sel.begin_drag(handle, start)
+    sel.drag(start + (corner - anchor), False)
+    sel.end_drag()
+    assert a.line().length() == pytest.approx(400, abs=1)
+    assert a.head_scale == pytest.approx(2, abs=0.01)
+    assert win.scene.undo_stack.undoText() == "Resize"
+    win.scene.undo_stack.undo()
+    assert a.head_scale == 1 and a.line().length() == 200
+    win.scene.undo_stack.redo()
+    win.mirror(True)  # turning and mirroring keep the head's size
+    assert a.head_scale == pytest.approx(2, abs=0.01)
+    records = page_records(win.scene)
+    assert records[0]["head"] == pytest.approx(2, abs=0.01)
+    assert win.save_to(tmp_path / "arrow.cep")
+    win.project.load(tmp_path / "arrow.cep")
+    assert page_records(win.scene) == records
+
+
+# --- toolbar order, and the Pen tool's big crosshair ---
+def test_symbol_libraries_button_comes_before_text(win):
+    texts = toolbar_texts(win)
+    symbols = win.symbol_dock.toggleViewAction().text()
+    assert texts.index(symbols) + 1 == texts.index("Text")
+    assert texts.index("Fill") < texts.index(symbols) or "Fill" not in texts
+
+
+def test_pen_shows_a_big_crosshair_on_the_grid(win):
+    from PySide6.QtCore import QEvent
+
+    view = win.view
+    view.set_tool("select")
+    hover(view, 203, 298)
+    assert view.crosshair() is None  # only the Pen tool has it
+    view.set_tool("pen")
+    assert view.viewport().cursor().shape() == Qt.BlankCursor
+    hover(view, 203, 298)
+    assert view.crosshair() == QPointF(200, 300)  # through the grid point the line snaps to
+    # its lines go across the whole drawing area
+    image = view.viewport().grab().toImage()
+    p = view.mapFromScene(QPointF(200, 300))
+    for x in (2, image.width() // dpr(view) - 3):
+        assert image.pixelColor(x * dpr(view), p.y() * dpr(view)).blue() > 150
+    # a line drawn along the crosshair stays visible: the crosshair lies under it
+    click(view, 100, 300)
+    hover(view, 503, 298)
+    settle()
+    image = view.viewport().grab().toImage()
+    mid = view.mapFromScene(QPointF(300, 300)) * dpr(view)
+    color = image.pixelColor(mid)
+    assert color.blue() - color.red() < 40, color.name()  # the (grey-black) line, not blue
+    click(view, 500, 300)
+    QTest.keyClick(view, Qt.Key_Escape)
+    from ohmplan.gui.serialize import page_records
+
+    assert page_records(win.scene)  # the line was drawn; the crosshair is not part of the page
+    assert all(r["type"] == "line" for r in page_records(win.scene))
+    QApplication.sendEvent(view, QEvent(QEvent.Leave))
+    assert view.crosshair() is None  # the mouse left the window: gone
+    hover(view, 203, 298)
+    view.set_tool("select")
+    assert view.crosshair() is None
+
+
+def dpr(view):
+    return round(view.viewport().devicePixelRatioF())
+
+
+def test_bucket_fills_rings_with_very_narrow_gaps(win):
+    """Three nested boxes of thin lines, 0.625 mm apart at the top and bottom (only 0.375 mm
+    free between the lines): each ring is filled all around, the strips included."""
+    from PySide6.QtGui import QPainterPath, QPolygonF
+
+    from ohmplan.gui.fill import region_at
+
+    _keep = [
+        add_box(win, 300, 180, 440, 300),
+        add_box(win, 305, 182.5, 435, 297.5),
+        add_box(win, 310, 185, 430, 295),
+    ]
+    rings = (
+        ((302.5, 240), [(370, 181.25), (370, 298.75), (302.5, 240), (437.5, 240)]),
+        ((307.5, 240), [(370, 183.75), (370, 296.25), (307.5, 240), (432.5, 240)]),
+    )
+    for click_at, sides in rings:
+        path = QPainterPath()
+        path.setFillRule(Qt.OddEvenFill)
+        for poly in region_at(win.scene, QPointF(*click_at)):
+            path.addPolygon(QPolygonF([QPointF(*p) for p in poly]))
+            path.closeSubpath()
+        assert all(path.contains(QPointF(*p)) for p in sides)
+        assert not path.contains(QPointF(370, 240))  # the inside stays empty
+
+
+# --- names of placed symbols (E1, E2...) ---
+def place_new(win, name, x, y, rotations=0):
+    """Places a symbol and returns exactly the one that was added."""
+    before = set(symbols_on_canvas(win))
+    place_symbol(win, name, x, y, rotations)
+    (new,) = set(symbols_on_canvas(win)) - before
+    return new
+
+
+def test_symbols_are_named_by_hand_and_the_name_is_shown(win, tmp_path):
+    a = place_new(win, "Resistor", 200, 200)
+    b = place_new(win, "Resistor", 300, 200)
+    assert (a.ref(), b.ref()) == ("", "")  # placed without a name: the user types it
+    assert a.ref_bounds() is None
+    win.rename_symbol(a, "-R1")
+    # the name is shown upright to the right of the symbol, also when it is turned
+    ra, box = a.ref_bounds(), a.scene_bounds()
+    from ohmplan.gui.items import REF_GAP
+
+    assert abs(ra.left() - box.right() - REF_GAP) < 1  # right next to it
+    assert abs(ra.center().y() - box.center().y()) < 1
+    turned = place_new(win, "Resistor", 200, 400, rotations=1)
+    win.rename_symbol(turned, "-R3")
+    r = turned.ref_bounds()
+    st = turned._label("ref").sceneTransform()
+    assert abs(st.m12()) < 1e-6 and st.m11() > 0  # still upright, left to right
+    assert abs(r.left() - turned.scene_bounds().right() - REF_GAP) < 1
+    # saved and opened again with the names
+    assert win.save_to(tmp_path / "refs.cep")
+    win.project.load(tmp_path / "refs.cep")
+    assert sorted(i.ref() for i in symbols_on_canvas(win)) == ["", "-R1", "-R3"]
+
+
+def test_pasted_symbols_keep_their_names_and_names_can_be_changed(win, monkeypatch):
+    a = place_new(win, "Resistor", 200, 200)
+    win.rename_symbol(a, "-R1")
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    win.copy()
+    (copy,) = paste_at(win, QPointF(400, 300))
+    assert copy.ref() == "-R1"  # never renumbered: the user names each symbol
+    win.rename_symbol(copy, "  -R 7 ")  # spaces tidied
+    assert copy.ref() == "-R 7"
+    win.rename_symbol(copy, "R7")
+    win.scene.undo_stack.undo()
+    assert copy.ref() == "-R 7"
+    win.rename_symbol(copy, "")  # no name at all
+    assert copy.ref() == "" and copy.ref_bounds() is None
+    # a double-click on a symbol (or on its name) asks for its name
+    from PySide6.QtWidgets import QInputDialog
+
+    monkeypatch.setattr(QInputDialog, "getText", staticmethod(lambda *a, **k: ("R9", True)))
+    win.view.set_tool("select")
+    point = win.view.mapFromScene(a.ref_bounds().center())
+    QTest.mouseDClick(win.view.viewport(), Qt.LeftButton, Qt.NoModifier, point)
+    assert a.ref() == "R9"
+
+
+def test_symbol_names_are_checked():
+    from ohmplan.io.project_file import validate_record
+
+    line = {"type": "line", "p1": [0, 0], "p2": [20, 0]}
+    record = {"type": "symbol", "name": "Lamp", "library": "L", "x": 0, "y": 0, "items": [line]}
+    assert validate_record({**record, "ref": " E1 "})["ref"] == "E1"
+    assert validate_record(record)["ref"] == ""  # older files have no names
+    # files from before still open: their "letter" is left out
+    assert "letter" not in validate_record({**record, "letter": "E"})
+    with pytest.raises(SymbolError):
+        validate_record({**record, "ref": "x" * 41})
+
+
+def test_library_symbol_fields_are_given_to_new_copies(win, tmp_path):
+    from ohmplan.io.symbol_library import SymbolError, check_field_labels
+
+    resistor = win.library.find(LIB, "Resistor")
+    fields = ["Wert", " Leistung ", "wert", ""]
+    win.library.save(LIB, "Resistor", resistor.items, fields=fields)
+    assert win.library.find(LIB, "Resistor").fields == ["Wert", "Leistung"]  # no doubles
+    win.library.rename(win.library.find(LIB, "Resistor"), "Widerstand")
+    win.symbol_panel.reload()
+    assert win.library.find(LIB, "Widerstand").fields == ["Wert", "Leistung"]  # kept
+    with pytest.raises(SymbolError):
+        check_field_labels(["x" * 61])
+    a = place_new(win, "Widerstand", 200, 200)
+    a.set_ref("R1")  # named by hand
+    assert [(f.label, f.value) for f in a.fields()] == [("Wert", ""), ("Leistung", "")]
+    # empty fields are not drawn: only the name shows
+    assert a.text_bounds(0) is None and a.ref_bounds() is not None
+
+
+def test_symbol_panel_changes_name_and_fields_with_undo(win):
+    a = place_new(win, "Resistor", 200, 200)
+    a.set_ref("F1")  # named by hand
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    settle()
+    props = win.side_panel.symbol
+    assert win.side_panel.isVisible() and props.isVisible() and props.item is a
+    assert props.name.text() == "F1"
+    props.add_field("Nennstrom", "16 A")
+    props.add_field("Bemessungsfehlerstrom", "30 mA")
+    assert [f.value for f in a.fields()] == ["16 A", "30 mA"]
+    # the values are drawn under the name, one under the other, right of the symbol
+    name, first, second = a.ref_bounds(), a.text_bounds(0), a.text_bounds(1)
+    assert abs(name.left() - first.left()) < 0.5 and name.bottom() <= first.top() + 0.5
+    assert first.bottom() <= second.top() + 0.5
+    assert abs((name.top() + second.bottom()) / 2 - a.scene_bounds().center().y()) < 1
+    # typed in the panel
+    _label, value, show, _rm = props.rows[0]
+    value.setText(" 10   A ")
+    value.editingFinished.emit()
+    assert a.fields()[0].value == "10 A"
+    show.setChecked(False)  # kept, but not drawn
+    assert a.fields()[0].show is False and a.text_bounds(0) is None
+    props.name.setText("-F3")
+    props.name.editingFinished.emit()
+    assert a.ref() == "-F3"
+    props.remove_field(1)
+    assert len(a.fields()) == 1 and len(props.rows) == 1
+    for _ in range(4):
+        win.scene.undo_stack.undo()
+    assert [(f.value, f.show) for f in a.fields()] == [("16 A", True), ("30 mA", True)]
+    assert a.ref() == "F1"
+    # nothing or two things selected: the symbol part closes
+    win.scene.clearSelection()
+    settle()
+    assert props.item is None and not win.side_panel.isVisible()
+
+
+def test_symbol_texts_are_dragged_on_the_drawing_and_saved(win, tmp_path):
+    a = place_new(win, "Resistor", 200, 200)
+    a.set_ref("Q1")  # named by hand
+    win.view.set_tool("select")
+    a.setSelected(True)
+    win.side_panel.symbol.add_field("Nennstrom", "16 A")
+    geom = a.geometry()
+    r = a.ref_bounds()
+    start = r.center()
+    drag(win.view, start.x(), start.y(), start.x() + 31, start.y() - 42)
+    moved = a.ref_bounds()
+    # only the name moved, on the fine grid; the symbol and its value stayed
+    assert a.geometry() == geom
+    dx, dy = moved.left() - r.left(), moved.top() - r.top()
+    step = win.scene.step(True)
+    assert abs(dx / step - round(dx / step)) < 1e-3 and abs(dy / step - round(dy / step)) < 1e-3
+    assert dx > 20 and dy < -30
+    assert a.texts().ref_at is not None and a.fields()[0].at is None
+    # the moved name goes along when the symbol moves, and stays upright when it turns
+    c = a.scene_bounds().center()
+    drag(win.view, c.x() - 3, c.y(), c.x() + 37, c.y())
+    assert abs(a.ref_bounds().left() - moved.left() - 40) < 0.5
+    # undo puts it back
+    win.scene.undo_stack.undo()
+    win.scene.undo_stack.undo()
+    assert abs(a.ref_bounds().left() - r.left()) < 0.5
+    win.scene.undo_stack.redo()
+    # saved and opened again
+    assert win.save_to(tmp_path / "texts.cep")
+    win.project.load(tmp_path / "texts.cep")
+    (b,) = symbols_on_canvas(win)
+    assert b.ref() == "Q1" and b.texts().ref_at == a.texts().ref_at
+    assert [(f.label, f.value) for f in b.fields()] == [("Nennstrom", "16 A")]
+    # reset puts every text back next to the symbol
+    b.setSelected(True)
+    settle()
+    win.side_panel.symbol.reset_positions()
+    assert b.texts().ref_at is None
+    assert abs(b.ref_bounds().left() - b.scene_bounds().right() - 6.0) < 1
+
+
+def test_project_file_checks_symbol_fields():
+    from ohmplan.io.project_file import validate_record
+    from ohmplan.io.symbol_library import SymbolError
+
+    base = {
+        "type": "symbol", "name": "S", "library": "L", "x": 0, "y": 0, "angle": 0, "scale": 1,
+        "items": [{"type": "line", "p1": [0, 0], "p2": [10, 0]}],
+    }  # fmt: skip
+    ok = validate_record({
+        **base, "ref": "F1", "ref_at": [12, -4],
+        "fields": [{"label": "In", "value": "16 A", "show": False, "at": [3, 4]}],
+    })  # fmt: skip
+    assert ok["ref_at"] == [12, -4] and ok["fields"][0]["show"] is False
+    for bad in (
+        {"ref_at": [1]},
+        {"fields": "x"},
+        {"fields": [{"label": "a\nb"}]},
+        {"fields": [{"label": "x", "value": "y" * 61}]},
+    ):
+        with pytest.raises(SymbolError):
+            validate_record({**base, **bad})
+
+
+def test_a_value_under_a_handle_is_dragged_not_the_handle(win):
+    a = place_new(win, "Resistor", 200, 200)
+    a.set_ref("Q1")  # named by hand
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    win.side_panel.symbol.add_field("Nennstrom", "40 A")  # the first field (index 0)
+    settle()
+    geom, value = a.geometry(), a.text_bounds(0)
+    p = QPointF(value.left() + 2, value.center().y())
+    drag(win.view, p.x(), p.y(), p.x() + 40, p.y() + 40)
+    assert a.geometry() == geom  # not resized
+    assert a.fields()[0].at is not None
+    assert abs(a.text_bounds(0).left() - value.left() - 40) < 0.5
+
+
+def test_the_add_field_button_adds_an_empty_field(win):
+    a = place_new(win, "Resistor", 200, 200)
+    a.set_ref("Q1")  # named by hand
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    settle()
+    props = win.side_panel.symbol
+    QTest.mouseClick(props.add_btn, Qt.LeftButton)
+    QTest.mouseClick(props.add_btn, Qt.LeftButton)
+    settle()
+    assert [(f.label, f.value) for f in a.fields()] == [("", ""), ("", "")]
+    assert len(props.rows) == 2
+
+
+def test_contacts_get_movable_contact_numbers(win, tmp_path):
+    from ohmplan.io.symbol_library import SymbolError, check_contact
+
+    assert check_contact("NC") == "NC"
+    with pytest.raises(SymbolError):
+        check_contact("XY")
+    resistor = win.library.find(LIB, "Resistor")  # stands in for a drawn Schließer
+    win.library.save(LIB, "Resistor", resistor.items, contact="NO")
+    win.library.rename(win.library.find(LIB, "Resistor"), "Schließer")
+    win.symbol_panel.reload()
+    assert win.library.find(LIB, "Schließer").contact == "NO"  # kept
+    a = place_new(win, "Schließer", 200, 200, rotations=1)  # standing
+    a.set_ref("Q1")  # named by hand
+    assert a.texts().terminals == ("13", "14")
+    # the numbers sit left of the contact, at its top and its bottom, upright
+    box, t1, t2 = a.scene_bounds(), a.text_bounds("t1"), a.text_bounds("t2")
+    assert t1.right() <= box.left() and t2.right() <= box.left()
+    assert abs(t1.top() - box.top()) < 1 and abs(t2.bottom() - box.bottom()) < 1
+    st = a._label("t1").sceneTransform()
+    assert abs(st.m12()) < 1e-6 and st.m11() > 0
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    settle()
+    # not in the panel for now; a change there leaves the numbers alone
+    props = win.side_panel.symbol
+    assert not hasattr(props, "contact")
+    props.name.setText("K1")
+    props.name.editingFinished.emit()
+    assert a.ref() == "K1" and a.texts().terminals == ("13", "14")
+    # dragged like the name; saved and opened again
+    c = a.text_bounds("t2").center()
+    drag(win.view, c.x(), c.y(), c.x() - 20, c.y() + 20)
+    assert a.texts().terminals_at[1] is not None and a.texts().terminals_at[0] is None
+    assert win.save_to(tmp_path / "contact.cep")
+    win.project.load(tmp_path / "contact.cep")
+    (b,) = symbols_on_canvas(win)
+    assert b.definition.contact == "NO"
+    assert b.texts().terminals == ("13", "14")
+    assert b.texts().terminals_at == a.texts().terminals_at
+
+
+def test_library_menu_has_no_fields_or_contact(win, monkeypatch):
+    from ohmplan.gui import symbol_panel
+
+    texts = []
+
+    class ClosedMenu(QMenu):  # a real menu would wait for a click
+        def exec(self, *_args):
+            texts.extend(a.text() for a in self.actions())
+
+    monkeypatch.setattr(symbol_panel, "QMenu", ClosedMenu)
+    panel = win.symbol_panel
+    panel.reload(select=win.library.find(LIB, "Resistor"))
+    row = panel.tree.currentItem()
+    panel.tree.scrollToItem(row)
+    panel._context_menu(panel.tree.visualItemRect(row).center())
+    assert "Rename…" in texts and "Delete" in texts
+    assert not any(t.startswith(("Fields", "Contact")) for t in texts)
+
+
+def test_an_oeffner_gets_11_12_and_lying_numbers_go_above_its_ends(win):
+    resistor = win.library.find(LIB, "Resistor")
+    win.library.save(LIB, "Resistor", resistor.items, contact="NC")
+    win.symbol_panel.reload()
+    a = place_new(win, "Resistor", 200, 200)  # lying (wider than high)
+    assert a.texts().terminals == ("11", "12")
+    box, t1, t2 = a.scene_bounds(), a.text_bounds("t1"), a.text_bounds("t2")
+    assert t1.bottom() <= box.top() and t2.bottom() <= box.top()
+    assert abs(t1.left() - box.left()) < 1 and abs(t2.right() - box.right()) < 1
+
+
+def _builtin_setup(tmp_path):
+    """A built-in library "Elektrotechnik" with the test symbols, and a user library."""
+    builtin = tmp_path / "builtin"
+    shutil.copytree(TEST_LIBRARY, builtin / "Elektrotechnik")
+    shutil.copytree(TEST_LIBRARY, tmp_path / "user" / LIB)
+    (tmp_path / "user" / "elektrotechnik").mkdir()  # same name: hidden by the built-in one
+    return builtin, tmp_path / "user"
+
+
+def test_builtin_libraries_are_locked_in_an_installed_program(tmp_path):
+    from ohmplan.io.symbol_library import SymbolLibrary, builtin_is_editable
+
+    builtin, user = _builtin_setup(tmp_path)
+    lib = SymbolLibrary(user, builtin, builtin_editable=False)
+    assert lib.libraries() == ["Elektrotechnik", LIB]  # built-in first, no double
+    assert lib.is_builtin("elektrotechnik") and not lib.is_editable("Elektrotechnik")
+    assert lib.is_editable(LIB) and not lib.is_builtin(LIB)
+    resistor = lib.find("Elektrotechnik", "Resistor")
+    assert resistor is not None and resistor.path.parent == builtin / "Elektrotechnik"
+    before = sorted(p.name for p in (builtin / "Elektrotechnik").rglob("*"))
+    attempts = [
+        lambda: lib.save("Elektrotechnik", "Neu", resistor.items),
+        lambda: lib.rename(resistor, "Anders"),
+        lambda: lib.save("Elektrotechnik", "Resistor", resistor.items, fields=["Wert"]),
+        lambda: lib.delete(resistor),
+        lambda: lib.move(resistor, "Ordner"),
+        lambda: lib.create_folder("Elektrotechnik", "Ordner"),
+        lambda: lib.import_file("Elektrotechnik", resistor.path),
+        lambda: lib.rename_library("Elektrotechnik", "Anders"),
+        lambda: lib.delete_library("Elektrotechnik"),
+    ]
+    for attempt in attempts:
+        with pytest.raises(SymbolError):
+            attempt()
+    assert sorted(p.name for p in (builtin / "Elektrotechnik").rglob("*")) == before
+    # the program is not in a project folder here
+    assert not builtin_is_editable(builtin / "x" / "y" / "z")
+
+
+def test_builtin_libraries_are_edited_in_the_project_folder(tmp_path):
+    from ohmplan.io.symbol_library import SymbolLibrary
+
+    builtin, user = _builtin_setup(tmp_path)
+    lib = SymbolLibrary(user, builtin, builtin_editable=True)
+    resistor = lib.find("Elektrotechnik", "Resistor")
+    saved = lib.save("Elektrotechnik", "Schließer", resistor.items, folder="Schaltgeräte")
+    assert saved.path.parent == builtin / "Elektrotechnik" / "Schaltgeräte"
+    lib.save("Elektrotechnik", "Schließer", saved.items, contact="NO")
+    assert lib.find("Elektrotechnik", "Schließer").contact == "NO"
+    with pytest.raises(SymbolError):  # never renamed or deleted from the app
+        lib.delete_library("Elektrotechnik")
+    assert not (user / "elektrotechnik" / "schliesser.json").exists()
+
+
+def test_symbol_panel_shows_a_locked_builtin_library(app, tmp_path):
+    builtin, user = _builtin_setup(tmp_path)
+    w = MainWindow(library_dir=user, builtin_dir=builtin, builtin_editable=False)
+    w.ask_to_save = False
+    w.show()
+    app.processEvents()
+    try:
+        panel = w.symbol_panel
+        panel.library_box.setCurrentText("Elektrotechnik")
+        app.processEvents()
+        assert not panel.editable() and not panel.builtin_note.isHidden()
+        assert "not changed" in panel.builtin_note.text()
+        assert not panel.rename_btn.isEnabled() and not panel.delete_btn.isEnabled()
+        assert not panel.folder_btn.isEnabled() and not panel.tree.dragEnabled()
+        # its symbols are placed as usual
+        place_symbol(w, "Resistor", 200, 200, library="Elektrotechnik")
+        assert len(symbols_on_canvas(w)) == 1
+        # an own library: everything as before
+        panel.library_box.setCurrentText(LIB)
+        app.processEvents()
+        assert panel.editable() and panel.builtin_note.isHidden()
+        assert panel.rename_btn.isEnabled() and panel.folder_btn.isEnabled()
+        # editable in the project folder: changes allowed, but no renaming or deleting
+        w2 = MainWindow(library_dir=user, builtin_dir=builtin, builtin_editable=True)
+        w2.symbol_panel.library_box.setCurrentText("Elektrotechnik")
+        p2 = w2.symbol_panel
+        assert p2.editable() and p2.folder_btn.isEnabled() and not p2.delete_btn.isEnabled()
+        assert "project folder" in p2.builtin_note.text()
+        w2.close()
+    finally:
+        w.close()
+
+
+def test_symbol_texts_grow_with_the_symbol_and_their_own_size(win, tmp_path):
+    from dataclasses import replace
+
+    from ohmplan.gui.items import REF_GAP
+    from ohmplan.io.project_file import validate_record
+
+    a = place_new(win, "Resistor", 200, 200)
+    a.set_ref("R1")  # named by hand
+    a.set_texts(replace(a.texts(), fields=(replace_field("Wert", "10k"),)))
+    h1, w1 = a.ref_bounds().height(), a.text_bounds(0).width()
+    # scaled to double size: the texts, their gap and their places double too
+    g = a.geometry()
+    a.set_geometry(replace(g, scale=2.0))
+    assert abs(a.ref_bounds().height() - 2 * h1) < 0.5
+    assert abs(a.text_bounds(0).width() - 2 * w1) < 0.5
+    assert abs(a.ref_bounds().left() - a.scene_bounds().right() - 2 * REF_GAP) < 1
+    st = a._label("ref").sceneTransform()
+    assert abs(st.m12()) < 1e-6 and st.m11() > 0  # still upright
+    # a dragged name keeps its place relative to the symbol when it is scaled
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    c = a.ref_bounds().center()
+    drag(win.view, c.x(), c.y(), c.x() + 40, c.y() - 40)
+    left2 = a.ref_bounds().left() - a.scenePos().x()
+    a.set_geometry(replace(a.geometry(), scale=1.0))
+    assert abs((a.ref_bounds().left() - a.scenePos().x()) - left2 / 2) < 0.5
+    # their own size, set in the panel: 200 % = twice as big, with undo
+    settle()
+    props = win.side_panel.symbol
+    assert props.text_size.value() == 100
+    props.text_size.setValue(200)
+    assert a.texts().size == 2.0 and abs(a.ref_bounds().height() - 2 * h1) < 0.5
+    win.scene.undo_stack.undo()
+    assert a.texts().size == 1.0 and abs(a.ref_bounds().height() - h1) < 0.5
+    win.scene.undo_stack.redo()
+    assert props.text_size.value() == 200
+    # saved and opened again
+    assert win.save_to(tmp_path / "size.cep")
+    win.project.load(tmp_path / "size.cep")
+    (b,) = symbols_on_canvas(win)
+    assert b.texts().size == 2.0 and b.texts().ref_at == a.texts().ref_at
+    base = {
+        "type": "symbol", "name": "S", "library": "L", "x": 0, "y": 0, "angle": 0, "scale": 1,
+        "items": [{"type": "line", "p1": [0, 0], "p2": [10, 0]}],
+    }  # fmt: skip
+    assert validate_record({**base, "text_size": 1.5})["text_size"] == 1.5
+    with pytest.raises(SymbolError):
+        validate_record({**base, "text_size": 50})
+
+
+def replace_field(label, value):
+    from ohmplan.gui.items import SymbolField
+
+    return SymbolField(label, value)
+
+
+def test_selection_box_fits_the_object_at_every_zoom(win):
+    a = place_new(win, "Resistor", 200, 200)
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    a.setSelected(True)
+    sel = win.scene.selection
+    sizes = []
+    for zoom in (0.5, 1.0, 4.0):
+        win.view.resetTransform()
+        win.view.scale(zoom, zoom)
+        win.view._zoom_changed()
+        settle()
+        gap_px = (a.scene_bounds().left() - sel._box.rect().left()) * zoom
+        assert sel._size / 2 < gap_px < 8  # clear of the object, but close to it
+        sizes.append(sel._size)
+    assert sizes[0] < sizes[-1]  # small on screen: small handles
+
+
+def test_a_neighbour_under_a_handle_is_selected_with_a_click(win):
+    a = add_wire(win, 200, 200, 300, 200)
+    b = add_wire(win, 200, 260, 300, 260)
+    win.view.set_tool("select")
+    a.setSelected(True)
+    b.setSelected(True)
+    settle()
+    corner = next(h for h in win.scene.selection._handles if h.kind == "corner" and h.index == 2)
+    p = corner.pos()
+    near = add_wire(win, p.x(), p.y() - 40, p.x(), p.y() + 60)  # runs under the handle
+    states = (a.line(), b.line(), near.line())
+    count = win.scene.undo_stack.count()
+    click(win.view, p.x(), p.y())
+    settle()
+    assert win.scene.selectedItems() == [near]
+    assert (a.line(), b.line(), near.line()) == states  # nothing was resized
+    assert win.scene.undo_stack.count() == count
+    # dragging a handle still resizes, also with something under it
+    win.scene.clearSelection()
+    a.setSelected(True)
+    b.setSelected(True)
+    settle()
+    drag(win.view, p.x(), p.y(), p.x() + 60, p.y() + 40)
+    assert a.line().length() > 110 and near.line() == states[2]
+
+
+def test_click_picks_what_is_drawn_there_not_an_empty_symbol_corner(win):
+    a = place_new(win, "Diode", 200, 200)
+    box = a.scene_bounds()
+    # a symbol added later whose rectangle covers the first one, but draws nothing there
+    from ohmplan.gui.items import SymbolGeom, SymbolItem
+    from ohmplan.io.symbol_library import SymbolDef, validate_items
+
+    frame = [
+        {"type": "line", "p1": [-100, -100], "p2": [100, -100]},
+        {"type": "line", "p1": [-100, 100], "p2": [100, 100]},
+    ]
+    c = box.center()
+    big = SymbolItem(SymbolDef("Frame", LIB, validate_items(frame)), SymbolGeom(c.x(), c.y()))
+    win.scene.undo_stack.push(AddItemsCommand(win.scene, [big], "Add"))
+    win.view.set_tool("select")
+    win.scene.clearSelection()
+    click(win.view, c.x(), c.y())
+    assert win.scene.selectedItems() == [a]
+    win.scene.clearSelection()
+    settle()
+    click(win.view, c.x(), c.y() - 100)  # on the big one's line
+    assert win.scene.selectedItems() == [big]
+    win.scene.clearSelection()
+    settle()
+    click(win.view, c.x() + 80, c.y() + 70)  # empty inside: still picks the big one
+    assert win.scene.selectedItems() == [big]

@@ -1,0 +1,47 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Leuchtenausslass mit Leitung",
+ "items": [
+  {
+   "type": "cross",
+   "p": [
+    [
+     2.5,
+     -7.5
+    ],
+    [
+     12.5,
+     -7.5
+    ],
+    [
+     12.5,
+     0.0
+    ],
+    [
+     2.5,
+     0.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -16.25,
+    -3.75
+   ],
+   "p2": [
+    7.5,
+    -3.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

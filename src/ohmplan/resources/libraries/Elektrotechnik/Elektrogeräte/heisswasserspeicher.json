@@ -1,0 +1,57 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Heißwasserspeicher",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    23.75,
+    -12.5
+   ],
+   "p2": [
+    23.75,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    -3.75
+   ],
+   "p2": [
+    28.75,
+    -3.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "dot",
+   "c": [
+    -2.0,
+    -4.25
+   ],
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "circle",
+   "c": [
+    -2.188,
+    -3.438
+   ],
+   "r": 17.812,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

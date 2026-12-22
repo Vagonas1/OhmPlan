@@ -8,14 +8,17 @@ from ohmplan.gui.items import (
     DOT_RADIUS,
     TRANSFORMABLE,
     ArcItem,
+    ArrowItem,
     CircleItem,
     CurveItem,
     DotItem,
     FillItem,
     RectItem,
     SemicircleItem,
+    SymbolField,
     SymbolGeom,
     SymbolItem,
+    SymbolTexts,
     TextItem,
     WireItem,
     item_from_dict,
@@ -132,6 +135,16 @@ def _plain_dict(item, transform=None) -> dict | None:
 
 
 def _shape_dict(item, transform=None) -> dict | None:
+    if isinstance(item, ArrowItem):
+        g = (
+            item.geometry()
+            if transform is None
+            else item.mapped_geometry(item.geometry(), transform)
+        )
+        d = _line_dict(g.line, item.style, "arrow")
+        if abs(g.head - 1.0) > 1e-9:  # only a resized arrow stores its head size
+            d["head"] = round(g.head, 4)
+        return d
     if isinstance(item, WireItem):
         line = item.line() if transform is None else map_line(item.line(), transform)
         return _line_dict(line, item.style, getattr(item, "KIND", "line"))
@@ -159,7 +172,7 @@ def scene_primitives(item) -> list[dict]:
     its parts (with its position, angle and scale), so it can be saved or exploded."""
     if isinstance(item, SymbolItem):
         t = item.sceneTransform()
-        parts = (_plain_dict(child, t) for child in item.childItems())
+        parts = (_plain_dict(child, t) for child in item.parts())  # not its name
         return [d for d in parts if d is not None]
     d = _plain_dict(item)
     return [] if d is None else [d]
@@ -220,9 +233,53 @@ def item_record(item) -> dict:
             "angle": round(g.angle, 3) % 360,
             "scale": round(g.scale, 4),
             **({"mirror": True} if g.mirror else {}),
+            **({"contact": item.definition.contact} if item.definition.contact else {}),
+            **({"ref": item.ref()} if item.ref() else {}),
+            **_texts_record(item.texts()),
             "items": sym.items,
         }
     return _plain_dict(item)
+
+
+def _texts_record(t) -> dict:
+    """Where the name was dragged to, and the symbol's fields (only what is there)."""
+    d = {}
+    if t.ref_at is not None:
+        d["ref_at"] = [t.ref_at[0], t.ref_at[1]]
+    if t.fields:
+        d["fields"] = []
+        for f in t.fields:
+            r = {"label": f.label, "value": f.value}
+            if not f.show:
+                r["show"] = False
+            if f.at is not None:
+                r["at"] = [f.at[0], f.at[1]]
+            d["fields"].append(r)
+    if abs(t.size - 1.0) > 1e-9:
+        d["text_size"] = round(t.size, 4)
+    if t.terminals:
+        d["terminals"] = list(t.terminals)
+        if any(at is not None for at in t.terminals_at):
+            d["terminals_at"] = [None if at is None else [at[0], at[1]] for at in t.terminals_at]
+    return d
+
+
+def _texts_from(d: dict) -> SymbolTexts:
+    at = d.get("ref_at")
+    fields = tuple(
+        SymbolField(
+            f["label"],
+            f.get("value", ""),
+            f.get("show", True) is not False,
+            tuple(f["at"]) if f.get("at") else None,
+        )
+        for f in d.get("fields") or ()
+    )
+    numbers = tuple(d.get("terminals") or ())
+    ats = tuple(tuple(a) if a else None for a in (d.get("terminals_at") or (None, None)))
+    return SymbolTexts(
+        d.get("ref", ""), tuple(at) if at else None, fields, numbers, ats, d.get("text_size", 1.0)
+    )
 
 
 def page_records(scene) -> list[dict]:
@@ -232,7 +289,12 @@ def page_records(scene) -> list[dict]:
 def item_from_record(d: dict):
     """Element from a (validated) record of a project page."""
     if d["type"] == "symbol":
-        definition = SymbolDef(d["name"], d["library"], d["items"])
+        definition = SymbolDef(
+            d["name"],
+            d["library"],
+            d["items"],
+            contact=d.get("contact", ""),
+        )
         geom = SymbolGeom(d["x"], d["y"], d["angle"], d["scale"], d.get("mirror", False))
-        return SymbolItem(definition, geom)
+        return SymbolItem(definition, geom, texts=_texts_from(d))
     return item_from_dict(d)

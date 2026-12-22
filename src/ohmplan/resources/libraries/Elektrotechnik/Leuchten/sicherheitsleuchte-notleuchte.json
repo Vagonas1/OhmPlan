@@ -1,0 +1,41 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Sicherheitsleuchte, Notleuchte",
+ "items": [
+  {
+   "type": "dot",
+   "c": [
+    -2.5,
+    -3.75
+   ],
+   "color": "#1a1a1a",
+   "r": 1.75
+  },
+  {
+   "type": "cross",
+   "p": [
+    [
+     -7.5,
+     -7.5
+    ],
+    [
+     2.5,
+     -7.5
+    ],
+    [
+     2.5,
+     0.0
+    ],
+    [
+     -7.5,
+     0.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

@@ -65,11 +65,17 @@ class FillError(Exception):
 
 
 def _blocked_rows(
-    scene, area: QRectF, scale: float = 1.0, allowed: QPainterPath | None = None, hair=False
+    scene,
+    area: QRectF,
+    scale: float = 1.0,
+    allowed: QPainterPath | None = None,
+    hair=False,
+    thin=False,
 ):
     """The area as rows of pixels (`scale` per unit): 1 = blocked by a line, 0 = free.
     With `allowed`, everything outside that path is blocked too. `hair`: every line 2 pixels
-    thin (just its middle)."""
+    thin (just its middle). `thin`: every line 1 pixel thin (the coarse pass that keeps
+    narrow gaps between lines open, see region_at)."""
     w, h = int(area.width() * scale), int(area.height() * scale)
     img = QImage(w, h, QImage.Format_Grayscale8)
     p = QPainter(img)
@@ -90,7 +96,9 @@ def _blocked_rows(
             item.effectiveOpacity() < 1
         ):  # see-through previews (e.g. the symbol ghost) are not part of the drawing
             continue
-        if scale == 1.0:
+        if thin:
+            width = 0  # cosmetic: exactly 1 pixel, unbroken (a 4-neighbour flood cannot cross)
+        elif scale == 1.0:
             width = max(item.style.width, MIN_BLOCK_WIDTH)
         else:
             # the real width, at least 2 pixels (in the item's own units: a symbol may be scaled)
@@ -334,11 +342,36 @@ def _drop_collinear(pts):
 
 
 def region_at(scene, point: QPointF):
-    """Polygons of the closed area around `point` (scene coordinates). Raises FillError."""
+    """Polygons of the closed area around `point` (scene coordinates). Raises FillError.
+
+    The coarse pass is first made with 1 pixel thin lines: with lines drawn at least 2 pixels
+    wide, a gap narrower than about 2 units (0.5 mm) between two lines was closed, and the
+    strip behind it was left out of the area. The fine pass then traces the area with the
+    lines at their real width. Only when the thin lines leave the area open (it is closed just
+    by thick lines overlapping) or the fine pass fails, the coarse pass with wide lines is used."""
     area = PAGE.adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN)
     if not area.contains(point):
         raise FillError("Click on the paper.")
-    w, h, rows = _blocked_rows(scene, area)
+    try:
+        spans, seed = _coarse(scene, area, point, thin=True)
+        polys = _refine(scene, spans, area, seed + area.topLeft())
+        if polys:
+            return polys
+    except FillError:
+        pass
+    spans, seed = _coarse(scene, area, point, thin=False)
+    polys = _refine(scene, spans, area, seed + area.topLeft()) or Region(
+        _polygons(spans, area.topLeft())
+    )
+    if not polys:
+        raise FillError("The area is too small.")
+    return polys
+
+
+def _coarse(scene, area: QRectF, point: QPointF, thin: bool):
+    """The coarse area around `point` (1 pixel per unit): its spans and the seed pixel's
+    middle (image coordinates). Raises FillError."""
+    w, h, rows = _blocked_rows(scene, area, thin=thin)
     sx, sy = int(point.x() - area.left()), int(point.y() - area.top())
     seed = QPointF(sx + 0.5, sy + 0.5)
     if not rows[sy][sx]:
@@ -365,12 +398,7 @@ def region_at(scene, point: QPointF):
                 break
     if spans is None:
         raise FillError("The area is not closed (it has a gap or no border).")
-    polys = _refine(scene, spans, area, seed + area.topLeft()) or Region(
-        _polygons(spans, area.topLeft())
-    )
-    if not polys:
-        raise FillError("The area is too small.")
-    return polys
+    return spans, seed
 
 
 def _drawn_outline(item, exact: bool = False, extra: float = 0.0) -> QPainterPath:

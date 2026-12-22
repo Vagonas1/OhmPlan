@@ -2,8 +2,8 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QPainter, QTransform
-from PySide6.QtWidgets import QGraphicsView
+from PySide6.QtGui import QColor, QPainter, QPen, QTransform
+from PySide6.QtWidgets import QGraphicsLineItem, QGraphicsView
 
 from ohmplan.gui.commands import AddItemsCommand, ChangeTextCommand, TransformItemsCommand
 from ohmplan.gui.constants import PAGE, on_paper
@@ -34,6 +34,30 @@ from ohmplan.gui.tools import (
 
 ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
 ZOOM_OUT_ROOM = 1.06  # zoomed out the most, the paper just fits, with a thin margin
+CROSSHAIR_COLOR = QColor(26, 115, 232, 220)  # the Pen tool's big crosshair
+
+
+CROSSHAIR_Z = -100  # under everything drawn, fills included (but above the paper)
+
+
+class CrosshairLine(QGraphicsLineItem):
+    """One line of the Pen tool's big crosshair: 1 pixel thin at any zoom, not clickable,
+    never printed or saved."""
+
+    def __init__(self):
+        super().__init__()
+        pen = QPen(CROSSHAIR_COLOR, 1)
+        pen.setCosmetic(True)
+        self.setPen(pen)
+        self.setZValue(CROSSHAIR_Z)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def paint(self, painter, option, widget=None):
+        if self.scene() is not None and self.scene().printing:
+            return
+        painter.setRenderHint(QPainter.Antialiasing, False)  # sharp, not a blurred 2 px
+        painter.setPen(self.pen())
+        painter.drawLine(self.line())
 
 
 class CircuitView(QGraphicsView):
@@ -41,6 +65,7 @@ class CircuitView(QGraphicsView):
     tool_changed = Signal(str)  # tool key, whenever the tool changes (also from code)
     message = Signal(str)  # short message for the status bar (e.g. "area is not closed")
     title_block_clicked = Signal()  # double-click on the title block: edit it
+    symbol_name_requested = Signal(object)  # double-click on a symbol: give it another name
 
     def __init__(self, scene):
         super().__init__(scene)
@@ -88,7 +113,39 @@ class CircuitView(QGraphicsView):
         self._space = False
         self._whole_page = False  # showing the whole paper: kept so when the window resizes
         self._pan_last = None
+        self._crosshair: QPointF | None = None  # scene point of the big crosshair (Pen tool)
+        self._cross_lines: list[CrosshairLine] = []
         self.set_tool("select")
+
+    # --- the big crosshair (Pen tool): two lines across the whole drawing area ---
+    def set_crosshair(self, point: QPointF | None):
+        """Shows the crosshair through a scene point (None hides it). Its lines go across the
+        drawing area from edge to edge, so things line up easily; they stay in the window.
+        They lie under everything drawn, so the line being drawn is never hidden by them."""
+        scene = self.scene()
+        if point is None or (self._cross_lines and self._cross_lines[0].scene() is not scene):
+            for line in self._cross_lines:
+                if line.scene() is not None:
+                    line.scene().removeItem(line)
+            self._cross_lines = []
+        self._crosshair = None if point is None else QPointF(point)
+        if point is None:
+            return
+        if not self._cross_lines:
+            self._cross_lines = [CrosshairLine(), CrosshairLine()]
+            for line in self._cross_lines:
+                scene.addItem(line)
+        far = self.sceneRect().adjusted(-PAGE.width(), -PAGE.height(), PAGE.width(), PAGE.height())
+        horizontal, vertical = self._cross_lines
+        horizontal.setLine(far.left(), point.y(), far.right(), point.y())
+        vertical.setLine(point.x(), far.top(), point.x(), far.bottom())
+
+    def crosshair(self) -> QPointF | None:
+        return self._crosshair
+
+    def leaveEvent(self, event):
+        self.set_crosshair(None)  # the mouse left the drawing area: no crosshair
+        super().leaveEvent(event)
 
     # --- pages ---
     def set_page_scene(self, scene):

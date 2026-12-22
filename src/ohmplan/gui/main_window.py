@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 
 from ohmplan.gui import clipboard
 from ohmplan.gui.button_order import use_yes_first
-from ohmplan.gui.commands import FillShapesCommand
+from ohmplan.gui.commands import FillShapesCommand, RenameSymbolCommand
 from ohmplan.gui.icons import make_icon
 from ohmplan.gui.items import fillable
 from ohmplan.gui.mirror import mirror_items
@@ -43,7 +43,12 @@ from ohmplan.gui.symbol_panel import SymbolPanel
 from ohmplan.gui.title_block import TitleBlockDialog
 from ohmplan.gui.view import CircuitView
 from ohmplan.io.project_file import EXTENSION, ProjectError
-from ohmplan.io.symbol_library import SymbolError, SymbolLibrary
+from ohmplan.io.symbol_library import (
+    BUILTIN_DIR,
+    SymbolError,
+    SymbolLibrary,
+    builtin_is_editable,
+)
 
 APP_NAME = "OhmPlan"
 FILE_FILTER = f"OhmPlan projects (*{EXTENSION})"
@@ -231,7 +236,11 @@ class PageTabs(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, library_dir=None):
+    def __init__(self, library_dir=None, builtin_dir=None, builtin_editable=None):
+        """`library_dir`: the user's libraries (default: the app data folder).
+        `builtin_dir`: libraries that come with OhmPlan (default: in the program, but none when
+        a `library_dir` is given, as in tests); `builtin_editable` (default: only when running
+        from the project folder)."""
         super().__init__()
         use_yes_first()  # dialogs: Yes on the left, No on the right
         self.resize(1200, 800)
@@ -256,7 +265,13 @@ class MainWindow(QMainWindow):
         self._panel_closed = False  # closed by clicking the tool's button again
         self._last_shape = "rect"  # the Shapes button picks this one
 
-        self.library = SymbolLibrary(library_dir or default_library_dir())
+        if builtin_dir is None and library_dir is None:
+            builtin_dir = BUILTIN_DIR
+        if builtin_editable is None:
+            builtin_editable = builtin_dir is not None and builtin_is_editable(Path(builtin_dir))
+        self.library = SymbolLibrary(
+            library_dir or default_library_dir(), builtin_dir, builtin_editable
+        )
         self.symbol_panel = SymbolPanel(self.library, self.view)
         self.symbol_panel.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
         self.symbol_dock = QDockWidget("Symbols", self)
@@ -270,11 +285,13 @@ class MainWindow(QMainWindow):
         self._build_toolbar()
         self.view.tool_changed.connect(self._on_tool_changed)
         self.style_controls.changed.connect(self._update_side_panel)
+        self.side_panel.symbol.changed.connect(self._update_side_panel)
         self.style_controls.text_size_changed.connect(self.view.set_editor_text_size)
         self.style_controls.editing_text_size = self.view.editing_text_size
         self.view.text_editing.connect(self.style_controls.refresh)
         self.view.message.connect(lambda text: self.statusBar().showMessage(text, 6000))
         self.view.title_block_clicked.connect(self.title_block_dialog)
+        self.view.symbol_name_requested.connect(self.symbol_name_dialog)
         self.project.pages_changed.connect(self.page_tabs.refresh)
         self.project.current_changed.connect(self._on_page_shown)
         self.project.modified_changed.connect(lambda _m: self._update_title())
@@ -355,6 +372,7 @@ class MainWindow(QMainWindow):
     def _on_page_shown(self, index):
         self.view.set_page_scene(self.project.pages[index].scene)
         self.style_controls.set_scene(self.scene)
+        self.side_panel.symbol.set_scene(self.scene)
         self._update_side_panel()
         self.page_tabs.show_current(index)
 
@@ -409,6 +427,11 @@ class MainWindow(QMainWindow):
         bar.setStyleSheet("QToolBar { padding: 5px; spacing: 4px; }")
         self.addToolBar(bar)
 
+        symbols = self.symbol_dock.toggleViewAction()  # show/hide the Symbols panel
+        symbols.setIcon(make_icon("symbols"))
+        symbols.setToolTip("Symbol libraries (S)")
+        symbols.setShortcut("S")
+
         group = QActionGroup(self)
         group.setExclusionPolicy(QActionGroup.ExclusionPolicy.ExclusiveOptional)
         self._tool_actions = {}
@@ -427,6 +450,8 @@ class MainWindow(QMainWindow):
             if key in SHAPE_TOOLS:
                 self.addAction(action)  # its key works; its button is in the Shapes list
                 continue
+            if key == "text":  # the Symbol libraries button comes just before the Text one
+                bar.addAction(symbols)
             bar.addAction(action)
             if key == "dot":  # the Shapes button comes after the pen and the dot
                 self._shapes_action = QAction(make_icon("shapes"), "Shapes", self)
@@ -436,12 +461,6 @@ class MainWindow(QMainWindow):
                 bar.addAction(self._shapes_action)
         for key in SHAPE_TOOLS:
             self.side_panel.add_shape(key, self._tool_actions[key])
-
-        symbols = self.symbol_dock.toggleViewAction()  # show/hide the Symbols panel
-        symbols.setIcon(make_icon("symbols"))
-        symbols.setToolTip("Symbol libraries (S)")
-        symbols.setShortcut("S")
-        bar.addAction(symbols)
 
         bar.addSeparator()
 
@@ -572,6 +591,23 @@ class MainWindow(QMainWindow):
     def add_page(self, name=None):
         self.project.add_page(name, self.project.current + 1)
         self.view.fit_page()
+
+    def symbol_name_dialog(self, item):
+        """Asks for a placed symbol's name (E1, -Q2...)."""
+        text, ok = QInputDialog.getText(
+            self,
+            "Symbol name",
+            "Name of this symbol (for example E1).\nLeave it empty for no name.",
+            QLineEdit.Normal,
+            item.ref(),
+        )
+        if ok:
+            self.rename_symbol(item, text)
+
+    def rename_symbol(self, item, text: str):
+        text = " ".join(text.split())[:40]
+        if text != item.ref():
+            self.scene.undo_stack.push(RenameSymbolCommand(item, item.ref(), text))
 
     def title_block_dialog(self):
         """Edits the title block (company, project, drawn by, date) of every page."""

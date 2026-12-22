@@ -1,0 +1,52 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Leuchtstofflampe, allgemein",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -22.5,
+    -2.5
+   ],
+   "p2": [
+    16.25,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    -7.5
+   ],
+   "p2": [
+    16.25,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -22.5,
+    -7.5
+   ],
+   "p2": [
+    -22.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

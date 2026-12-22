@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QInputDialog,
+    QLabel,
     QLineEdit,
     QMenu,
     QMessageBox,
@@ -184,6 +185,11 @@ class SymbolPanel(QWidget):
         lib_buttons = QHBoxLayout()
         for btn in (new_btn, self.rename_btn, self.delete_btn):
             lib_buttons.addWidget(btn)
+        # says when the library comes with OhmPlan (and whether it can be changed here)
+        self.builtin_note = QLabel()
+        self.builtin_note.setWordWrap(True)
+        self.builtin_note.setStyleSheet("font-size: 11px;")
+        self.builtin_note.hide()
 
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search symbols...")
@@ -224,6 +230,7 @@ class SymbolPanel(QWidget):
         layout.setContentsMargins(6, 6, 6, 6)
         layout.addWidget(self.library_box)
         layout.addLayout(lib_buttons)
+        layout.addWidget(self.builtin_note)
         layout.addLayout(search_row)
         layout.addWidget(self.tree, 1)
         layout.addLayout(grid)
@@ -245,13 +252,35 @@ class SymbolPanel(QWidget):
         if match is not None:
             self.library_box.setCurrentText(match)
         self.library_box.blockSignals(False)
-        has = bool(names)
-        self.library_box.setEnabled(has)
-        self.rename_btn.setEnabled(has)
-        self.delete_btn.setEnabled(has)
-        self.folder_btn.setEnabled(has)
+        for i, name in enumerate(names):
+            if self.library.is_builtin(name):
+                self.library_box.setItemData(i, "Comes with OhmPlan", Qt.ToolTipRole)
+        self.library_box.blockSignals(False)
+        self.library_box.setEnabled(bool(names))
         self._open = set()
         self.reload()
+
+    def editable(self) -> bool:
+        """Whether the library shown can be changed (not a locked built-in one)."""
+        library = self.current_library
+        return library is not None and self.library.is_editable(library)
+
+    def _update_buttons(self):
+        library = self.current_library
+        builtin = library is not None and self.library.is_builtin(library)
+        editable = self.editable()
+        self.rename_btn.setEnabled(library is not None and not builtin)
+        self.delete_btn.setEnabled(library is not None and not builtin)
+        self.folder_btn.setEnabled(editable)
+        self.tree.setDragEnabled(editable)
+        self.builtin_note.setVisible(builtin)
+        if builtin and editable:
+            self.builtin_note.setText(
+                "Comes with OhmPlan. Changes are saved into the project folder: commit them "
+                "to share them."
+            )
+        elif builtin:
+            self.builtin_note.setText("Comes with OhmPlan: its symbols can be placed, not changed.")
 
     def create_library(self, name: str) -> str:
         name = self.library.create_library(name)
@@ -314,6 +343,7 @@ class SymbolPanel(QWidget):
     def reload(self, select=None):
         """Rebuilds the tree: folders first (closed, unless opened before), then the symbols
         that are not in a folder."""
+        self._update_buttons()
         name = self.current_library
         symbols = self.library.load(name) if name else []
         errors = list(self.library.errors)
@@ -349,7 +379,8 @@ class SymbolPanel(QWidget):
             row.setData(0, Qt.UserRole + 1, SYMBOL)
             row.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled)
             where = f"{sym.library} / {shown_path(sym.folder)}" if sym.folder else sym.library
-            row.setToolTip(0, f"{sym.name} ({where})")
+            fields = f"\nFields: {', '.join(sym.fields)}" if sym.fields else ""
+            row.setToolTip(0, f"{sym.name} ({where}){fields}")
             parent = self._folder_rows.get(sym.folder.casefold()) if sym.folder else None
             if parent is not None:
                 parent.addChild(row)
@@ -568,13 +599,21 @@ class SymbolPanel(QWidget):
         dialog = SaveSymbolDialog(
             self.window(),
             self.library,
-            self.library.libraries(),
-            self.current_library,
+            [n for n in self.library.libraries() if self.library.is_editable(n)],
+            self.current_library if self.editable() else None,
             self.current_folder(),
         )
         if dialog.exec() != QDialog.Accepted:
             return
         name, library, folder = dialog.values()
+        if not self.library.is_editable(library):
+            QMessageBox.warning(
+                self.window(),
+                "Symbol not saved",
+                f'"{library}" comes with OhmPlan and cannot be changed. Choose a library of '
+                "your own.",
+            )
+            return
         if self.library.find(library, name) is not None:
             answer = QMessageBox.question(
                 self.window(),
@@ -645,6 +684,11 @@ class SymbolPanel(QWidget):
         row = self.tree.itemAt(pos)
         menu = QMenu(self)
         symbol = self.symbol_of(row)
+        if not self.editable():  # a built-in library of the installed program
+            if symbol is not None:
+                menu.addAction("Export…").triggered.connect(lambda: self.export_dialog(symbol))
+                menu.exec(self.tree.viewport().mapToGlobal(pos))
+            return
         if row is not None and row.data(0, Qt.UserRole + 1) == FOLDER:
             folder = row.data(0, Qt.UserRole)
             sub = menu.addAction("New subfolder…")

@@ -20,35 +20,83 @@ from PySide6.QtWidgets import (
 
 from ohmplan.gui.commands import TransformItemsCommand
 from ohmplan.gui.constants import MM, on_paper, snap
-from ohmplan.gui.items import SELECTED_COLOR, TRANSFORMABLE, DotItem, WireItem
+from ohmplan.gui.items import (
+    SELECTED_COLOR,
+    TRANSFORMABLE,
+    ArrowItem,
+    DotItem,
+    SymbolItem,
+    WireItem,
+)
 
 SCALE, ROTATE = "scale", "rotate"
 ROTATE_COLOR = QColor("#e37400")
-HANDLE_SIZE = 12  # screen pixels, independent of zoom
-BOX_PAD = 8.0  # gap between the box and the elements (scene units), at least...
-HANDLE_GAP = 4  # ...half a handle plus this many screen pixels, so handles never cover them
+# Handles are sized by the selection as it looks on screen (small object, small handles), so
+# the box stays close to it and leaves its neighbours free. In screen pixels:
+HANDLE_MIN, HANDLE_MAX = 6.0, 11.0
+HANDLE_SHARE = 0.2  # of the selection's shorter side
+HANDLE_GAP = 1.5  # between a handle and the elements, so handles never cover them
+CLICK_PX = 4  # a handle moved less than this was clicked, not dragged
 MIN_SCALE = 0.1
 DOT_RESIZE_STEP = 0.25  # scene units: dots alone are resized in fine steps
 ANGLE_STEP = 15.0  # rotation snaps to 15°, with Shift to 1°
 
 
-class Handle(QGraphicsPathItem):
-    """Square handle = size, round orange handle = rotation."""
+def _is_plain_line(item) -> bool:
+    return isinstance(item, WireItem) and not isinstance(item, ArrowItem)
 
-    def __init__(self, manager, kind, index, is_rotate, pos, cursor):
+
+def _drawn_at(item, pos) -> bool:
+    """Whether something is really drawn at `pos`: for a symbol its lines or texts, not just
+    the empty space in its rectangle."""
+    if not isinstance(item, SymbolItem):
+        return True  # the click area of the other elements already follows what is drawn
+    if item.text_at(pos) is not None:
+        return True
+    return any(part.shape().contains(part.mapFromScene(pos)) for part in item.parts())
+
+
+def pick(scene, pos, transform, skip_selected=False):
+    """The element meant by a click at `pos`, or None. Where several overlap: the upper layer
+    (dots, lines, fills), then what is really drawn there, then the nearest, then the
+    smallest, then the one on top."""
+
+    def rank(item):
+        r = item.scene_bounds()
+        dx = max(r.left() - pos.x(), pos.x() - r.right(), 0.0)
+        dy = max(r.top() - pos.y(), pos.y() - r.bottom(), 0.0)
+        near = 0.0 if isinstance(item, SymbolItem) and item.text_at(pos) is not None else dx + dy
+        return (-item.zValue(), not _drawn_at(item, pos), round(near, 1), r.width() * r.height())
+
+    found = [
+        i
+        for i in scene.items(pos, Qt.IntersectsItemShape, Qt.DescendingOrder, transform)
+        if i.parentItem() is None  # parts of a symbol: the whole symbol is picked
+        and isinstance(i, TRANSFORMABLE)
+        and not (skip_selected and i.isSelected())
+    ]
+    return min(found, key=rank, default=None)  # (equal ones: the first, which is on top)
+
+
+class Handle(QGraphicsPathItem):
+    """Square handle = size, round orange handle = rotation. A click on it without dragging
+    selects the element lying under it, if there is one."""
+
+    def __init__(self, manager, kind, index, is_rotate, pos, cursor, size=HANDLE_MAX):
         super().__init__()
+        self._pressed = None  # where on screen, until the mouse has really moved
         self.manager = manager
         self.kind = kind  # "end" (of a line), "corner" or "side" (middle of a box side)
         self.index = index
         self.is_rotate = is_rotate
-        r = HANDLE_SIZE / 2
+        r = size / 2
         path = QPainterPath()
         if is_rotate:
             path.addEllipse(QPointF(0, 0), r, r)
         else:
-            path.addRect(-r, -r, HANDLE_SIZE, HANDLE_SIZE)
+            path.addRect(-r, -r, size, size)
         self.setPath(path)
-        self.setPen(QPen(ROTATE_COLOR if is_rotate else SELECTED_COLOR, 2))
+        self.setPen(QPen(ROTATE_COLOR if is_rotate else SELECTED_COLOR, 1.5))
         self.setBrush(QColor("#ffffff"))
         self.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
         self.setAcceptedMouseButtons(Qt.LeftButton)
@@ -58,17 +106,26 @@ class Handle(QGraphicsPathItem):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
+            self._pressed = event.screenPos()
             self.manager.begin_drag(self, event.scenePos())
             event.accept()
         else:
             event.ignore()
 
     def mouseMoveEvent(self, event):
+        if self._pressed is not None:
+            if (event.screenPos() - self._pressed).manhattanLength() <= CLICK_PX:
+                return
+            self._pressed = None
         pos = on_paper(event.scenePos())  # resizing stops at the edge of the paper
         self.manager.drag(pos, bool(event.modifiers() & Qt.ShiftModifier))
 
     def mouseReleaseEvent(self, event):
+        clicked, self._pressed = self._pressed is not None, None
         self.manager.end_drag()
+        if clicked:
+            add = bool(event.modifiers() & Qt.ControlModifier)
+            self.manager.select_under(event.scenePos(), add)
         event.accept()
 
 
@@ -118,6 +175,7 @@ class SelectionManager(QObject):
         self._box: Box | None = None
         self._label: Label | None = None
         self._drag = None
+        self._size = HANDLE_MAX  # of the handles now, in screen pixels
         # Handles are redrawn a moment later (several changes become one redraw)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -167,13 +225,34 @@ class SelectionManager(QObject):
         points = self._sides(rect) if handle.kind == "side" else self._corners(rect)
         return points[handle.index]
 
-    def _pad(self) -> float:
-        """Gap between the box and the elements. When zoomed out, the box moves further
-        out, so the handles (always the same size on screen) do not cover the elements:
-        a click on a selected line then grabs the line, not a handle."""
+    def _view_transform(self):
         views = self.scene.views()
-        zoom = views[0].transform().m11() if views else 1.0
-        return max(BOX_PAD, (HANDLE_SIZE / 2 + HANDLE_GAP) / max(zoom, 1e-6))
+        return views[0].transform() if views else QTransform()
+
+    def _zoom(self) -> float:
+        return max(self._view_transform().m11(), 1e-6)
+
+    def _fit_handles(self):
+        """Handle size for the selection as it is on screen now."""
+        r = self._tight()
+        # the shorter side; a flat selection (only level lines) has just its length
+        side = min((s for s in (r.width(), r.height()) if s > 1e-6), default=0.0)
+        self._size = min(HANDLE_MAX, max(HANDLE_MIN, side * self._zoom() * HANDLE_SHARE))
+
+    def _pad(self) -> float:
+        """Gap between the box and the elements: just enough that the handles (a fixed size
+        on screen) do not cover them, so a click on a selected line grabs the line."""
+        return (self._size / 2 + HANDLE_GAP) / self._zoom()
+
+    def select_under(self, pos, add=False):
+        """A handle was clicked, not dragged: selects the element lying under it, if any
+        (`add`: together with what is selected)."""
+        item = pick(self.scene, pos, self._view_transform(), skip_selected=True)
+        if item is None:
+            return
+        if not add:
+            self.scene.clearSelection()
+        item.setSelected(True)
 
     def _tight(self):
         """The exact bounds of the selected elements (no gap)."""
@@ -198,12 +277,15 @@ class SelectionManager(QObject):
         if not items:
             return
         rotate = self.mode == ROTATE
-        single_wire = len(items) == 1 and isinstance(items[0], WireItem)
+        self._fit_handles()
+        size = self._size
+        # one line: handles on its ends (an arrow gets a box instead: it resizes with its head)
+        single_wire = len(items) == 1 and _is_plain_line(items[0])
         if single_wire:
             line = items[0].line()
             cursor = Qt.PointingHandCursor if rotate else Qt.SizeAllCursor
             for i, p in enumerate((line.p1(), line.p2())):
-                self._handles.append(self._add(Handle(self, "end", i, rotate, p, cursor)))
+                self._handles.append(self._add(Handle(self, "end", i, rotate, p, cursor, size)))
         else:
             rect = self._bounds()
             self._box = self._add(Box())
@@ -211,11 +293,11 @@ class SelectionManager(QObject):
             cursors = [Qt.SizeFDiagCursor, Qt.SizeBDiagCursor] * 2
             for i, p in enumerate(self._corners(rect)):
                 cursor = Qt.PointingHandCursor if rotate else cursors[i]
-                self._handles.append(self._add(Handle(self, "corner", i, rotate, p, cursor)))
+                self._handles.append(self._add(Handle(self, "corner", i, rotate, p, cursor, size)))
             if not rotate:  # stretch in one direction only
                 cursors = [Qt.SizeVerCursor, Qt.SizeHorCursor] * 2
                 for i, p in enumerate(self._sides(rect)):
-                    handle = Handle(self, "side", i, False, p, cursors[i])
+                    handle = Handle(self, "side", i, False, p, cursors[i], size)
                     self._handles.append(self._add(handle))
 
     def _refresh_geometry(self):
@@ -224,7 +306,7 @@ class SelectionManager(QObject):
             self._box.setRect(rect)
             for h in self._handles:
                 h.setPos(self._handle_pos(rect, h))
-        elif len(self._items) == 1 and isinstance(self._items[0], WireItem):
+        elif len(self._items) == 1 and _is_plain_line(self._items[0]):
             line = self._items[0].line()
             for h in self._handles:
                 h.setPos(line.p1() if h.index == 0 else line.p2())

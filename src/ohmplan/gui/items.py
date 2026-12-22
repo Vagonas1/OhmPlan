@@ -1,7 +1,7 @@
 """Drawing elements on the canvas."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -783,18 +783,19 @@ ARROW_HEAD_PER_WIDTH = 2.0  # ...plus this many times the line width
 
 
 def arrow_head_size(width: float) -> float:
-    """Length of the arrowhead for a line width (scene units). It depends only on the width,
-    never on how long the arrow is: 0.25 mm line -> 3 mm, 0.5 -> 3.5, 1 -> 4.5, 2 -> 6.5 mm.
-    (For a bigger arrow, draw the head yourself, e.g. with the Triangle shape.)"""
+    """Length of a new arrow's head for a line width (scene units). It depends only on the
+    width, not on how long the arrow is: 0.25 mm line -> 3 mm, 0.5 -> 3.5, 1 -> 4.5, 2 -> 6.5
+    mm. Resizing the arrow afterwards scales its head with it (see ArrowItem)."""
     return ARROW_HEAD_BASE + ARROW_HEAD_PER_WIDTH * width
 
 
-def arrow_head(line: QLineF, width: float) -> QPainterPath:
-    """Filled arrowhead at the end (p2) of the line, always the same size for a line width."""
+def arrow_head(line: QLineF, width: float, scale: float = 1.0) -> QPainterPath:
+    """Filled arrowhead at the end (p2) of the line: the usual size for the line width,
+    times `scale` (an arrow that was made bigger or smaller)."""
     length = line.length()
     if length < 1e-6:
         return QPainterPath()
-    size = arrow_head_size(width)
+    size = arrow_head_size(width) * scale
     ux, uy = line.dx() / length, line.dy() / length
     tip = line.p2()
     base = QPointF(tip.x() - ux * size, tip.y() - uy * size)
@@ -806,15 +807,61 @@ def arrow_head(line: QLineF, width: float) -> QPainterPath:
     return path
 
 
+@dataclass(frozen=True)
+class ArrowGeom:
+    """An arrow: its line (the head is at p2) and how big its head is compared with the
+    usual size for its line width (1 = usual; resizing the arrow changes it)."""
+
+    line: QLineF
+    head: float = 1.0
+
+
 class ArrowItem(WireItem):
-    """A straight line with an arrowhead at its end. Never merged with plain lines."""
+    """A straight line with an arrowhead at its end. Never merged with plain lines.
+    Resized like a shape (box handles): the head grows and shrinks with it."""
 
     KIND = "arrow"
     ANGLE_MOD = 360  # turned by 180° it points the other way
 
+    def __init__(self, p1: QPointF, p2: QPointF, style: LineStyle | None = None, head=1.0):
+        super().__init__(p1, p2, style)
+        self._head = float(head)
+
+    @property
+    def head_scale(self) -> float:
+        return self._head
+
+    def _head_path(self) -> QPainterPath:
+        return arrow_head(self._line, self._style.width, self._head)
+
+    def geometry(self) -> ArrowGeom:
+        return ArrowGeom(self.line(), self._head)
+
+    def set_geometry(self, g: ArrowGeom):
+        self.prepareGeometryChange()
+        self._head = g.head
+        self.set_line(g.line)
+
+    @staticmethod
+    def mapped_geometry(g: ArrowGeom, transform: QTransform) -> ArrowGeom:
+        """The line is mapped; the head grows or shrinks with the area (turning and mirroring
+        keep its size, a stretch in one direction scales it by the square root)."""
+        factor = math.sqrt(
+            abs(transform.m11() * transform.m22() - transform.m12() * transform.m21())
+        )
+        return ArrowGeom(map_line(g.line, transform), round(g.head * factor, 4))
+
+    @staticmethod
+    def abs_angle(g: ArrowGeom) -> float:
+        return g.line.angle()
+
+    def scene_bounds(self) -> QRectF:
+        """The line and its head: the resize box goes around both."""
+        return super().scene_bounds().united(self._head_path().boundingRect())
+
     def _shaft(self) -> QLineF:
         """The line without the part under the head, so a wide line does not poke out."""
-        head = arrow_head(self._line, self._style.width)
+        head = self._head_path()
         if head.isEmpty():
             return QLineF(self._line)
         size = QLineF(self._line.p2(), head.pointAtPercent(0.5)).length()
@@ -825,15 +872,15 @@ class ArrowItem(WireItem):
     def boundingRect(self):
         m = max(self._style.width / 2, 8) + 8
         rect = QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
-        head = arrow_head(self._line, self._style.width).boundingRect()
+        head = self._head_path().boundingRect()
         g = (self._style.width + HALO_EXTRA) / 2 + 4  # the glow around the head
         return rect.united(head.adjusted(-g, -g, g, g))  # a short arrow: the head reaches back
 
     def shape(self):
-        return super().shape().united(arrow_head(self._line, self._style.width))
+        return super().shape().united(self._head_path())
 
     def paint(self, painter, option, widget=None):
-        head = arrow_head(self._line, self._style.width)
+        head = self._head_path()
         if self.isSelected():
             halo = QPen(HALO_COLOR, self._style.width + HALO_EXTRA)
             halo.setCapStyle(Qt.RoundCap)
@@ -1446,8 +1493,9 @@ def item_from_dict(d: dict):
         return SemicircleItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style)
     if d["type"] in ("line", "arrow"):
         style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
-        cls = ArrowItem if d["type"] == "arrow" else WireItem
-        return cls(QPointF(*d["p1"]), QPointF(*d["p2"]), style)
+        if d["type"] == "arrow":
+            return ArrowItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style, d.get("head", 1.0))
+        return WireItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style)
     item = TextItem(d["text"], QPointF(d["x"], d["y"]), d["color"], d["size"])
     item.set_geometry(TextGeom(d["x"], d["y"], d["angle"], d["size"]))
     return item
@@ -1478,16 +1526,107 @@ def _readable(text: "TextItem"):
             return
 
 
+REF_TEXT_SIZE = 10.0  # the name and fields of a placed symbol (E1, 16 A...): 2.5 mm high
+REF_GAP = 6.0  # their gap to the symbol (1.5 mm)
+MAX_FIELDS = 30
+TERMINAL_TEXT_SIZE = 8.0  # the contact numbers (13, 14...): 2 mm high
+TERMINAL_KEYS = ("t1", "t2")  # the number at the contact's first end and at its second end
+# contact numbers (DIN EN 60947): Schließer end in 3/4, Öffner in 1/2; the first digit counts
+CONTACT_NUMBERS = {
+    "NO": [("3", "4")] + [(f"{n}3", f"{n}4") for n in range(1, 10)],
+    "NC": [("1", "2")] + [(f"{n}1", f"{n}2") for n in range(1, 10)],
+}
+DEFAULT_CONTACT_NUMBERS = {"NO": ("13", "14"), "NC": ("11", "12")}
+
+
+@dataclass(frozen=True)
+class SymbolField:
+    """A value written next to a placed symbol, e.g. label "Nennstrom", value "16 A".
+    Only the value is shown on the drawing (when `show` and it is not empty).
+    `at`: where it was dragged to, as (dx, dy) of its left middle point from the symbol's
+    insertion point (None = placed on its own, under the name)."""
+
+    label: str
+    value: str = ""
+    show: bool = True
+    at: tuple[float, float] | None = None
+
+
+@dataclass(frozen=True)
+class SymbolTexts:
+    """The name of a placed symbol (E1), its fields and, for a Schließer or Öffner, its two
+    contact numbers (`terminals`, e.g. ("13", "14"); () = none). `ref_at`, `terminals_at`:
+    like SymbolField.at."""
+
+    ref: str = ""
+    ref_at: tuple[float, float] | None = None
+    fields: tuple[SymbolField, ...] = ()
+    terminals: tuple[str, ...] = ()
+    terminals_at: tuple = (None, None)
+    # the texts' own size: 1 = normal (2.5 mm name and values, 2 mm contact numbers); they
+    # also grow and shrink with the symbol
+    size: float = 1.0
+
+    def entries(self) -> list[tuple[object, str, tuple | None]]:
+        """What is shown, top to bottom: (key, text, at); key is "ref" or a field's index."""
+        out = []
+        if self.ref:
+            out.append(("ref", self.ref, self.ref_at))
+        for i, f in enumerate(self.fields):
+            if f.show and f.value.strip():
+                out.append((i, f.value.strip(), f.at))
+        for key, text, at in zip(TERMINAL_KEYS, self.terminals, self.terminals_at):
+            if text.strip():
+                out.append((key, text.strip(), at))
+        return out
+
+    def moved(self, key, at) -> "SymbolTexts":
+        """A copy with the text `key` at `at` (None = back to its own place)."""
+        at = None if at is None else (round(at[0], 3), round(at[1], 3))
+        if key == "ref":
+            return replace(self, ref_at=at)
+        if key in TERMINAL_KEYS:
+            ats = list(self.terminals_at)
+            ats[TERMINAL_KEYS.index(key)] = at
+            return replace(self, terminals_at=tuple(ats))
+        fields = list(self.fields)
+        fields[key] = replace(fields[key], at=at)
+        return replace(self, fields=tuple(fields))
+
+    def reset_positions(self) -> "SymbolTexts":
+        fields = tuple(replace(f, at=None) for f in self.fields)
+        return replace(self, ref_at=None, fields=fields, terminals_at=(None, None))
+
+
 class SymbolItem(QGraphicsItem):
     """A placed symbol. It is made of lines and text (children) that cannot be
     selected one by one: the symbol moves, scales and rotates as a whole,
-    around its insertion point."""
+    around its insertion point.
+
+    Its name (`ref`, e.g. E1) and the values of its fields (16 A, 30 mA...) are shown to the
+    right of it, one under the other, always upright and the same size, however the symbol
+    is turned, mirrored or scaled. Each can be dragged elsewhere; it then keeps its place
+    next to the symbol when the symbol moves."""
 
     ANGLE_MOD = 360
 
-    def __init__(self, definition, geom: SymbolGeom | None = None):
+    def __init__(
+        self,
+        definition,
+        geom: SymbolGeom | None = None,
+        ref: str = "",
+        texts: SymbolTexts | None = None,
+    ):
         super().__init__()
         self.definition = definition
+        if texts is None:  # a new symbol: the fields its library symbol asks for, still empty
+            labels = getattr(definition, "fields", ()) or ()
+            numbers = DEFAULT_CONTACT_NUMBERS.get(getattr(definition, "contact", ""), ())
+            fields = tuple(SymbolField(label) for label in labels)
+            texts = SymbolTexts(ref, None, fields, numbers)
+        self._texts = SymbolTexts()
+        self._labels: list[tuple[object, TextItem]] = []  # (key, text) shown next to it
+        self._labels_rect: QRectF | None = None  # where they are, in the symbol's coordinates
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
         rect = None
         for d in definition.items:
@@ -1499,6 +1638,142 @@ class SymbolItem(QGraphicsItem):
             rect = r if rect is None else rect.united(r)
         self._rect = rect if rect is not None else QRectF(-10, -10, 20, 20)
         self.set_geometry(geom or SymbolGeom(0.0, 0.0))
+        self.set_texts(texts)
+
+    # --- its name (Betriebsmittelkennzeichen) and fields ---
+    def ref(self) -> str:
+        return self._texts.ref
+
+    def set_ref(self, text: str):
+        """Shows `text` as the symbol's name ("" = no name); a dragged name keeps its place."""
+        self.set_texts(replace(self._texts, ref=(text or "").strip()))
+
+    def texts(self) -> SymbolTexts:
+        return self._texts
+
+    def fields(self) -> tuple[SymbolField, ...]:
+        return self._texts.fields
+
+    def set_texts(self, texts: SymbolTexts):
+        old = [(key, label.text()) for key, label in self._labels]
+        self._texts = texts
+        shown = [(key, text) for key, text, _at in texts.entries()]
+        if shown != old:
+            self.prepareGeometryChange()
+            for _key, label in self._labels:
+                if label.scene() is not None:
+                    label.scene().removeItem(label)
+                label.setParentItem(None)
+            self._labels = []
+            for key, text in shown:
+                size = TERMINAL_TEXT_SIZE if key in TERMINAL_KEYS else REF_TEXT_SIZE
+                label = TextItem(text, QPointF(0, 0), size=size)
+                label.setFlag(QGraphicsItem.ItemIsSelectable, False)
+                label.setAcceptedMouseButtons(Qt.NoButton)
+                label.setParentItem(self)
+                self._labels.append((key, label))
+        self._place_texts()
+
+    def _label(self, key) -> TextItem | None:
+        return next((label for k, label in self._labels if k == key), None)
+
+    def text_bounds(self, key) -> QRectF | None:
+        """Where a shown text ("ref" or a field's index) is on the paper, or None."""
+        label = self._label(key)
+        return None if label is None else label.mapRectToScene(label.tight_rect())
+
+    def ref_bounds(self) -> QRectF | None:
+        """Where the name is on the paper (scene coordinates), or None."""
+        return self.text_bounds("ref")
+
+    def text_at(self, point: QPointF):
+        """The key of the text shown at a scene point, or None."""
+        for key, label in reversed(self._labels):
+            if label.mapRectToScene(label.tight_rect()).adjusted(-1, -1, 1, 1).contains(point):
+                return key
+        return None
+
+    def text_offset(self, spot: QPointF) -> tuple[float, float]:
+        """A scene point as a dragged text's place: from the insertion point, at scale 1
+        (so it grows with the symbol)."""
+        d = spot - self.scenePos()
+        s = abs(self.scale()) or 1.0
+        return (d.x() / s, d.y() / s)
+
+    def text_anchor(self, key) -> QPointF:
+        """The left middle point of a shown text (scene coordinates)."""
+        r = self.text_bounds(key)
+        return QPointF(r.left(), r.center().y())
+
+    def parts(self) -> list:
+        """The symbol's own drawing: its children without the name and fields."""
+        labels = {id(label) for _key, label in self._labels}
+        return [c for c in self.childItems() if id(c) not in labels]
+
+    def _place_texts(self):
+        """Each text upright, sized by the symbol's scale times the texts' own size: where it
+        was dragged to (that spot grows with the symbol too), or (not dragged) the name
+        and values to the right of the symbol, one under the other, the group centered on the
+        symbol, and the contact numbers at its two ends: left of its top and bottom (a
+        standing contact) or above its left and right end (a lying one)."""
+        if not self._labels:
+            if self._labels_rect is not None:
+                self.prepareGeometryChange()
+                self._labels_rect = None
+            return
+        parent, ok = self.sceneTransform().inverted()
+        if not ok:
+            return
+        box = self.mapRectToScene(self._rect)
+        origin = self.scenePos()
+        grow = abs(self.scale())  # dragged spots and gaps grow with the symbol
+        f = grow * self._texts.size  # the texts grow with the symbol and their own size
+        gap = REF_GAP * grow
+        k = REF_TEXT_SIZE / FONT_PX * f
+        ats = {key: at for key, _text, at in self._texts.entries()}
+        free = [
+            key for key, _label in self._labels if ats.get(key) is None and key not in TERMINAL_KEYS
+        ]
+        step = max(
+            (
+                label.tight_rect().height() * k
+                for key, label in self._labels
+                if key not in TERMINAL_KEYS
+            ),
+            default=0,
+        )
+        top = box.center().y() - step * len(free) / 2 + step / 2
+        standing = box.height() >= box.width()
+        self.prepareGeometryChange()
+        rect = None
+        for key, label in self._labels:
+            kk = (TERMINAL_TEXT_SIZE if key in TERMINAL_KEYS else REF_TEXT_SIZE) / FONT_PX * f
+            width = label.tight_rect().width() * kk
+            height = label.tight_rect().height() * kk
+            at = ats.get(key)
+            if at is None and key in TERMINAL_KEYS:
+                first = key == TERMINAL_KEYS[0]
+                if standing:
+                    left = box.left() - gap / 2 - width
+                    middle = box.top() + height / 2 if first else box.bottom() - height / 2
+                else:
+                    left = box.left() if first else box.right() - width
+                    middle = box.top() - gap / 2 - height / 2
+            elif at is None:
+                left, middle = box.right() + gap, top + step * free.index(key)
+            else:
+                left, middle = origin.x() + at[0] * grow, origin.y() + at[1] * grow
+            # local -> scene must be: scale(k) (the label's own scale, applied first by Qt),
+            # then the size factor, then move to the spot, with nothing of the symbol's turn,
+            # mirror or scale
+            label.setTransform(
+                QTransform.fromScale(f, f)
+                * QTransform.fromTranslate(left + width / 2, middle)
+                * parent
+            )
+            r = label.mapRectToParent(label.tight_rect())
+            rect = r if rect is None else rect.united(r)
+        self._labels_rect = rect
 
     # --- shared API for moving/scaling/rotating ---
     def geometry(self) -> SymbolGeom:
@@ -1516,11 +1791,13 @@ class SymbolItem(QGraphicsItem):
         self._mirror = g.mirror
         flip = QTransform.fromScale(-1, 1) if g.mirror else QTransform()
         self.setTransform(flip)
-        for child in self.childItems():
+        for child in self.parts():
             if isinstance(child, TextItem):
                 child.setTransform(QTransform())
                 if g.mirror:
                     _readable(child)
+        if getattr(self, "_labels", None):
+            self._place_texts()
 
     @staticmethod
     def mapped_geometry(g: SymbolGeom, transform: QTransform) -> SymbolGeom:
@@ -1544,11 +1821,16 @@ class SymbolItem(QGraphicsItem):
 
     # --- Qt ---
     def boundingRect(self):
-        return self._rect.adjusted(-8, -8, 8, 8)
+        rect = self._rect.adjusted(-8, -8, 8, 8)
+        if self._labels_rect is None:
+            return rect
+        return rect.united(self._labels_rect.adjusted(-2, -2, 2, 2))
 
     def shape(self):
         path = QPainterPath()
         path.addRect(self._rect.adjusted(-3, -3, 3, 3))  # click anywhere inside the symbol box
+        for _key, label in self._labels:  # or on its name and values
+            path.addRect(label.mapRectToParent(label.tight_rect()).adjusted(-1, -1, 1, 1))
         return path
 
     def paint(self, painter, option, widget=None):

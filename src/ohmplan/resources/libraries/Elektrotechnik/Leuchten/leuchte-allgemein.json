@@ -1,0 +1,44 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Leuchte, allgemein",
+ "items": [
+  {
+   "type": "cross",
+   "p": [
+    [
+     -15.0,
+     -3.75
+    ],
+    [
+     -5.0,
+     -3.75
+    ],
+    [
+     -5.0,
+     3.75
+    ],
+    [
+     -15.0,
+     3.75
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    -10.0,
+    0.0
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

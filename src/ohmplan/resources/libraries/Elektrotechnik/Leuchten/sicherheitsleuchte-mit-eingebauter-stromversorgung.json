@@ -1,0 +1,101 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Sicherheitsleuchte mit eingebauter Stromversorgung",
+ "items": [
+  {
+   "type": "dot",
+   "c": [
+    7.25,
+    -3.25
+   ],
+   "color": "#1a1a1a",
+   "r": 1.75
+  },
+  {
+   "type": "cross",
+   "p": [
+    [
+     2.25,
+     -7.0
+    ],
+    [
+     12.25,
+     -7.0
+    ],
+    [
+     12.25,
+     0.5
+    ],
+    [
+     2.25,
+     0.5
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.25,
+    -11.25
+   ],
+   "p2": [
+    -1.25,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    -11.25
+   ],
+   "p2": [
+    -1.25,
+    -11.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.25,
+    5.0
+   ],
+   "p2": [
+    16.25,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    5.0
+   ],
+   "p2": [
+    16.25,
+    -11.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

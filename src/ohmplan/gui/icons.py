@@ -115,11 +115,9 @@ def _arrow(p):
 
 
 def _shapes(p):
-    """The Shapes button: a circle, a square and a triangle."""
-    p.drawEllipse(QRectF(6, 6, 24, 24))
-    p.drawRect(QRectF(34, 34, 22, 22))
-    _poly(p, [(46, 6), (58, 28), (34, 28)])
-    p.drawLine(QLineF(8, 48, 28, 48))
+    """The Shapes button: a square and a triangle, overlapping a little."""
+    p.drawRect(QRectF(8, 24, 30, 30))
+    _poly(p, [(42, 8), (58, 40), (26, 40)])
 
 
 def _curve(p):
@@ -129,10 +127,31 @@ def _curve(p):
 
 
 def _bucket(p):
-    p.drawPolygon(QPolygonF([QPointF(10, 30), QPointF(28, 12), QPointF(46, 30), QPointF(28, 48)]))
-    p.drawLine(QPointF(10, 30), QPointF(46, 30))
-    p.drawLine(QPointF(52, 38), QPointF(52, 46))
-    p.drawEllipse(QRectF(48, 46, 8, 8))
+    """A paint bucket tipped over to the right, with paint pouring from its lip."""
+    pen = p.pen()
+    p.save()
+    p.translate(24, 30)
+    p.rotate(40)  # tipped to the right: the opening faces up and to the right
+    body = QPainterPath(QPointF(-14, -6))
+    body.lineTo(-10, 15)
+    body.arcTo(QRectF(-10, 11, 20, 8), 180, 180)  # the round bottom
+    body.lineTo(14, -6)
+    p.drawPath(body)
+    p.drawEllipse(QRectF(-14, -10, 28, 8))  # the opening
+    handle = QPen(pen)
+    handle.setWidthF(pen.widthF() * 0.7)
+    p.setPen(handle)
+    p.drawArc(QRectF(-15, -25, 30, 30), 15 * 16, 150 * 16)
+    p.restore()
+    p.setPen(Qt.NoPen)
+    p.setBrush(_ink())
+    paint = QPainterPath(QPointF(37, 31))  # from the lip down into a drop
+    paint.cubicTo(QPointF(44, 33), QPointF(48, 38), QPointF(49, 45))
+    paint.cubicTo(QPointF(55, 49), QPointF(55, 58), QPointF(49, 58))
+    paint.cubicTo(QPointF(43, 58), QPointF(42, 51), QPointF(46, 46))
+    paint.cubicTo(QPointF(45, 41), QPointF(41, 37), QPointF(35, 35))
+    paint.closeSubpath()
+    p.drawPath(paint)
 
 
 def _text(p):

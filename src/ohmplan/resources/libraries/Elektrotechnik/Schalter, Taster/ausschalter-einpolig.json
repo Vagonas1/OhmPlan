@@ -1,0 +1,49 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Ausschalter, einpolig",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -6.0,
+    -3.75
+   ],
+   "p2": [
+    3.75,
+    -16.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    3.75,
+    -16.25
+   ],
+   "p2": [
+    7.5,
+    -13.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    -10.0,
+    1.25
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

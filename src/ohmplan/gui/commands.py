@@ -88,6 +88,38 @@ class TextColorCommand(QUndoCommand):
             item.set_color(color)
 
 
+class SymbolTextsCommand(QUndoCommand):
+    """A placed symbol's name and fields change (a text moved, a value typed...)."""
+
+    def __init__(self, item, old, new, text="Change symbol"):
+        super().__init__(text)
+        self.item = item
+        self.old = old
+        self.new = new
+
+    def redo(self):
+        self.item.set_texts(self.new)
+
+    def undo(self):
+        self.item.set_texts(self.old)
+
+
+class RenameSymbolCommand(QUndoCommand):
+    """A placed symbol gets another name (E1 -> E5)."""
+
+    def __init__(self, item, old_ref, new_ref):
+        super().__init__("Rename symbol")
+        self.item = item
+        self.old_ref = old_ref
+        self.new_ref = new_ref
+
+    def redo(self):
+        self.item.set_ref(self.new_ref)
+
+    def undo(self):
+        self.item.set_ref(self.old_ref)
+
+
 class ChangeTextCommand(QUndoCommand):
     def __init__(self, item, old_text, new_text):
         super().__init__("Edit text")

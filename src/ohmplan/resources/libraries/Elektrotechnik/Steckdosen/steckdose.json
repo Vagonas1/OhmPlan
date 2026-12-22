@@ -1,0 +1,37 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Steckdose",
+ "items": [
+  {
+   "type": "semicircle",
+   "p1": [
+    -12.5,
+    10.0
+   ],
+   "p2": [
+    7.5,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.5,
+    0.0
+   ],
+   "p2": [
+    -2.5,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

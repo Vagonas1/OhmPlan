@@ -11,7 +11,7 @@ own libraries, and print clean pages with a frame and title block.
 ![Qt for Python](https://img.shields.io/badge/GUI-PySide6%20(Qt%206)-41cd52)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
-![A contactor control circuit drawn with OhmPlan](docs/images/screenshot.png)
+![The electrical plan of a small flat, drawn with OhmPlan](docs/images/screenshot.png)
 
 ## Features
 
@@ -36,7 +36,15 @@ own libraries, and print clean pages with a frame and title block.
 
 ### Symbol libraries
 - Keep your own symbols in named libraries, sorted into folders and subfolders (up to 3
-  levels deep).
+  levels deep). The built-in library **Elektrotechnik** comes with OhmPlan.
+- Name each placed symbol yourself, with its letter and number (e.g. -E1, -Q2): type it in the
+  panel on the right, or double-click the symbol. The name is shown next to the symbol.
+- Click a placed symbol to see its name and fields in the panel on the right. Fields hold
+  values such as Nennstrom 16 A or Bemessungsfehlerstrom 30 mA; the ticked values are written
+  next to the symbol. Drag the name or a value on the drawing to move it (Shift: off the
+  grid); it then moves along with the symbol. The name and values grow and
+  shrink with the symbol when it is scaled; **Text size** in the panel makes them bigger or
+  smaller on their own.
 - Select part of a drawing and save it as a symbol. Placed symbols can be exploded back into
   parts, edited and saved again.
 - A drawing keeps a copy of each symbol it uses, so it always opens the same way, even after
@@ -70,7 +78,7 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | Key | Action |
 | --- | --- |
 | V | Select |
-| W | Pen: click point after point (L-shaped paths), right click or Esc to stop (Shift: any angle) |
+| W | Pen: click point after point (L-shaped paths), right click or Esc to stop (Shift: any angle); a big crosshair across the drawing area helps line things up |
 | D | Dot: a filled connection dot where lines touch (click on each point) |
 | K | Circle, from its center out (click the center, then a point on the circle) |
 | E | Ellipse (oval), corner to corner (Shift: perfect circle) |

@@ -1,0 +1,41 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Elektrogerät, allgemein",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -10.0
+    ],
+    [
+     15.0,
+     -10.0
+    ],
+    [
+     15.0,
+     25.0
+    ],
+    [
+     -20.0,
+     25.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "E",
+   "x": -2.358,
+   "y": 6.033,
+   "angle": 0.0,
+   "size": 14.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}

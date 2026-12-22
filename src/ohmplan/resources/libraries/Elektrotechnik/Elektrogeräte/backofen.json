@@ -1,0 +1,55 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Backofen",
+ "items": [
+  {
+   "type": "dot",
+   "c": [
+    -7.5,
+    11.25
+   ],
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -25.0,
+     -10.0
+    ],
+    [
+     10.0,
+     -10.0
+    ],
+    [
+     10.0,
+     25.0
+    ],
+    [
+     -25.0,
+     25.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -25.0,
+    -1.25
+   ],
+   "p2": [
+    10.0,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Wechselschalter, einpolig",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    -20.0
+   ],
+   "p2": [
+    18.75,
+    -17.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    1.25,
+    -2.5
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.0,
+    3.75
+   ],
+   "p2": [
+    -11.75,
+    16.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    5.25,
+    -7.5
+   ],
+   "p2": [
+    15.0,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.5,
+    13.5
+   ],
+   "p2": [
+    -11.75,
+    16.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

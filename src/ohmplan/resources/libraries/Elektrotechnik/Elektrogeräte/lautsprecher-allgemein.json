@@ -1,0 +1,112 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Lautsprecher, allgemein",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -0.024
+   ],
+   "p2": [
+    -3.349,
+    -0.024
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -3.425,
+    16.298
+   ],
+   "p2": [
+    -3.425,
+    -0.138
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -0.138
+   ],
+   "p2": [
+    -10.0,
+    16.298
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -3.425,
+    16.298
+   ],
+   "p2": [
+    9.723,
+    26.981
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -3.425,
+    -0.138
+   ],
+   "p2": [
+    9.723,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    16.298
+   ],
+   "p2": [
+    -3.425,
+    16.298
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    9.723,
+    26.981
+   ],
+   "p2": [
+    9.723,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

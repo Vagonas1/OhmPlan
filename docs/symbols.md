@@ -22,7 +22,18 @@ Symbols are kept in **libraries** that you create and name yourself in the Symbo
 - **Explode symbol** turns a placed symbol back into lines and text, so it can be edited and
   saved again.
 
-There are no built-in symbols: every library is yours.
+### The built-in library
+
+**Elektrotechnik** comes with OhmPlan and is listed first. Its files are in the program, in
+`src/ohmplan/resources/libraries/Elektrotechnik`.
+
+- In an installed OhmPlan it is **read-only**: its symbols can be placed and exported, but not
+  changed. To change one, copy it into a library of your own.
+- Run from the project folder (`uv run ohmplan`), it can be **edited in the app** like your own
+  libraries: new symbols, folders and changes are saved straight into the project folder,
+  ready to be committed. It can never be renamed or deleted from the app.
+
+A library of your own with the same name is hidden by the built-in one.
 
 ### Where the files are
 
@@ -57,6 +68,11 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 }
 ```
 
+- Optional `"fields"`: the fields every placed copy gets, empty, e.g.
+  `["Nennstrom", "Charakteristik"]` (at most 20, each one line of at most 60 characters).
+  Optional `"contact"`: `"NO"` for a Schließer or `"NC"` for an Öffner: placed copies start
+  with contact numbers (13 / 14 or 11 / 12). Both can only be written in the file; in the
+  program, fields are added to the placed symbol, in the panel on the right.
 - Coordinates are in scene units: **1 mm = 4 units**; the main grid is 5 mm = 20.
 - Point (0, 0) is the symbol's **insertion point**: the mouse holds the symbol by it when
   placing, and the symbol rotates around it. When saved from the program it is the middle of
@@ -87,8 +103,10 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
   `ellipse`), `start` = where the arc begins and `span` = how far it goes, in degrees
   (counterclockwise from the right side of the box; a negative `span` goes clockwise, at
   most ±360). Plus the line style; no `fill`.
-- `arrow`: like `line` (`p1`, `p2`, style); the arrowhead is at `p2`. Its size depends only on
-  the line width (2.5 mm + 2 × width: 3 mm for a 0.25 mm line, the default), not on the arrow's length.
+- `arrow`: like `line` (`p1`, `p2`, style); the arrowhead is at `p2`. A new arrow's head size
+  depends only on the line width (2.5 mm + 2 × width: 3 mm for a 0.25 mm line, the default), not on
+  the arrow's length. An arrow that was resized has `head`: its head size compared with that usual
+  size (2 = twice as big). Leave it out for the usual size.
 - `rect`: `p` = its 4 corners in order (a rectangle or square, outline only), and the same
   style fields as a line. Made by the Rectangle tool (Q; Shift = square).
 - `curve`: `p` = exactly 4 points of a cubic Bézier curve (start, two control points, end), and
@@ -131,3 +149,14 @@ Page elements are the same as in symbol files, plus placed symbols (`"type": "sy
 placed symbol carries a copy of its drawing (`items`), so a project always opens the same way,
 even after the symbol was changed or deleted from its library. A mirrored symbol has `"mirror": true`: it is
 mirrored left-right first, then turned by `angle`.
+
+A placed symbol can also have a name (`"ref": "F1"`) and fields:
+`"fields": [{"label": "Nennstrom", "value": "16 A"}, {"label": "Charakteristik", "value": "B",
+"show": false}]`. Values with `"show": false` are kept but not drawn. A name or value that was
+dragged has its place as `"ref_at"` or `"at"`: `[dx, dy]` of its left middle point from the
+symbol's insertion point, upright on the paper whatever the symbol's turn. Without it, the
+texts stand to the right of the symbol, one under the other.
+
+Its two contact numbers are `"terminals": ["13", "14"]`, written at its two ends (with
+`"contact": "NO"` or `"NC"` if the library symbol has it); dragged ones have
+`"terminals_at": [[dx, dy] or null, [dx, dy] or null]`.

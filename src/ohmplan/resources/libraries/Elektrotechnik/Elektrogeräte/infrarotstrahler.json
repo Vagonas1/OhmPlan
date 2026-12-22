@@ -1,0 +1,142 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Infrarotstrahler",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -10.0
+   ],
+   "p2": [
+    -34.75,
+    23.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    25.0,
+    5.0
+   ],
+   "p2": [
+    42.5,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    25.0,
+    -1.25
+   ],
+   "p2": [
+    25.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -16.25,
+    10.0
+   ],
+   "p2": [
+    -16.25,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -16.25,
+    -1.25
+   ],
+   "p2": [
+    25.0,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    25.0,
+    10.0
+   ],
+   "p2": [
+    -16.25,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    28.75,
+    -10.0
+   ],
+   "p2": [
+    43.5,
+    23.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -33.75,
+    5.0
+   ],
+   "p2": [
+    -16.25,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -10.0
+   ],
+   "p2": [
+    28.75,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

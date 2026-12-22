@@ -1,8 +1,8 @@
 """The panel on the right of the drawing.
 
-It shows the shapes (when the Shapes button is used) and the line options: thickness, shape
-and color (while drawing, or when lines and shapes are selected), and hides when neither
-applies. It floats over the drawing's right edge, its full height, so the drawing never moves
+It shows the shapes (when the Shapes button is used), a selected symbol's name and fields,
+and the line options: thickness, shape and color (while drawing, or when lines and shapes
+are selected), and hides when none applies. It floats over the drawing's right edge, its full height, so the drawing never moves
 when it opens.
 """
 
@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from ohmplan.gui.style_controls import StyleControls, heading
+from ohmplan.gui.symbol_props import SymbolProps
 
 # tools listed under Shapes, in this order
 SHAPE_TOOLS = (
@@ -63,6 +64,9 @@ class SidePanel(QFrame):
         self.shape_buttons: dict[str, QToolButton] = {}
         layout.addWidget(self.shapes_box)
 
+        self.symbol = SymbolProps(scene)
+        layout.addWidget(self.symbol)
+
         self.style = StyleControls(scene)
         layout.addWidget(self.style)
         layout.addStretch(1)
@@ -98,9 +102,11 @@ class SidePanel(QFrame):
             elif tool_key in COLOR_TOOLS:
                 mode = "color"
         self.shapes_box.setVisible(shapes)
+        symbol = self.symbol.item is not None
+        self.symbol.setVisible(symbol)
         text = tool_key == "text" or self.style.has_selected_text()
         self.style.text_box.setVisible(text)
         self.style.setVisible(mode is not None)
         if mode is not None and mode != self.style.mode:
             self.style.set_mode(mode)
-        return shapes or mode is not None
+        return shapes or symbol or mode is not None
