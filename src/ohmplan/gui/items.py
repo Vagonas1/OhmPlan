@@ -16,7 +16,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QGraphicsItem
 
-from ohmplan.gui.style import LineStyle
+from ohmplan.gui.style import SOLID, LineStyle
 
 SELECTED_COLOR = QColor("#1a73e8")
 CLICK_MARGIN_PX = 4.0  # a click this close to a line (in screen pixels) still picks it
@@ -53,22 +53,20 @@ def map_line(line: QLineF, transform: QTransform) -> QLineF:
 
 
 def draw_line(painter, line: QLineF, style: LineStyle):
-    painter.setPen(style.pen())
-    painter.drawLine(line)
-    stripe = style.stripe_pen()  # two-color: stripes of the second color over the base
-    if stripe is not None:
-        painter.setPen(stripe)
-        painter.drawLine(line)
+    for pen, piece in style.line_strokes(line):
+        painter.setPen(pen)
+        painter.drawLine(piece)
 
 
 def draw_circle(painter, center: QPointF, radius: float, style: LineStyle):
     painter.setBrush(Qt.NoBrush)
-    painter.setPen(style.pen())
-    painter.drawEllipse(center, radius, radius)
-    stripe = style.stripe_pen()
-    if stripe is not None:
-        painter.setPen(stripe)
+    if style.dash == SOLID:
+        painter.setPen(style.pen())
         painter.drawEllipse(center, radius, radius)
+        return
+    path = QPainterPath()
+    path.addEllipse(center, radius, radius)
+    draw_path(painter, path, style)
 
 
 class CirclePreview(QGraphicsItem):
@@ -497,12 +495,9 @@ def curve_path(pts) -> QPainterPath:
 
 def draw_path(painter, path: QPainterPath, style: LineStyle):
     painter.setBrush(Qt.NoBrush)
-    painter.setPen(style.pen())
-    painter.drawPath(path)
-    stripe = style.stripe_pen()
-    if stripe is not None:
-        painter.setPen(stripe)
-        painter.drawPath(path)
+    for pen, piece in style.path_strokes(path):
+        painter.setPen(pen)
+        painter.drawPath(piece)
 
 
 def rect_corners(p1: QPointF, p2: QPointF) -> tuple[tuple[float, float], ...]:
@@ -525,15 +520,10 @@ def rect_path(pts) -> QPainterPath:
 def draw_closed(painter, path: QPainterPath, style: LineStyle):
     """Like draw_path, but with sharp corners (a rectangle should not look rounded)."""
     painter.setBrush(Qt.NoBrush)
-    pen = style.pen()
-    pen.setJoinStyle(Qt.MiterJoin)
-    painter.setPen(pen)
-    painter.drawPath(path)
-    stripe = style.stripe_pen()
-    if stripe is not None:
-        stripe.setJoinStyle(Qt.MiterJoin)
-        painter.setPen(stripe)
-        painter.drawPath(path)
+    for pen, piece in style.path_strokes(path):
+        pen.setJoinStyle(Qt.MiterJoin)
+        painter.setPen(pen)
+        painter.drawPath(piece)
 
 
 class RectPreview(QGraphicsItem):
@@ -1377,13 +1367,19 @@ class DotItem(QGraphicsItem):
         painter.drawEllipse(self._center, self._radius, self._radius)
 
 
+def _style_from(d: dict) -> LineStyle:
+    return LineStyle(
+        d["color"], d["width"], d["dash"], d["color2"], d.get("dash_on"), d.get("dash_off")
+    )
+
+
 def item_from_dict(d: dict):
     """Makes a line, circle, text... from a (validated) element record."""
     if d["type"] == "curve":
-        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        style = _style_from(d)
         return CurveItem(d["p"], style)
     if d["type"] == "arc":
-        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        style = _style_from(d)
         pts = tuple((float(x), float(y)) for x, y in d["p"])
         return ArcItem(ArcGeom(pts, float(d["start"]), float(d["span"])), style)
     if d["type"] == "fill":
@@ -1391,16 +1387,16 @@ def item_from_dict(d: dict):
     if d["type"] == "dot":
         return DotItem(QPointF(*d["c"]), d["color"], d.get("r", DOT_RADIUS))
     if d["type"] == "circle":
-        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        style = _style_from(d)
         return CircleItem(QPointF(*d["c"]), d["r"], style, d.get("fill"))
     if d["type"] in BOX_SHAPES:
-        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        style = _style_from(d)
         return BOX_SHAPES[d["type"]](d["p"], style, d.get("fill"))
     if d["type"] == "semicircle":
-        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        style = _style_from(d)
         return SemicircleItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style)
     if d["type"] in ("line", "arrow"):
-        style = LineStyle(d["color"], d["width"], d["dash"], d["color2"])
+        style = _style_from(d)
         if d["type"] == "arrow":
             return ArrowItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style, d.get("head", 1.0))
         return WireItem(QPointF(*d["p1"]), QPointF(*d["p2"]), style)

@@ -24,11 +24,17 @@ own libraries, and print clean pages with a frame and title block.
   continue each other with the same look are merged into one.
 - Line thickness, line shape (solid, dashed, dotted, two-color stripes, dashes or dots) and
   color in a panel next to the drawing, for new lines and for the selection.
+- Dashes and dots fit the line: it always starts and ends with a whole dash, however short it
+  is, and corners are closed. Continue a dashed line and its dashes are spaced anew. Set the
+  length of the dashes and the gaps in the panel (in steps of 0.25 mm).
 - Everything stays on the paper: lines and shapes stop at its edge.
 
 ### Editing
 - Selected elements get handles: the corners resize, the sides stretch. Click the selection
   again to rotate it.
+- Guides while you place, paste or move something: they show the distance to its neighbours
+  in mm and snap it to equal distances and into line with them, measured from wire to wire.
+  Hold Shift to switch them off.
 - Explode a rectangle, triangle, diamond, hexagon or X into separate lines, to change one side
   on its own, e.g. a wall of a room.
 - Turn (R) and mirror (M, Shift+M) the selection, or a symbol or copy while you place it.

@@ -80,7 +80,8 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 - `line`: `p1`, `p2` (required); `color` (`#rrggbb`), `width`, `dash`
   (`solid`, `dashed`, `dotted`, `striped`, `dashed2`, `dotted2`), `color2` (the second
   color: the stripes of `striped`, the gaps between the dashes of `dashed2` and between the
-  dots of `dotted2`).
+  dots of `dotted2`). Optional `dash_on` (length of a dash or stripe) and `dash_off` (the gap;
+  for dots, from dot to dot), 0.1 to 1000 units; without them the usual spacing is used.
 - `circle`: `c` (center), `r` (radius), and the same style fields as a line. (The Circle tool
   now makes `ellipse` elements; `circle` still works in files and symbols.)
 - `semicircle`: `p1`, `p2` = the ends of the diameter (must be different), and the same style

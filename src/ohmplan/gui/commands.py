@@ -54,6 +54,9 @@ class TransformItemsCommand(QUndoCommand):
             item.set_geometry(state)
 
 
+SPACING_TEXT, SPACING_ID = "Change line spacing", 1  # (see StyleCommand.mergeWith)
+
+
 class StyleCommand(QUndoCommand):
     """Changing the color, width or type of one or more lines."""
 
@@ -62,6 +65,16 @@ class StyleCommand(QUndoCommand):
         self.wires = list(wires)
         self.old_styles = list(old_styles)
         self.new_styles = list(new_styles)
+
+    def id(self):
+        return SPACING_ID if self.text() == SPACING_TEXT else -1
+
+    def mergeWith(self, other):
+        """Clicking − or + several times for the same lines is one undo step."""
+        if self.wires != other.wires:
+            return False
+        self.new_styles = other.new_styles
+        return True
 
     def redo(self):
         for wire, style in zip(self.wires, self.new_styles):

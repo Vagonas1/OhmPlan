@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QGraphicsScene
 from ohmplan.gui.commands import RemoveItemsCommand
 from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, GRID, PAGE, grid_step, shift_step
 from ohmplan.gui.constants import snap as snap_point
+from ohmplan.gui.guides import Guides
 from ohmplan.gui.items import DEFAULT_TEXT_SIZE
 from ohmplan.gui.selection import SelectionManager
 from ohmplan.gui.style import LineStyle
@@ -40,6 +41,7 @@ class CircuitScene(QGraphicsScene):
         self.setBackgroundBrush(QColor("#dfe3e8"))
         self.undo_stack = QUndoStack(self)
         self.selection = SelectionManager(self)
+        self.guides = Guides(self)  # distances to the neighbours while placing and moving
         self.pen_style = LineStyle()  # look of new lines (Pen tool)
         self.text_size = DEFAULT_TEXT_SIZE  # size of new text (scene units)
         self.last_shape = None  # the last closed shape drawn (F fills it)
@@ -61,10 +63,12 @@ class CircuitScene(QGraphicsScene):
         # scene (e.g. items of an opened project, which are not in any undo command).
         self._owned.add(item)
         super().addItem(item)
+        self.guides.item_changed(item)
 
     def removeItem(self, item):
         self._owned.discard(item)
         super().removeItem(item)
+        self.guides.item_changed(item)
 
     @staticmethod
     def snap(point: QPointF, step: float = GRID) -> QPointF:

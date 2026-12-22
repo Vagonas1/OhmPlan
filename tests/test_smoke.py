@@ -5440,3 +5440,425 @@ def test_an_exploded_filled_shape_keeps_its_color_under_the_lines(win, tmp_path)
     assert win.save_to(tmp_path / "x.cep")
     win.project.load(tmp_path / "x.cep")
     assert page_records(win.scene) == records and len(records) == 5
+
+
+# --- guides: distances to the neighbours while placing and moving ---
+def guide_symbol(x1=0.0, name="Contact", w=16):
+    """An upright symbol with its wire at `x1` and a box beside it (so its middle is not
+    on the wire)."""
+    from ohmplan.io.symbol_library import SymbolDef, validate_items
+
+    items = [
+        {"type": "line", "p1": [x1, -40], "p2": [x1, 40]},
+        {"type": "line", "p1": [x1 - w, 0], "p2": [x1, 0]},
+    ]
+    return SymbolDef(name, LIB, validate_items(items))
+
+
+def put_symbol(win, x, y, definition=None):
+    from ohmplan.gui.items import SymbolGeom, SymbolItem
+
+    s = SymbolItem(definition or guide_symbol(), SymbolGeom(x, y))
+    win.scene.addItem(s)
+    return s
+
+
+def equal_gaps(win):
+    shown = win.scene.guides._shown
+    return sorted(g.text() for g in shown.gaps if g.equal) if shown else []
+
+
+def hover_symbol(win, x, y, definition=None, mods=Qt.NoModifier):
+    win.symbol_panel.view.tools["symbol"].set_symbol(definition or guide_symbol())
+    win.view.set_tool("symbol")
+    hover(win.view, x, y, mods)
+    return win.view.tools["symbol"]._at
+
+
+def test_a_symbol_snaps_to_the_same_distance_as_its_neighbours(win):
+    zoom_to(win, 1.0, 400, 300)
+    put_symbol(win, 200, 500)
+    put_symbol(win, 275, 500)  # 75 apart: the next one belongs at 350, between grid points
+    at = hover_symbol(win, 347, 497)
+    assert (at.x(), at.y()) == (350, 500)
+    assert equal_gaps(win) == ["18.75 mm", "18.75 mm"]
+    click(win.view, 347, 497)  # placed exactly where it was shown
+    assert max(s.geometry().x for s in symbols_on_canvas(win)) == 350
+    assert win.scene.guides._shown is None
+    at = hover_symbol(win, 127, 503)  # also on the other side of the row
+    assert (at.x(), at.y()) == (125, 500)
+    at = hover_symbol(win, 347, 497, mods=Qt.ShiftModifier)  # Shift: only the grid
+    assert at.x() == 340 and win.scene.guides._shown is None
+
+
+def test_a_symbol_snaps_to_the_middle_between_two(win):
+    zoom_to(win, 1.0, 300, 300)
+    put_symbol(win, 200, 300)
+    put_symbol(win, 350, 300)
+    at = hover_symbol(win, 278, 302)
+    assert at.x() == 275 and equal_gaps(win) == ["18.75 mm", "18.75 mm"]
+    at = hover_symbol(win, 241, 302)  # nowhere special: the grid, and both distances in grey
+    assert at.x() == 240 and equal_gaps(win) == []
+    assert [g.text() for g in win.scene.guides._shown.gaps] == ["10 mm", "27.5 mm"]
+
+
+def test_different_symbols_line_up_by_their_wires(win):
+    zoom_to(win, 1.0, 300, 300)
+    put_symbol(win, 200, 300)  # wire at x = 200
+    fuse = guide_symbol(7.5, "Fuse")  # wire 7.5 beside its reference point
+    at = hover_symbol(win, 194, 420, fuse)
+    assert at.x() + 7.5 == 200  # the wires are in line, not the middles
+    (line,) = win.scene.guides._shown.lines
+    assert line.x1() == line.x2() == 200
+
+
+def test_a_lying_symbol_is_measured_from_its_level_wire(win):
+    from ohmplan.gui.guides import symbol_positions
+
+    s = put_symbol(win, 200, 300, guide_symbol(5.0))
+    assert symbol_positions(s) == ((205,), (300,))
+    from dataclasses import replace as changed
+
+    s.set_geometry(changed(s.geometry(), angle=90.0))
+    (x,), (y,) = symbol_positions(s)
+    assert (round(x, 3), round(y, 3)) == (200, 305)  # its wire now lies at y = 305
+
+
+def test_moving_a_symbol_shows_guides_until_released(win):
+    zoom_to(win, 1.0, 400, 300)
+    put_symbol(win, 200, 300)
+    put_symbol(win, 275, 300)
+    s = put_symbol(win, 440, 400)
+    win.view.set_tool("select")
+    vp = win.view.viewport()
+    QTest.mousePress(vp, Qt.LeftButton, Qt.NoModifier, win.view.mapFromScene(QPointF(440, 380)))
+    QTest.mouseMove(vp, win.view.mapFromScene(QPointF(400, 330)))
+    QTest.mouseMove(vp, win.view.mapFromScene(QPointF(352, 283)))
+    assert (s.geometry().x, s.geometry().y) == (350, 300)
+    assert equal_gaps(win) == ["18.75 mm", "18.75 mm"]
+    QTest.mouseRelease(vp, Qt.LeftButton, Qt.NoModifier, win.view.mapFromScene(QPointF(352, 283)))
+    assert win.scene.guides._shown is None
+    win.scene.undo_stack.undo()
+    assert (s.geometry().x, s.geometry().y) == (440, 400)
+
+
+def test_a_pasted_group_and_parallel_lines_are_spaced_evenly(win):
+    zoom_to(win, 1.0, 300, 300)
+    for x in (200, 235):
+        add_wire(win, x, 200, x, 400)
+    add_wire(win, 100, 500, 400, 500)  # a level line is no neighbour of an upright one
+    w = add_wire(win, 340, 220, 340, 380)
+    win.view.set_tool("select")
+    drag(win.view, 340, 300, 272, 300)
+    assert w.line().x1() == 270
+    # a symbol with a wire, copied beside two others
+    win.scene.clearSelection()
+    put_symbol(win, 500, 300)
+    s = put_symbol(win, 575, 300)
+    extra = add_wire(win, 575, 340, 575, 380)
+    s.setSelected(True)
+    extra.setSelected(True)
+    win.copy()
+    at = QPointF(637, 318)  # (the middle of the copy is 15 left of the symbol's wire)
+    win.paste(at=at)
+    tool = win.view.tools["paste"]
+    new = tool.place(win.view, at)
+    xs = {i.geometry().x for i in new if hasattr(i, "definition")}
+    assert xs == {650}
+
+
+def test_guides_are_never_saved_printed_or_left_behind(win):
+    from ohmplan.gui.guides import GuideLines
+    from ohmplan.gui.printing import OVERLAY_Z
+    from ohmplan.gui.serialize import page_records
+
+    zoom_to(win, 1.0, 300, 300)
+    put_symbol(win, 200, 300)
+    before = page_records(win.scene)
+    hover_symbol(win, 300, 300)
+    shown = win.scene.guides._shown
+    assert shown is not None and shown.zValue() >= OVERLAY_Z
+    assert page_records(win.scene) == before
+    QTest.keyClick(win.view, Qt.Key_R)  # turned: the old distances no longer hold
+    assert win.scene.guides._shown is None
+    hover(win.view, 320, 300)
+    win.view.set_tool("select")
+    assert not [i for i in win.scene.items() if isinstance(i, GuideLines)]
+
+
+def test_an_undone_symbol_is_no_longer_a_neighbour(win):
+    zoom_to(win, 1.0, 300, 300)
+    put_symbol(win, 200, 300)
+    hover_symbol(win, 275, 300)
+    click(win.view, 280, 300)
+    hover(win.view, 360, 300)
+    assert len(equal_gaps(win)) == 2
+    win.scene.undo_stack.undo()
+    hover(win.view, 361, 300)
+    assert equal_gaps(win) == []
+
+
+# --- dashes, dots and stripes are fitted to the line ---
+def runs_along(draw, length, scale=20):
+    """What is drawn along a level line from (0, 0): [(dark?, length)...], in scene units."""
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    margin = 5
+    image = QImage(int((length + 2 * margin) * scale), 10 * scale, QImage.Format_RGB32)
+    image.fill(QColor("#ffffff"))
+    p = QPainter(image)
+    p.scale(scale, scale)
+    p.translate(margin, 5)
+    draw(p)
+    p.end()
+    row = [image.pixelColor(x, 5 * scale).red() < 128 for x in range(image.width())]
+    out = []
+    for dark in row:
+        if out and out[-1][0] == dark:
+            out[-1][1] += 1 / scale
+        else:
+            out.append([dark, 1 / scale])
+    return out[1:-1]  # without the empty margins
+
+
+@pytest.mark.parametrize("length", [3, 7, 16, 21, 24, 33, 50, 87, 400])
+@pytest.mark.parametrize("width", [1.0, 2.0, 4.0])
+def test_a_dashed_line_starts_and_ends_with_a_whole_dash(app, length, width):
+    from ohmplan.gui.items import draw_line
+    from ohmplan.gui.style import DASHED, LineStyle
+
+    style = LineStyle(width=width, dash=DASHED)
+    runs = runs_along(lambda p: draw_line(p, QLineF(0, 0, length, 0), style), length)
+    dashes = [n for dark, n in runs if dark]
+    gaps = [n for dark, n in runs if not dark]
+    assert runs[0][0] and runs[-1][0] and len(dashes) >= 2  # a dash at both ends
+    assert max(dashes) - min(dashes) < 0.16 and max(gaps) - min(gaps) < 0.16  # all the same
+    assert sum(n for _dark, n in runs) == pytest.approx(length + width, abs=0.16)
+    if length >= 50:  # long lines keep the usual size
+        on = max(12.0, 4 * width)
+        assert 0.75 * on < dashes[0] < 1.3 * on
+
+
+@pytest.mark.parametrize("length", [3, 16, 33, 87])
+def test_a_dotted_line_has_a_dot_at_both_ends(app, length):
+    from ohmplan.gui.items import draw_line
+    from ohmplan.gui.style import DOTTED, LineStyle
+
+    style = LineStyle(width=1.0, dash=DOTTED)
+    runs = runs_along(lambda p: draw_line(p, QLineF(0, 0, length, 0), style), length)
+    assert runs[0][0] and runs[-1][0]
+    assert sum(n for _dark, n in runs) == pytest.approx(length + 1, abs=0.2)
+
+
+def test_continuing_a_dashed_line_spaces_it_anew(win):
+    from ohmplan.gui.items import draw_line
+    from ohmplan.gui.style import DASHED
+
+    win.style_controls.apply(dash=DASHED)
+    win.view.set_tool("pen")
+    for x1, x2 in ((100, 140), (140, 180), (160, 240)):  # drawn on, and partly over itself
+        click(win.view, x1, 100)
+        click(win.view, x2, 100)
+        QTest.mouseClick(
+            win.view.viewport(),
+            Qt.RightButton,
+            Qt.NoModifier,
+            win.view.mapFromScene(QPointF(x2, 100)),
+        )
+    (w,) = wires(win.scene)
+    assert w.line().length() == 140
+    runs = runs_along(lambda p: draw_line(p, QLineF(0, 0, 140, 0), w.style), 140)
+    gaps = [n for dark, n in runs if not dark]
+    assert max(gaps) - min(gaps) < 0.16 and runs[-1][0]
+
+
+def test_the_corners_of_dashed_shapes_are_closed(app):
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    from ohmplan.gui.items import CircleItem, SemicircleItem
+    from ohmplan.gui.style import DASHED, DOTTED, LineStyle
+
+    def dark_at(items, points):
+        image = QImage(5000, 4000, QImage.Format_RGB32)
+        image.fill(QColor("#ffffff"))
+        p = QPainter(image)
+        p.scale(10, 10)
+        for item in items:
+            item.paint(p, None)
+        p.end()
+        return [image.pixelColor(int(x * 10), int(y * 10)).red() < 128 for x, y in points]
+
+    for dash in (DASHED, DOTTED):
+        style = LineStyle(width=3.0, dash=dash)
+        for kind in ("rect", "triangle", "diamond", "hexagon"):
+            shape = shape_of(kind, style)
+            (ring,) = shape.path().toSubpathPolygons()
+            corners = [(p.x(), p.y()) for p in ring]
+            assert all(dark_at([shape], corners)), (kind, dash)
+    # two dashed lines meeting: also the outer tip of the corner is filled
+    style = LineStyle(width=4.0, dash=DASHED)
+    a = WireItem(QPointF(100, 100), QPointF(170, 100), style)
+    b = WireItem(QPointF(170, 100), QPointF(170, 190), style)
+    assert dark_at([a, b], [(171.5, 98.5), (170, 188), (101, 100)]) == [True] * 3
+    # a dotted half circle keeps the dot at its far end
+    arc = SemicircleItem(QPointF(100, 200), QPointF(160, 200), LineStyle(width=3.0, dash=DOTTED))
+    assert dark_at([arc], [(100, 200), (160, 200)]) == [True, True]
+    ring = CircleItem(QPointF(200, 200), 20, LineStyle(width=2.0, dash=DASHED))
+    ((pen, path),) = ring.style.path_strokes(ring.outline_path())
+    count = path.length() / (sum(pen.dashPattern()) * 2.0)
+    assert count == pytest.approx(round(count), abs=0.001)  # no broken dash where it closes
+
+
+# --- the spacing of dashes, dots and stripes can be set ---
+def test_spacing_buttons_change_new_lines_and_show_only_when_needed(win):
+    from ohmplan.gui.style import DASHED, DOTTED, SOLID, STRIPED
+
+    sc = win.style_controls
+    win.view.set_tool("pen")
+    on, off = sc.spacing_rows["dash_on"], sc.spacing_rows["dash_off"]
+    assert sc.spacing_box.isHidden()  # a solid line has no spacing
+    sc._dash_buttons[DASHED].click()
+    assert not sc.spacing_box.isHidden() and not on.widget.isHidden()
+    assert (on.value.text(), off.value.text()) == ("3 mm", "2 mm")
+    assert not sc.usual_spacing_btn.isEnabled()
+    on.less.click()
+    off.less.click()
+    off.less.click()
+    assert (on.value.text(), off.value.text()) == ("2.75 mm", "1.5 mm")
+    click(win.view, 100, 100)
+    click(win.view, 300, 100)
+    (w,) = wires(win.scene)
+    assert (w.style.dash_on, w.style.dash_off) == (11.0, 6.0)
+    sc._dash_buttons[DOTTED].click()  # every line shape has its own spacing
+    assert on.widget.isHidden() and off.name.text() == "Dot to dot"
+    assert off.value.text() == "2 mm"
+    sc._dash_buttons[STRIPED].click()
+    assert on.name.text() == "Stripe" and on.value.text() == "2 mm"
+    sc._dash_buttons[SOLID].click()
+    assert sc.spacing_box.isHidden() and win.scene.pen_style.dash_on is None
+    sc._dash_buttons[DASHED].click()  # the last chosen one comes back
+    assert (on.value.text(), off.value.text()) == ("2.75 mm", "1.5 mm")
+    sc.usual_spacing_btn.click()
+    assert (on.value.text(), off.value.text()) == ("3 mm", "2 mm")
+    for _ in range(30):
+        off.less.click()
+    assert off.value.text() == "0.25 mm" and not off.less.isEnabled()
+
+
+def test_spacing_of_selected_lines_is_one_undo_step(win):
+    from ohmplan.gui.style import DASHED, LineStyle
+
+    a = add_wire(win, 100, 100, 300, 100)
+    room = shape_of("rect", LineStyle(dash=DASHED))
+    win.scene.addItem(room)
+    a.set_style(LineStyle(dash=DASHED))
+    solid = add_wire(win, 100, 500, 300, 500)
+    win.view.set_tool("select")
+    for i in (a, room, solid):
+        i.setSelected(True)
+    row = win.style_controls.spacing_rows["dash_off"]
+    if win.style_controls.current().dash != DASHED:
+        solid.setSelected(False)
+    for _ in range(4):
+        row.more.click()
+    assert a.style.dash_off == room.style.dash_off == 12.0
+    assert solid.style == LineStyle()
+    win.scene.undo_stack.undo()  # all four clicks at once
+    assert a.style.dash_off is None and room.style.dash_off is None
+    win.scene.undo_stack.redo()
+    assert a.style.dash_off == 12.0
+    win.style_controls._dash_buttons[DASHED].click()  # already dashed: keeps its spacing
+    assert a.style.dash_off == 12.0
+
+
+def test_the_chosen_spacing_is_drawn_saved_and_copied(win, tmp_path):
+    from ohmplan.gui.items import draw_line
+    from ohmplan.gui.serialize import page_records
+    from ohmplan.gui.style import DASHED, LineStyle
+
+    style = LineStyle(width=2.0, dash=DASHED, dash_on=5.0, dash_off=3.0)
+    runs = runs_along(lambda p: draw_line(p, QLineF(0, 0, 211, 0), style), 211)
+    dashes, gaps = [n for d, n in runs if d], [n for d, n in runs if not d]
+    assert dashes[2] == pytest.approx(5, abs=0.2) and gaps[2] == pytest.approx(3, abs=0.2)
+    w = add_wire(win, 100, 100, 300, 100)
+    plain = add_wire(win, 100, 200, 300, 200)
+    w.set_style(style)
+    win.scene.addItem(shape_of("ellipse", style))
+    records = page_records(win.scene)
+    assert sum(1 for d in records if d.get("dash_on") == 5.0 and d["dash_off"] == 3.0) == 2
+    assert sum(1 for d in records if "dash_on" in d or "dash_off" in d) == 2  # not the plain one
+    assert plain.style.dash_on is None
+    assert win.save_to(tmp_path / "s.cep")
+    win.project.load(tmp_path / "s.cep")
+    assert page_records(win.scene) == records
+    assert {i.style for i in wires(win.scene)} == {style, LineStyle()}
+
+
+@pytest.mark.parametrize("value", [0, -1, 5000, "wide"])
+def test_a_bad_spacing_in_a_file_is_refused(value):
+    from ohmplan.io.symbol_library import validate_item
+
+    with pytest.raises(SymbolError):
+        validate_item({"type": "line", "p1": [0, 0], "p2": [10, 0], "dash_on": value})
+
+
+# --- copying a symbol on the right half of the page, and symbols with several poles ---
+def three_pole(y0=-40):
+    """Three upright wires 40 apart, and a linkage sticking out on the left only."""
+    from ohmplan.io.symbol_library import SymbolDef, validate_items
+
+    items = [{"type": "line", "p1": [x, y0], "p2": [x, 40]} for x in (-40, 0, 40)]
+    items.append({"type": "line", "p1": [-60, 5], "p2": [40, 5]})
+    return SymbolDef("Three poles", LIB, validate_items(items))
+
+
+@pytest.mark.parametrize("x, y", [(200, 200), (700, 220), (1000, 600), (1120, 780)])
+def test_a_copied_symbol_goes_to_the_mouse_anywhere_on_the_page(win, x, y):
+    s = put_symbol(win, 560, 220, three_pole())  # (on the grid: copied with (0, 0) as middle)
+    win.view.set_tool("select")
+    s.setSelected(True)
+    win.copy()
+    win.paste(at=QPointF(x, y))
+    tool = win.view.tools["paste"]
+    (new,) = tool.place(win.view, QPointF(x, y), guided=False)
+    want = snap(QPointF(x, y), win.scene.step())
+    assert (new.geometry().x, new.geometry().y) == (want.x(), want.y())
+    (far,) = tool.place(win.view, QPointF(5000, 5000), guided=False)  # still kept on the paper
+    assert PAGE.contains(far.scene_bounds())
+    assert PAGE.right() - far.scene_bounds().right() < 20
+
+
+def test_a_symbol_with_three_poles_is_measured_from_its_outer_wires(win):
+    from ohmplan.gui.guides import symbol_positions
+
+    zoom_to(win, 1.0, 400, 300)
+    a = put_symbol(win, 200, 300, three_pole())
+    assert symbol_positions(a)[0] == (160, 200, 240)
+    put_symbol(win, 375, 300, three_pole())  # 240 -> 335: a gap of 95
+    at = hover_symbol(win, 552, 302, three_pole())
+    assert at.x() == 550  # 415 -> 510: again 95
+    assert equal_gaps(win) == ["23.75 mm", "23.75 mm"]
+    # a single contact lines up under any of the poles
+    at = hover_symbol(win, 163, 420)
+    assert at.x() == 160
+    at = hover_symbol(win, 237, 420)
+    assert at.x() == 240
+
+
+def test_things_lying_on_top_of_each_other_are_not_measured(win):
+    zoom_to(win, 1.0, 300, 300)
+    put_symbol(win, 200, 300)
+    put_symbol(win, 240, 300)
+    hover_symbol(win, 219, 300, three_pole())  # right over both of them
+    shown = win.scene.guides._shown
+    assert shown is None or [g for g in shown.gaps] == []
+
+
+def test_the_sides_of_a_box_are_not_wires(win):
+    from ohmplan.gui.guides import symbol_positions
+    from ohmplan.io.symbol_library import SymbolDef, validate_items
+
+    c = [[-20, -20], [20, -20], [20, 20], [-20, 20]]
+    box = [{"type": "line", "p1": c[i], "p2": c[(i + 1) % 4]} for i in range(4)]
+    s = put_symbol(win, 300, 300, SymbolDef("Box", LIB, validate_items(box)))
+    assert symbol_positions(s) == ((300,), (300,))

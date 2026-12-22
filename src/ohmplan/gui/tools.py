@@ -22,6 +22,7 @@ from ohmplan.gui.commands import (
 )
 from ohmplan.gui.constants import into_paper, room_on_paper, snap
 from ohmplan.gui.fill import FillError, region_at, shape_at
+from ohmplan.gui.guides import marks_of
 from ohmplan.gui.items import (
     TRANSFORMABLE,
     ArcGeom,
@@ -96,14 +97,6 @@ class Tool:
         return False
 
 
-def _drawn(item) -> QRectF:
-    """What an element covers on the paper (its own coordinates), without the extra room
-    around it for clicking and the selection."""
-    if hasattr(item, "scene_bounds") and item.pos().isNull():  # drawn in its own coordinates
-        return item.scene_bounds()
-    return item.boundingRect()
-
-
 def _bounds(items) -> QRectF:
     """What the elements cover on the paper (scene coordinates)."""
     rect = QRectF()
@@ -128,6 +121,9 @@ class SelectTool(Tool):
 
     def __init__(self):
         self._press = None  # state between mouse press and release
+
+    def deactivate(self, view):
+        view.scene().guides.hide()
 
     @staticmethod
     def _hit(view, pos):
@@ -181,6 +177,7 @@ class SelectTool(Tool):
             items=items,
             states=[i.geometry() for i in items],
             bounds=_bounds(items),
+            marks=marks_of(items),
             moved=False,
         )
         return True
@@ -201,13 +198,20 @@ class SelectTool(Tool):
             spot = st.symbol.text_offset(st.anchor + delta)
             st.symbol.set_texts(st.old.moved(st.key, spot))
             return True
-        step = scene.step(bool(event.modifiers() & Qt.ShiftModifier))
+        shift = bool(event.modifiers() & Qt.ShiftModifier)
+        step = scene.step(shift)
         delta = snap(pos - st.pos, step)
+        if not shift:
+            delta = scene.guides.fit(st.marks, pos - st.pos, delta)
         delta += into_paper(st.bounds.translated(delta), step)  # never off the paper
         t = QTransform.fromTranslate(delta.x(), delta.y())
         for item, state in zip(st.items, st.states):
             item.set_geometry(item.mapped_geometry(state, t))
         scene.selection.rebuild_now()
+        if shift:
+            scene.guides.hide()
+        else:
+            scene.guides.show(st.marks, delta)
         return True
 
     def mouse_release(self, view, pos, event):
@@ -215,6 +219,7 @@ class SelectTool(Tool):
         if st is None:
             return False
         scene = view.scene()
+        scene.guides.hide()
         if hasattr(st, "symbol"):
             if st.moved and st.symbol.texts() != st.old:
                 new = st.symbol.texts()
@@ -1018,12 +1023,14 @@ class SymbolTool(Tool):
         self._remove_ghost(view)
 
     def _remove_ghost(self, view):
+        view.scene().guides.hide()
         if self._ghost is not None:
             view.scene().removeItem(self._ghost)
             self._ghost = None
 
     def _show_ghost(self, view):
         """See-through preview of the symbol next to the mouse, on the grid point where it will go."""
+        view.scene().guides.hide()
         if self.symbol is None or self._at is None:
             return
         geom = self._geom()
@@ -1046,9 +1053,21 @@ class SymbolTool(Tool):
         scene = view.scene()
         return scene.snap(pos, scene.step())
 
-    def mouse_move(self, view, pos, event):
+    def _aim(self, view, pos, event):
+        """The ghost goes to the mouse: on the grid, or (without Shift) in line with the
+        symbols around it and evenly spaced; always with the whole symbol on the paper."""
         self._at = self._snap(view, pos)
         self._show_ghost(view)
+        if self._ghost is None or event.modifiers() & Qt.ShiftModifier:
+            return
+        guides, start = view.scene().guides, QPointF(self._at)
+        marks = marks_of([self._ghost])
+        self._at = start + guides.fit(marks, pos - start, QPointF(0, 0))
+        self._show_ghost(view)
+        guides.show(marks, self._at - start)
+
+    def mouse_move(self, view, pos, event):
+        self._aim(view, pos, event)
         return False
 
     def mouse_press(self, view, pos, event):
@@ -1057,8 +1076,7 @@ class SymbolTool(Tool):
             return True
         if event.button() != Qt.LeftButton or self.symbol is None:
             return False
-        self._at = self._snap(view, pos)
-        self._show_ghost(view)  # moves the point so the whole symbol is on the paper
+        self._aim(view, pos, event)
         scene = view.scene()
         item = SymbolItem(self.symbol, self._geom())
         scene.undo_stack.push(AddItemsCommand(scene, [item], "Add symbol"))
@@ -1113,6 +1131,8 @@ class PasteTool(Tool):
         self._ghost_items: list = []  # keeps the copies alive (they belong to the ghost)
         self._ghost_angle: tuple | None = None
         self._at: QPointF | None = None
+        self._marks: list = []  # of the copy, with its middle at (0, 0) (see guides.py)
+        self._extent = QRectF()  # what the copy covers, with its middle at (0, 0)
 
     def start(self, records: list[dict], at: QPointF | None = None):
         """What to paste, and where the mouse is now (None: not over the drawing)."""
@@ -1128,6 +1148,7 @@ class PasteTool(Tool):
         self._show_ghost(view)
 
     def deactivate(self, view):
+        view.scene().guides.hide()
         if self._ghost is not None:
             view.scene().removeItem(self._ghost)
         self._ghost, self._ghost_items, self._ghost_angle = None, [], None
@@ -1137,12 +1158,16 @@ class PasteTool(Tool):
         return scene.snap(pos, scene.step())
 
     def _show_ghost(self, view):
+        view.scene().guides.hide()
         if not self.records or self._at is None:
             return
         if self._ghost is None or self._ghost_angle != (self.angle, self.mirror):
             self.deactivate(view)
             self._ghost = _PasteGhost()
             self._ghost_items = arranged(self.records, QPointF(0, 0), self.angle, self.mirror)
+            # measured now: once they belong to the ghost, they move along with it
+            self._marks = marks_of(self._ghost_items)
+            self._extent = _bounds(self._ghost_items)
             for item in self._ghost_items:
                 item.setFlag(QGraphicsItem.ItemIsSelectable, False)
                 item.setAcceptedMouseButtons(Qt.NoButton)
@@ -1150,10 +1175,7 @@ class PasteTool(Tool):
             self._ghost_angle = (self.angle, self.mirror)
             view.scene().addItem(self._ghost)
         self._ghost.setPos(self._at)
-        inside = QRectF()
-        for child in self._ghost_items:
-            inside = inside.united(self._ghost.mapRectToScene(child.mapRectToParent(_drawn(child))))
-        shift = into_paper(inside, view.scene().step())
+        shift = into_paper(self._extent.translated(self._at), view.scene().step())
         if not shift.isNull():  # it would stick out over the edge: moved onto the paper
             self._at += shift
             self._ghost.setPos(self._at)
@@ -1163,17 +1185,27 @@ class PasteTool(Tool):
         self.angle, self.mirror = mirrored_turn(self.angle, self.mirror, horizontal)
         self._show_ghost(view)
 
-    def place(self, view, pos) -> list:
-        """Places one copy at `pos` (snapped to the grid). Returns the new elements."""
+    def _aim(self, view, pos, guided: bool):
+        """The copy goes to the mouse, like a symbol being placed (see SymbolTool._aim)."""
         self._at = self._snap(view, pos)
-        self._show_ghost(view)  # moves the point so the whole copy is on the paper
+        self._show_ghost(view)
+        if self._ghost is None or not guided:
+            return
+        guides = view.scene().guides
+        self._at = guides.fit(self._marks, pos, self._at)
+        self._show_ghost(view)
+        guides.show(self._marks, self._at)
+
+    def place(self, view, pos, guided: bool = True) -> list:
+        """Places one copy at `pos` (snapped to its neighbours if `guided`, else to the grid).
+        Returns the new elements."""
+        self._aim(view, pos, guided)
         items = paste_at(view.scene(), self.records, self._at, self.angle, self.mirror)
         self._show_ghost(view)
         return items
 
     def mouse_move(self, view, pos, event):
-        self._at = self._snap(view, pos)
-        self._show_ghost(view)
+        self._aim(view, pos, not event.modifiers() & Qt.ShiftModifier)
         return False
 
     def mouse_press(self, view, pos, event):
@@ -1182,7 +1214,7 @@ class PasteTool(Tool):
             return True
         if event.button() != Qt.LeftButton or not self.records:
             return False
-        self.place(view, pos)
+        self.place(view, pos, not event.modifiers() & Qt.ShiftModifier)
         return True
 
     def mouse_double_click(self, view, pos, event):

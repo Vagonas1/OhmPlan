@@ -27,15 +27,26 @@ from ohmplan.gui.items import (
 from ohmplan.io.symbol_library import SymbolDef
 
 
+def _style_dict(style) -> dict:
+    d = {
+        "color": style.color,
+        "width": style.width,
+        "dash": style.dash,
+        "color2": style.color2,
+    }
+    if style.dash_on is not None:  # only a chosen spacing is stored, not the usual one
+        d["dash_on"] = round(style.dash_on, 3)
+    if style.dash_off is not None:
+        d["dash_off"] = round(style.dash_off, 3)
+    return d
+
+
 def _line_dict(line, style, kind="line") -> dict:
     return {
         "type": kind,
         "p1": [round(line.x1(), 3), round(line.y1(), 3)],
         "p2": [round(line.x2(), 3), round(line.y2(), 3)],
-        "color": style.color,
-        "width": style.width,
-        "dash": style.dash,
-        "color2": style.color2,
+        **_style_dict(style),
     }
 
 
@@ -44,10 +55,7 @@ def _circle_dict(g, style) -> dict:
         "type": "circle",
         "c": [round(g.x, 3), round(g.y, 3)],
         "r": round(g.r, 3),
-        "color": style.color,
-        "width": style.width,
-        "dash": style.dash,
-        "color2": style.color2,
+        **_style_dict(style),
     }
 
 
@@ -56,10 +64,7 @@ def _semicircle_dict(g, style) -> dict:
         "type": "semicircle",
         "p1": [round(g.x1, 3), round(g.y1, 3)],
         "p2": [round(g.x2, 3), round(g.y2, 3)],
-        "color": style.color,
-        "width": style.width,
-        "dash": style.dash,
-        "color2": style.color2,
+        **_style_dict(style),
     }
 
 
@@ -67,10 +72,7 @@ def _rect_dict(g, style, kind="rect") -> dict:
     return {
         "type": kind,
         "p": [[round(x, 3), round(y, 3)] for x, y in g.pts],
-        "color": style.color,
-        "width": style.width,
-        "dash": style.dash,
-        "color2": style.color2,
+        **_style_dict(style),
     }
 
 
@@ -80,10 +82,7 @@ def _arc_dict(g, style) -> dict:
         "p": [[round(x, 3), round(y, 3)] for x, y in g.pts],
         "start": round(g.start, 3),
         "span": round(g.span, 3),
-        "color": style.color,
-        "width": style.width,
-        "dash": style.dash,
-        "color2": style.color2,
+        **_style_dict(style),
     }
 
 
@@ -91,10 +90,7 @@ def _curve_dict(g, style, kind="curve") -> dict:
     return {
         "type": kind,
         "p": [[round(x, 3), round(y, 3)] for x, y in g.pts],
-        "color": style.color,
-        "width": style.width,
-        "dash": style.dash,
-        "color2": style.color2,
+        **_style_dict(style),
     }
 
 

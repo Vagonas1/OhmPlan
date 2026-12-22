@@ -173,6 +173,11 @@ def validate_item(d) -> dict:
             "dash": dash,
             "color2": _color(d, "color2", "#f7d117"),
         }
+        for key in ("dash_on", "dash_off"):  # a chosen spacing (otherwise the usual one)
+            if d.get(key) is not None:
+                style[key] = _number(d, key)
+                if not 0.1 <= style[key] <= 1000:
+                    raise SymbolError(f"'{key}' must be between 0.1 and 1000")
         if kind == "arc":  # part of a circle or oval: its box, where it starts, how far
             pts = d.get("p")
             if not isinstance(pts, (list, tuple)) or len(pts) != 4:
