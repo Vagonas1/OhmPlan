@@ -1,0 +1,460 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Dreipolige Motorschutzsicherung (Schmelzsicherung)",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -2.5,
+    10.0
+   ],
+   "p2": [
+    10.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.5,
+    -15.0
+   ],
+   "p2": [
+    -2.5,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.5,
+    35.0
+   ],
+   "p2": [
+    7.5,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.5,
+    35.0
+   ],
+   "p2": [
+    -2.5,
+    60.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -42.5,
+    10.0
+   ],
+   "p2": [
+    -30.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -42.5,
+    -15.0
+   ],
+   "p2": [
+    -42.5,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -42.5,
+    35.0
+   ],
+   "p2": [
+    -32.5,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -42.5,
+    35.0
+   ],
+   "p2": [
+    -42.5,
+    60.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    30.0,
+    -37.5
+   ],
+   "p2": [
+    21.25,
+    -37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -50.0,
+     -55.0
+    ],
+    [
+     -35.0,
+     -55.0
+    ],
+    [
+     -35.0,
+     -20.0
+    ],
+    [
+     -50.0,
+     -20.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -42.5,
+    -75.0
+   ],
+   "p2": [
+    -42.5,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -60.0,
+    -37.5
+   ],
+   "p2": [
+    -50.0,
+    -37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -37.5
+   ],
+   "p2": [
+    -20.0,
+    -6.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "line",
+   "p1": [
+    37.5,
+    10.0
+   ],
+   "p2": [
+    50.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    37.5,
+    -15.0
+   ],
+   "p2": [
+    37.5,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    37.5,
+    35.0
+   ],
+   "p2": [
+    47.5,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    37.5,
+    35.0
+   ],
+   "p2": [
+    37.5,
+    60.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -60.0,
+    20.0
+   ],
+   "p2": [
+    42.5,
+    20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "line",
+   "p1": [
+    21.25,
+    -6.25
+   ],
+   "p2": [
+    -55.0,
+    -6.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "line",
+   "p1": [
+    -60.0,
+    -6.25
+   ],
+   "p2": [
+    -60.0,
+    -37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -37.5
+   ],
+   "p2": [
+    -20.0,
+    -37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "line",
+   "p1": [
+    -60.0,
+    -6.25
+   ],
+   "p2": [
+    -60.0,
+    20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -10.0,
+     -55.0
+    ],
+    [
+     5.0,
+     -55.0
+    ],
+    [
+     5.0,
+     -20.0
+    ],
+    [
+     -10.0,
+     -20.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.5,
+    -75.0
+   ],
+   "p2": [
+    -2.5,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     30.0,
+     -55.0
+    ],
+    [
+     45.0,
+     -55.0
+    ],
+    [
+     45.0,
+     -20.0
+    ],
+    [
+     30.0,
+     -20.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    37.5,
+    -75.0
+   ],
+   "p2": [
+    37.5,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    21.25,
+    -37.5
+   ],
+   "p2": [
+    21.25,
+    -6.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "dashed",
+   "color2": "#f7d117",
+   "dash_on": 7.0,
+   "dash_off": 6.0
+  }
+ ]
+}
