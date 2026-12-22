@@ -1,3 +1,5 @@
+<img src="packaging/icon/ohmplan.svg" width="96" align="right" alt="">
+
 # OhmPlan
 
 **A simple, open-source editor for electrical schematics: easy to learn, fast to work with.**
@@ -66,7 +68,25 @@ own libraries, and print clean pages with a frame and title block.
   itself. Switch fields off or add your own (Checked by, Revision…).
 - Save and open projects (`.cep` files), and print one page or all of them.
 
-## Getting started
+## Install
+
+From version 0.2.0 on, every [release](https://github.com/Vagonas1/OhmPlan/releases) has files to
+install, with everything OhmPlan needs inside:
+
+| System | File |
+| --- | --- |
+| Windows 10 and 11 | `…-windows-setup.exe` |
+| macOS (M1 and newer) | `…-mac-apple-silicon.dmg`: drag OhmPlan into Applications |
+| macOS (Intel) | `…-mac-intel.dmg` |
+| Ubuntu, Debian, Linux Mint | `…_amd64.deb`: `sudo apt install ./ohmplan_*.deb` |
+| Fedora, openSUSE | `….x86_64.rpm` |
+| Other Linux | `…-linux-x86_64.tar.gz`: unpack it and start `OhmPlan/ohmplan` |
+
+The files are not signed (that costs money every year), so Windows and macOS warn at the first
+start. Windows: **More info → Run anyway**. macOS: **System Settings → Privacy & Security →
+Open Anyway**.
+
+## Run it from the source code
 
 You need Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
 
@@ -142,6 +162,9 @@ uv run pytest          # run the tests
 uv run ruff check .    # lint
 uv run ruff format .   # format
 ```
+
+The installers are built by GitHub ([packages.yml](.github/workflows/packages.yml)) for every
+version tag; the files for that are in [packaging](packaging).
 
 The tests run on Windows, Linux and macOS after every push. The program is written in
 Python with PySide6 (Qt 6). A port to C++/Qt 6 may follow once the features are complete.

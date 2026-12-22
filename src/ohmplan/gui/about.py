@@ -5,9 +5,11 @@ import subprocess
 from pathlib import Path
 
 from PySide6.QtCore import Qt, qVersion
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QVBoxLayout
 
 import ohmplan
+from ohmplan.io.symbol_library import BUILTIN_DIR
 
 AUTHOR = "Emrah Kovačević"
 HOMEPAGE = "https://github.com/Vagonas1/OhmPlan"
@@ -57,5 +59,15 @@ class AboutDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 12, 24, 16)
-        layout.addWidget(self.label)
+        row = QHBoxLayout()
+        row.setSpacing(20)
+        picture = QLabel()
+        icon = QPixmap(str(BUILTIN_DIR.parent / "icon.png"))
+        ratio = self.devicePixelRatioF()
+        icon = icon.scaledToWidth(round(96 * ratio), Qt.SmoothTransformation)
+        icon.setDevicePixelRatio(ratio)
+        picture.setPixmap(icon)
+        row.addWidget(picture, alignment=Qt.AlignTop)
+        row.addWidget(self.label)
+        layout.addLayout(row)
         layout.addWidget(buttons)

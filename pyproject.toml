@@ -13,6 +13,9 @@ ohmplan = "ohmplan.app:main"
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
+package = [
+    "pyinstaller>=6.22.3",
+]
 
 [build-system]
 requires = ["hatchling"]

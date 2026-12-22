@@ -2,6 +2,10 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
+## Next version
+
+- **Installers** for Windows and macOS, and packages for Linux: no terminal and no Python needed.
+
 ## 0.1.0
 
 The first numbered version. OhmPlan can already draw, edit, save and print complete plans:

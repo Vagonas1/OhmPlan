@@ -1,0 +1,118 @@
+name: Packages
+
+# Builds the installers. By hand (Actions → Packages → Run workflow): the files can be
+# downloaded from the run. For a version tag (v0.2.0): they are also added to its release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write  # to add the files to the release
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          - { name: linux, os: ubuntu-22.04 }  # an older system: runs on newer ones too
+          - { name: mac-apple-silicon, os: macos-latest }
+          - { name: mac-intel, os: macos-15-intel }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/ohmplan/__init__.py)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but the program says $version"; exit 1
+          fi
+
+      - name: Qt libraries (Linux only)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm xvfb libegl1 libgl1 libfontconfig1 libdbus-1-3 \
+            libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-xkb1 libcups2
+
+      - name: Bundle the program
+        run: uv run --group package pyinstaller --noconfirm packaging/ohmplan.spec
+
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc /Qp "/DVersion=$env:VERSION" packaging\windows.iss
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Install it and start it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-Item packages\*.exe
+          $p = Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /DIR=C:\OhmPlanTest" -Wait -PassThru
+          if ($p.ExitCode) { throw "Installing failed: $($p.ExitCode)" }
+          $p = Start-Process C:\OhmPlanTest\OhmPlan.exe --check -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "It did not finish" }
+          if ($p.ExitCode) { throw "The check failed: $($p.ExitCode)" }
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: packaging/linux.sh dist packages
+
+      - name: Install it and start it (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./packages/*.deb
+          timeout 60 xvfb-run -a ohmplan --check
+
+      - name: Mac disk image
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p packages image
+          cp -R dist/OhmPlan.app image/
+          ln -s /Applications image/Applications
+          chip=$([ "$(uname -m)" = arm64 ] && echo apple-silicon || echo intel)
+          hdiutil create -volname OhmPlan -srcfolder image -format UDZO \
+            "packages/OhmPlan-$VERSION-mac-$chip.dmg"
+
+      - name: Open it and start it (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach packages/*.dmg -mountpoint "$RUNNER_TEMP/image" -nobrowse
+          codesign --verify --deep "$RUNNER_TEMP/image/OhmPlan.app"
+          "$RUNNER_TEMP/image/OhmPlan.app/Contents/MacOS/OhmPlan" --check & pid=$!
+          ( sleep 60; kill -9 $pid 2>/dev/null ) &
+          wait $pid
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: packages/*
+          if-no-files-found: error
+
+      - name: Add to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "OhmPlan $VERSION" ||
+            sleep 5  # (another of these jobs was faster)
+          gh release upload "$GITHUB_REF_NAME" packages/* --clobber

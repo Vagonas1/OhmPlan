@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OhmPlan
+Comment=Simple editor for electrical schematics
+Comment[de]=Einfacher Editor für Schaltpläne
+Exec=ohmplan
+Icon=ohmplan
+Terminal=false
+Categories=Graphics;Engineering;Electronics;
+Keywords=Schaltplan;schematic;circuit;electrical;

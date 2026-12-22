@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f86ea"/><stop offset="1" stop-color="#114a9e"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe169"/><stop offset="1" stop-color="#ffb300"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#paper)"/>
+  <path d="M176 64V960M64 176H960M288 64V960M64 288H960M400 64V960M64 400H960M512 64V960M64 512H960M624 64V960M64 624H960M736 64V960M64 736H960M848 64V960M64 848H960" stroke="#ffffff" stroke-opacity="0.13" stroke-width="5" fill="none"/>
+  <!-- the schematic: a circuit with a resistor, a lamp, a switch and a capacitor -->
+  <g stroke="#d6e9ff" stroke-width="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M232 400V232H280M456 232H792V408"/>
+    <rect x="280" y="188" width="176" height="88"/>
+    <circle cx="792" cy="484" r="76"/>
+    <path d="M738 430L846 538M846 430L738 538"/>
+    <path d="M792 560V792H668M612 792H232V624"/>
+    <path d="M668 720V864M612 720V864"/>
+    <path d="M232 624L156 432"/>
+  </g>
+  <path d="M562 128L258 566H430L356 900L680 436H500Z" fill="url(#bolt)" stroke="#0d3a7d"
+        stroke-width="44" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="M562 128L258 566H430L356 900L680 436H500Z" fill="url(#bolt)"/>
+</svg>

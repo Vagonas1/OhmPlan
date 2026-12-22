@@ -5988,3 +5988,17 @@ def test_whats_new_covers_this_version():
 
     text = (Path(__file__).parents[1] / "CHANGELOG.md").read_text(encoding="utf-8")
     assert f"## {ohmplan.__version__}\n" in text
+
+
+def test_the_check_of_a_packaged_program(win):
+    from ohmplan.app import check
+
+    assert check(win)
+
+
+def test_the_program_has_its_icon(app):
+    from PySide6.QtGui import QPixmap
+
+    from ohmplan.app import ICON
+
+    assert QPixmap(str(ICON)).width() == 256

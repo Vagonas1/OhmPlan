@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f86ea"/><stop offset="1" stop-color="#114a9e"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe169"/><stop offset="1" stop-color="#ffb300"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="200" fill="url(#paper)"/>
+  <g stroke="#d6e9ff" stroke-width="64" fill="none" stroke-linejoin="round">
+    <path d="M208 208H816V816H208Z"/>
+  </g>
+  <path d="M640 64L230 580H450L370 960L794 420H560Z" fill="#0d3a7d" stroke="#0d3a7d"
+        stroke-width="110" stroke-linejoin="round"/>
+  <path d="M640 64L230 580H450L370 960L794 420H560Z" fill="url(#bolt)"/>
+</svg>
