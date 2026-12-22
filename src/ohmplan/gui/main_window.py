@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ohmplan.gui import clipboard
+from ohmplan.gui.about import AboutDialog
 from ohmplan.gui.button_order import use_yes_first
 from ohmplan.gui.commands import FillShapesCommand
 from ohmplan.gui.icons import make_icon
@@ -418,6 +419,9 @@ class MainWindow(QMainWindow):
         self.title_block_action = self.menuBar().addAction("&Title block")
         self.title_block_action.setToolTip("Company, project, drawn by, date, page numbers")
         self.title_block_action.triggered.connect(lambda _=False: self.title_block_dialog())
+
+        help_menu = self.menuBar().addMenu("&Help")
+        self._action(help_menu, "&About OhmPlan", lambda: AboutDialog(self).exec())
 
     def _build_toolbar(self):
         bar = QToolBar("Tools")

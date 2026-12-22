@@ -5,6 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QStandardPaths
 from PySide6.QtWidgets import QApplication
 
+from ohmplan import __version__
 from ohmplan.gui import clipboard
 from ohmplan.gui.main_window import MainWindow
 
@@ -23,6 +24,7 @@ def move_old_data() -> None:
 def main() -> None:
     app = QApplication(sys.argv)
     app.setApplicationName("OhmPlan")  # decides the folder of the user's symbol libraries
+    app.setApplicationVersion(__version__)
     move_old_data()
     app.aboutToQuit.connect(clipboard.release)  # no crash on exit after copying
     window = MainWindow()

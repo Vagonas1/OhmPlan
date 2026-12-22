@@ -77,6 +77,9 @@ uv sync
 uv run ohmplan
 ```
 
+To update later, run `git pull` in the OhmPlan folder and start it again. **Help → About
+OhmPlan** shows the version you have; [CHANGELOG.md](CHANGELOG.md) lists what is new.
+
 ## Keyboard shortcuts
 
 Most tools have a single-letter key, so you can draw without reaching for the toolbar.

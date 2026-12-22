@@ -34,7 +34,6 @@ wheels = [
 
 [[package]]
 name = "ohmplan"
-version = "0.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyside6" },

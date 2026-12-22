@@ -2251,6 +2251,7 @@ def test_edit_menu_has_the_usual_shortcuts(win):
         "&Edit",
         "&Page",
         "&Title block",
+        "&Help",
     ]
 
 
@@ -5959,3 +5960,30 @@ def test_the_whole_drawing_area_is_redrawn_each_time(win):
     from PySide6.QtWidgets import QGraphicsView
 
     assert win.view.viewportUpdateMode() == QGraphicsView.FullViewportUpdate
+
+
+# --- the version number ---
+def test_about_shows_the_version_and_the_last_change(win, tmp_path):
+    import re
+
+    import ohmplan
+    from ohmplan.gui import about
+
+    assert re.fullmatch(r"\d+\.\d+\.\d+", ohmplan.__version__)
+    menus = [a.text().replace("&", "") for a in win.menuBar().actions()]
+    assert menus[-1] == "Help"
+    text = about.AboutDialog(win).label.text()
+    assert f"Version {ohmplan.__version__}" in text
+    assert about.HOMEPAGE in text
+    assert about.commit(tmp_path) == ""  # not fetched with git: no error, just nothing
+    (tmp_path / ".git").mkdir()  # broken
+    assert about.commit(tmp_path) == ""
+
+
+def test_whats_new_covers_this_version():
+    from pathlib import Path
+
+    import ohmplan
+
+    text = (Path(__file__).parents[1] / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## {ohmplan.__version__}\n" in text

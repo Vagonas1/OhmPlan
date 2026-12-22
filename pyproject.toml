@@ -1,6 +1,6 @@
 [project]
 name = "ohmplan"
-version = "0.0.1"
+dynamic = ["version"]  # it stands in src/ohmplan/__init__.py
 description = "A simple, open-source editor for electrical schematics"
 readme = "README.md"
 license = "MIT"
@@ -17,6 +17,9 @@ dev = ["pytest", "ruff"]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/ohmplan/__init__.py"
 
 [tool.ruff]
 line-length = 100
