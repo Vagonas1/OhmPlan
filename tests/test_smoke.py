@@ -5914,7 +5914,9 @@ def test_wheel_zoom_stays_at_the_mouse_after_panning(win):
 def test_a_fine_wheel_zooms_as_far_as_a_normal_one_without_drifting(win):
     win.view.fit_page()
     for _ in range(8):
-        turn_wheel(win, 500, 300, 120)
+        # at another place: at the paper's edge the zoom cannot follow the mouse fully, and it
+        # catches up later, which would look like drifting here
+        turn_wheel(win, 400, 250, 120)
     start = win.view.transform().m11()
     point = under(win, 500, 300)
     for _ in range(60):  # 4 clicks in 60 parts
