@@ -3639,7 +3639,7 @@ def drawn_outside(item, zoom=3):
     scene = QGraphicsScene()
     scene.addItem(item)
     if item.flags() & QGraphicsItem.ItemIsSelectable:
-        item.setSelected(True)  # with the blue glow
+        item.setSelected(True)
     br = item.sceneBoundingRect()
     area = br.adjusted(-30, -30, 30, 30)
     img = QImage(int(area.width() * zoom), int(area.height() * zoom), QImage.Format_ARGB32)
@@ -3746,64 +3746,6 @@ def test_panned_view_looks_the_same_as_a_fresh_redraw(win):
         win.view.viewport().repaint()
         fresh = win.view.viewport().grab().toImage()
         assert panned == fresh, zoom  # no seams or leftovers from the cached paper
-
-
-# --- a selected fill gets a smooth, even blue glow ---
-def staircase_circle(cx, cy, r):
-    """A circle as the bucket traces it: a staircase of whole-unit steps."""
-    import math
-
-    pts = []
-    for k in range(720):
-        a = 2 * math.pi * k / 720
-        p = (round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))
-        if not pts or p != pts[-1]:
-            if pts and p[0] != pts[-1][0] and p[1] != pts[-1][1]:
-                pts.append((p[0], pts[-1][1]))  # a step: across, then down
-            pts.append(p)
-    return pts[:-1] if pts[0] == pts[-1] else pts
-
-
-def test_smooth_ring_irons_out_the_pixel_steps():
-    import math
-
-    from ohmplan.gui.items import smooth_ring
-
-    steps = staircase_circle(0, 0, 60)
-    smooth = smooth_ring(steps)
-    # it stays on the circle...
-    assert all(abs(math.hypot(p.x(), p.y()) - 60) < 1.0 for p in smooth)
-
-    # ...and turns evenly: no sharp corners left from the steps
-    def turn(a, b, c):
-        d1 = math.atan2(b.y() - a.y(), b.x() - a.x())
-        d2 = math.atan2(c.y() - b.y(), c.x() - b.x())
-        return abs((d2 - d1 + math.pi) % (2 * math.pi) - math.pi)
-
-    n = len(smooth)
-    worst = max(turn(smooth[i - 1], smooth[i], smooth[(i + 1) % n]) for i in range(n))
-    assert math.degrees(worst) < 10  # the staircase itself turns by 90° at every step
-
-
-def test_selected_fill_glow_is_smooth_cached_and_follows_moves(win):
-    from PySide6.QtGui import QTransform
-
-    from ohmplan.gui.items import FillItem
-
-    f = FillItem([staircase_circle(300, 300, 60)], "#d93025")
-    win.scene.addItem(f)
-    assert f._glow is None  # nothing is made until it is selected
-    f.setSelected(True)
-    win.view.viewport().repaint()
-    glow = f._glow
-    assert glow is not None and not glow.isEmpty()
-    win.view.viewport().repaint()
-    assert f._glow is glow  # made once, reused for every repaint
-    b = glow.boundingRect()
-    assert abs(b.center().x() - 300) < 1 and abs(b.width() - (120 + 6)) < 3  # along the edge
-    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromTranslate(50, 0)))
-    win.view.viewport().repaint()
-    assert abs(f._glow.boundingRect().center().x() - 350) < 1  # moved with the fill
 
 
 # --- fills follow thin lines closely (fine second tracing) ---
@@ -3931,27 +3873,6 @@ def test_lamp_fills_stay_on_the_lines_when_enlarged(win):
     # older fills (without "edge") keep the strip that reaches under the lines
     old = item_from_record(validate_item({k: v for k, v in rec.items() if k != "edge"}))
     assert not old.geometry().centered and not old._edge.isEmpty()
-
-
-def test_moving_a_selected_fill_shifts_its_glow_instead_of_rebuilding_it(win):
-    from PySide6.QtGui import QTransform
-
-    from ohmplan.gui.items import FillItem
-
-    f = FillItem([staircase_circle(300, 300, 60)], "#d93025", centered=True)
-    win.scene.addItem(f)
-    f.setSelected(True)
-    win.view.viewport().repaint()
-    glow = f._glow
-    calls = []
-    f._make_glow = lambda: calls.append(1) or glow  # would be a rebuild
-    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromTranslate(30, -10)))
-    win.view.viewport().repaint()
-    assert not calls  # just shifted along
-    assert f._glow.boundingRect().center() == glow.boundingRect().center() + QPointF(30, -10)
-    f.set_geometry(f.mapped_geometry(f.geometry(), QTransform.fromScale(1.5, 1.5)))
-    win.view.viewport().repaint()
-    assert calls  # resized: made again
 
 
 # --- Circle grows from its middle ---
@@ -5302,3 +5223,220 @@ def test_click_picks_what_is_drawn_there_not_an_empty_symbol_corner(win):
     settle()
     click(win.view, c.x() + 80, c.y() + 70)  # empty inside: still picks the big one
     assert win.scene.selectedItems() == [big]
+
+
+# --- lines are selected like symbols: a thin dashed frame, no wide blue area ---
+def zoom_to(win, zoom, x, y):
+    win.view.resetTransform()
+    win.view.scale(zoom, zoom)
+    win.view._zoom_changed()
+    win.view.centerOn(QPointF(x, y))
+    settle()
+
+
+def test_a_selected_line_has_a_close_frame_and_no_blue_area(win):
+    w = add_wire(win, 200, 200, 300, 260)
+    win.view.set_tool("select")
+    for zoom in (1.0, 7.0):
+        zoom_to(win, zoom, 250, 230)
+        win.scene.clearSelection()
+        settle()
+        win.view.viewport().repaint()
+        plain = win.view.viewport().grab().toImage()
+        w.setSelected(True)
+        settle()
+        frames = win.scene.selection._frames
+        assert frames is not None and win.scene.selection._box is None
+        # the frame runs along the slanted line, 3 pixels beside it
+        corners = [QPointF(frames.path().elementAt(i)) for i in range(4)]
+        side = QLineF(corners[1], corners[2]).length()
+        assert abs(side - (w.style.width + 6 / zoom)) < 0.01
+        # right outside the frame the paper looks the same as before
+        n = QLineF(w.line()).normalVector().unitVector()
+        off = w.style.width / 2 + 7 / zoom
+        spot = QPointF(250, 230) + QPointF(n.dx(), n.dy()) * off
+        pix = win.view.mapFromScene(spot)
+        shown = win.view.viewport().grab().toImage()
+        assert shown.pixelColor(pix) == plain.pixelColor(pix)
+        # and the frame itself is really drawn
+        mid = win.view.mapFromScene((corners[0] + corners[1]) / 2)
+        blue = [
+            (x, y)
+            for x in range(mid.x() - 12, mid.x() + 13)
+            for y in range(mid.y() - 12, mid.y() + 13)
+            if shown.pixelColor(x, y).blue() > shown.pixelColor(x, y).red() + 40
+        ]
+        assert len(blue) > 5, zoom
+
+
+def test_lines_close_together_are_picked_one_by_one_when_zoomed_in(win):
+    # as in a small symbol: a short level line, a line up from it and a ring under it
+    from ohmplan.gui.items import CircleItem
+
+    flat = add_wire(win, 292, 200, 308, 200)
+    up = add_wire(win, 300, 180, 300, 200)
+    ring = CircleItem(QPointF(300, 205), 4)
+    win.scene.addItem(ring)
+    win.view.set_tool("select")
+    zoom_to(win, 7.0, 300, 200)
+    for x, y, want in ((300, 197, up), (296, 200, flat), (300, 209, ring), (304, 205, ring)):
+        win.scene.clearSelection()
+        flat.setSelected(True)  # the line before was selected: it must not be in the way
+        settle()
+        click(win.view, x, y)
+        settle()
+        assert win.scene.selectedItems() == [want], (x, y)
+    win.scene.clearSelection()
+    settle()
+    click(win.view, 294, 196.5)  # 17 pixels above the line: empty paper
+    assert win.scene.selectedItems() == []
+
+
+def test_thin_lines_stay_easy_to_click_at_every_zoom(win):
+    w = add_wire(win, 200, 200, 400, 200)
+    win.view.set_tool("select")
+    for zoom in (1.0, 3.0, 8.0):
+        zoom_to(win, zoom, 300, 200)
+        win.scene.clearSelection()
+        settle()
+        click(win.view, 300, 200 - w.style.width / 2 - 2.5 / zoom)  # just beside it
+        assert w.isSelected(), zoom
+
+
+def test_each_selected_element_has_its_frame_and_it_follows_a_rotation(win):
+    a = add_wire(win, 200, 200, 300, 200, selected=True)
+    add_wire(win, 200, 240, 300, 240)  # lies between them, not selected
+    add_wire(win, 200, 280, 300, 280, selected=True)
+    settle()
+    sel = win.scene.selection
+    assert sel._box is not None and len(sel._frames.path().toSubpathPolygons()) == 2
+    win.scene.clearSelection()
+    a.setSelected(True)
+    settle()
+    sel.toggle_mode()
+    h = sel._handles[1]
+    sel.begin_drag(h, h.pos())
+    sel.drag(QPointF(250, 100), False)  # a quarter turn
+    r = sel._frames.path().boundingRect()
+    assert r.height() > 100 > r.width()
+    sel.end_drag()
+    settle()
+    win.scene.clearSelection()
+    settle()
+    assert sel._frames is None
+
+
+# --- exploding shapes made of straight lines ---
+def shape_of(kind, style=None, fill=None):
+    from ohmplan.gui.items import BOX_SHAPES, rect_corners
+
+    return BOX_SHAPES[kind](rect_corners(QPointF(200, 200), QPointF(400, 320)), style, fill)
+
+
+def test_explode_a_room_and_change_one_wall(win):
+    from ohmplan.gui.style import LineStyle
+
+    room = shape_of("rect", LineStyle("#d93025", 3.0))
+    win.scene.addItem(room)
+    win.view.set_tool("select")
+    click(win.view, 300, 200)
+    assert room.isSelected() and not win.side_panel.explode_btn.isHidden()
+    win.side_panel.explode_btn.click()
+    settle()
+    walls = wires(win.scene)
+    assert rects(win) == [] and len(walls) == 4
+    assert all(w.style == room.style for w in walls)
+    corners = {(200, 200), (400, 200), (400, 320), (200, 320)}
+    assert {(p.x(), p.y()) for w in walls for p in (w.line().p1(), w.line().p2())} == corners
+    assert win.scene.selectedItems() == [] and win.side_panel.explode_btn.isHidden()
+    click(win.view, 300, 200)  # one click picks just the top wall, ready to resize
+    settle()
+    (top,) = win.scene.selectedItems()
+    assert win.scene.selection.mode == SCALE
+    right = max(win.scene.selection._handles, key=lambda h: h.pos().x())
+    drag(win.view, right.pos().x(), right.pos().y(), 300, 200)
+    assert top.line().length() == 100
+    assert sum(w.line().length() for w in walls) == 100 + 120 + 200 + 120  # the others stay
+    win.scene.undo_stack.undo()
+    win.scene.undo_stack.undo()
+    assert wires(win.scene) == [] and rects(win) == [room] and room.isSelected()
+    win.scene.undo_stack.redo()
+    assert len(wires(win.scene)) == 4 and rects(win) == []
+
+
+@pytest.mark.parametrize(
+    "kind, sides", [("rect", 4), ("triangle", 3), ("diamond", 4), ("hexagon", 6), ("cross", 2)]
+)
+def test_x_key_explodes_every_straight_shape_also_rotated(win, kind, sides):
+    from PySide6.QtGui import QTransform
+
+    item = shape_of(kind)
+    t = QTransform().translate(300, 260).rotate(30).translate(-300, -260)
+    item.set_geometry(item.mapped_geometry(item.geometry(), t))
+    win.scene.addItem(item)
+    item.setSelected(True)
+    before = item.scene_bounds()
+    QTest.keyClick(win.view, Qt.Key_X)
+    parts = wires(win.scene)
+    assert len(parts) == sides and item.scene() is None
+    after = parts[0].scene_bounds()
+    for w in parts[1:]:
+        after = after.united(w.scene_bounds())
+    for a, b in zip(before.getRect(), after.getRect()):
+        assert a == pytest.approx(b, abs=0.01)
+
+
+def test_round_shapes_are_not_exploded(win):
+    from ohmplan.gui.items import (
+        ArcGeom,
+        ArcItem,
+        ArrowItem,
+        CircleItem,
+        CurveItem,
+        SemicircleItem,
+        rect_corners,
+        s_curve,
+    )
+
+    a, b = QPointF(200, 200), QPointF(300, 200)
+    items = [
+        shape_of("ellipse"),
+        shape_of("halfellipse"),
+        CircleItem(a, 40),
+        SemicircleItem(a, b),
+        CurveItem(s_curve(a, b)),
+        ArcItem(ArcGeom(rect_corners(a, QPointF(300, 300)), 0, 90)),
+        ArrowItem(a, b),
+        WireItem(a, b),
+    ]
+    for i in items:
+        win.scene.addItem(i)
+        i.setSelected(True)
+    settle()
+    count = win.scene.undo_stack.count()
+    assert win.side_panel.explode_btn.isHidden()
+    assert win.symbol_panel.explode_selected() == 0
+    assert "rectangle" in win.statusBar().currentMessage()
+    assert all(i.scene() is win.scene for i in items) and win.scene.undo_stack.count() == count
+    room = shape_of("rect")  # selected together with them: only the rectangle is exploded
+    win.scene.addItem(room)
+    room.setSelected(True)
+    assert win.symbol_panel.explode_selected() == 1
+    assert all(i.scene() is win.scene for i in items) and room.scene() is None
+
+
+def test_an_exploded_filled_shape_keeps_its_color_under_the_lines(win, tmp_path):
+    from ohmplan.gui.items import FillItem
+    from ohmplan.gui.serialize import page_records
+
+    room = shape_of("rect", fill="#1a73e8")
+    win.scene.addItem(room)
+    room.setSelected(True)
+    assert win.symbol_panel.explode_selected() == 1
+    (fill,) = [i for i in win.scene.items() if isinstance(i, FillItem)]
+    assert fill.color == "#1a73e8" and fill.scene_bounds() == QRectF(200, 200, 200, 120)
+    assert all(fill.zValue() < w.zValue() for w in wires(win.scene))
+    records = page_records(win.scene)
+    assert win.save_to(tmp_path / "x.cep")
+    win.project.load(tmp_path / "x.cep")
+    assert page_records(win.scene) == records and len(records) == 5

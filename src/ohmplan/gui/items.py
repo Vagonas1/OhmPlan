@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -10,7 +11,6 @@ from PySide6.QtGui import (
     QFontMetricsF,
     QPainterPath,
     QPainterPathStroker,
-    QPen,
     QPolygonF,
     QTransform,
 )
@@ -19,10 +19,28 @@ from PySide6.QtWidgets import QGraphicsItem
 from ohmplan.gui.style import LineStyle
 
 SELECTED_COLOR = QColor("#1a73e8")
-HALO_COLOR = QColor(26, 115, 232, 90)
-HALO_EXTRA = 8  # the blue glow of a selected element is this much wider than its line
+CLICK_MARGIN_PX = 4.0  # a click this close to a line (in screen pixels) still picks it
 MITER_LIMIT = 2.0  # Qt's default: a sharp corner reaches at most 2 pen widths out
 S_CURVE_BULGE = 0.45  # how far the "S" line bulges (share of its length); more = wavier
+
+
+def click_margin(item, width: float) -> float:
+    """How far beside a line `width` wide a click still picks it (scene units). It is measured
+    on screen, so lines close together can be picked one by one after zooming in. Zoomed far
+    out it stops growing, so it never covers half the drawing."""
+    most = max(5.0 - width / 2, 3.0)
+    scene = item.scene()
+    views = scene.views() if scene is not None else []
+    if not views:
+        return most
+    return min(most, CLICK_MARGIN_PX / max(views[0].transform().m11(), 1e-6))
+
+
+def stroke_area(path: QPainterPath, width: float) -> QPainterPath:
+    """The area covered by a line `width` wide along `path`."""
+    stroker = QPainterPathStroker()
+    stroker.setWidth(max(width, 0.1))
+    return stroker.createStroke(path)
 
 
 def map_line(line: QLineF, transform: QTransform) -> QLineF:
@@ -176,20 +194,15 @@ class WireItem(QGraphicsItem):
         return QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
 
     def shape(self):
-        # Wider click zone, so a thin line is easy to select
+        return self.area(click_margin(self, self._style.width))
+
+    def area(self, margin: float = 0.0) -> QPainterPath:
+        """What is drawn, and `margin` more on each side."""
         path = QPainterPath(self._line.p1())
         path.lineTo(self._line.p2())
-        stroker = QPainterPathStroker()
-        stroker.setWidth(max(10.0, self._style.width + 6))
-        return stroker.createStroke(path)
+        return stroke_area(path, self._style.width + 2 * margin)
 
     def paint(self, painter, option, widget=None):
-        if self.isSelected():
-            # Blue glow behind the line, so its real color and type stay visible
-            halo = QPen(HALO_COLOR, self._style.width + 8)
-            halo.setCapStyle(Qt.RoundCap)
-            painter.setPen(halo)
-            painter.drawLine(self._line)
         draw_line(painter, self._line, self._style)
 
 
@@ -303,17 +316,14 @@ class CircleItem(Fillable, QGraphicsItem):
         return path
 
     def shape(self):
-        stroker = QPainterPathStroker()
-        stroker.setWidth(max(10.0, self._style.width + 6))  # the outline (and a filled inside)
-        return self._with_inside(stroker.createStroke(self.outline_path()))
+        return self.area(click_margin(self, self._style.width))
+
+    def area(self, margin: float = 0.0) -> QPainterPath:
+        """What is drawn, and `margin` more on each side."""
+        return self._with_inside(stroke_area(self.outline_path(), self._style.width + 2 * margin))
 
     def paint(self, painter, option, widget=None):
         self._paint_fill(painter)
-        if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + 8)
-            painter.setBrush(Qt.NoBrush)
-            painter.setPen(halo)
-            painter.drawEllipse(self._center, self._radius, self._radius)
         draw_circle(painter, self._center, self._radius, self._style)
 
 
@@ -452,17 +462,13 @@ class SemicircleItem(QGraphicsItem):
         return self._path.boundingRect().adjusted(-m, -m, m, m)
 
     def shape(self):
-        stroker = QPainterPathStroker()
-        stroker.setWidth(max(10.0, self._style.width + 6))  # click on the arc, not its inside
-        return stroker.createStroke(self._path)
+        return self.area(click_margin(self, self._style.width))
+
+    def area(self, margin: float = 0.0) -> QPainterPath:
+        """What is drawn, and `margin` more on each side."""
+        return stroke_area(self._path, self._style.width + 2 * margin)
 
     def paint(self, painter, option, widget=None):
-        if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + 8)
-            halo.setCapStyle(Qt.RoundCap)
-            painter.setBrush(Qt.NoBrush)
-            painter.setPen(halo)
-            painter.drawPath(self._path)
         draw_path(painter, self._path, self._style)
 
 
@@ -631,26 +637,20 @@ class RectItem(Fillable, QGraphicsItem):
         return self.scene_bounds()
 
     def boundingRect(self):
-        # The blue glow of a selected shape has sharp (mitered) corners, and Qt lets a miter
-        # reach up to 2 pen widths out from a corner. The area must cover all of it, or a
-        # moving triangle or diamond leaves blue traces behind.
-        m = MITER_LIMIT * (self._style.width + HALO_EXTRA) + 2
+        # Sharp (mitered) corners reach up to 2 pen widths out. The area must cover all of
+        # it, or a moving triangle or diamond leaves traces behind.
+        m = MITER_LIMIT * self._style.width + 8
         return self._path.boundingRect().adjusted(-m, -m, m, m)
 
     def shape(self):
-        stroker = QPainterPathStroker()
-        stroker.setWidth(max(10.0, self._style.width + 6))  # the outline (and a filled inside)
-        return self._with_inside(stroker.createStroke(self._path))
+        return self.area(click_margin(self, self._style.width))
+
+    def area(self, margin: float = 0.0) -> QPainterPath:
+        """What is drawn, and `margin` more on each side."""
+        return self._with_inside(stroke_area(self._path, self._style.width + 2 * margin))
 
     def paint(self, painter, option, widget=None):
         self._paint_fill(painter)
-        if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + HALO_EXTRA)
-            halo.setJoinStyle(Qt.MiterJoin)
-            halo.setMiterLimit(MITER_LIMIT)
-            painter.setBrush(Qt.NoBrush)
-            painter.setPen(halo)
-            painter.drawPath(self._path)
         draw_closed(painter, self._path, self._style)
 
 
@@ -873,23 +873,14 @@ class ArrowItem(WireItem):
         m = max(self._style.width / 2, 8) + 8
         rect = QRectF(self._line.p1(), self._line.p2()).normalized().adjusted(-m, -m, m, m)
         head = self._head_path().boundingRect()
-        g = (self._style.width + HALO_EXTRA) / 2 + 4  # the glow around the head
+        g = self._style.width / 2 + 8
         return rect.united(head.adjusted(-g, -g, g, g))  # a short arrow: the head reaches back
 
-    def shape(self):
-        return super().shape().united(self._head_path())
+    def area(self, margin: float = 0.0) -> QPainterPath:
+        return super().area(margin).united(self._head_path())
 
     def paint(self, painter, option, widget=None):
         head = self._head_path()
-        if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + HALO_EXTRA)
-            halo.setCapStyle(Qt.RoundCap)
-            halo.setJoinStyle(Qt.RoundJoin)  # no sharp glow points around the head
-            halo.setJoinStyle(Qt.RoundJoin)
-            painter.setPen(halo)
-            painter.setBrush(HALO_COLOR)
-            painter.drawLine(self._line)
-            painter.drawPath(head)
         draw_line(painter, self._shaft(), self._style)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(self._style.color))
@@ -990,17 +981,13 @@ class CurveItem(QGraphicsItem):
         return self._path.controlPointRect().adjusted(-m, -m, m, m)
 
     def shape(self):
-        stroker = QPainterPathStroker()
-        stroker.setWidth(max(10.0, self._style.width + 6))
-        return stroker.createStroke(self._path)
+        return self.area(click_margin(self, self._style.width))
+
+    def area(self, margin: float = 0.0) -> QPainterPath:
+        """What is drawn, and `margin` more on each side."""
+        return stroke_area(self._path, self._style.width + 2 * margin)
 
     def paint(self, painter, option, widget=None):
-        if self.isSelected():
-            halo = QPen(HALO_COLOR, self._style.width + 8)
-            halo.setCapStyle(Qt.RoundCap)
-            painter.setBrush(Qt.NoBrush)
-            painter.setPen(halo)
-            painter.drawPath(self._path)
         draw_path(painter, self._path, self._style)
 
 
@@ -1080,51 +1067,6 @@ class FillGeom:
 
 FILL_Z = -5  # the fill is below the lines
 FILL_OVERLAP = 2.0  # the fill reaches a little under the lines, so no white gaps show at the edge
-FILL_GLOW = 6.0  # width of the blue glow along the edge of a selected fill
-
-
-def smooth_ring(pts, step: float = 1.0, reach: int = 6) -> list[QPointF]:
-    """A closed polygon traced on a pixel grid (a staircase) as an even, smooth line:
-    points every `step` along the edge, each the average of its neighbours up to `reach`
-    steps away on both sides. Small steps vanish; the shape stays (corners get rounded
-    a little)."""
-    ring = [QPointF(x, y) for x, y in pts]
-    samples, carry = [], 0.0
-    for i, a in enumerate(ring):
-        b = ring[(i + 1) % len(ring)]
-        length = QLineF(a, b).length()
-        t = carry
-        while t < length:
-            samples.append(a + (b - a) * (t / length))
-            t += step
-        carry = t - length
-    n = len(samples)
-    if n < 2 * reach + 3:
-        return ring
-    k = 2 * reach + 1
-    out = []
-    sx = sum(p.x() for p in samples[-reach:] + samples[: reach + 1])
-    sy = sum(p.y() for p in samples[-reach:] + samples[: reach + 1])
-    for i in range(n):  # a running sum: one pass, whatever the size
-        out.append(QPointF(sx / k, sy / k))
-        leaving, entering = samples[(i - reach) % n], samples[(i + reach + 1) % n]
-        sx += entering.x() - leaving.x()
-        sy += entering.y() - leaving.y()
-    return out
-
-
-def _shift_between(old, new):
-    """(dx, dy) when the polygons `new` are `old` moved by it, else None."""
-    if not old or len(old) != len(new) or not old[0] or len(old[0]) != len(new[0]):
-        return None
-    dx, dy = new[0][0][0] - old[0][0][0], new[0][0][1] - old[0][0][1]
-    for a, b in zip(old, new):
-        if len(a) != len(b):
-            return None
-        for (x0, y0), (x1, y1) in zip(a, b):
-            if abs(x1 - x0 - dx) > 1e-3 or abs(y1 - y0 - dy) > 1e-3:
-                return None
-    return dx, dy
 
 
 class FillItem(QGraphicsItem):
@@ -1139,7 +1081,6 @@ class FillItem(QGraphicsItem):
         self._polys = ()
         self._path = QPainterPath()
         self._edge = QPainterPath()
-        self._glow = None  # the selection glow, made when first needed
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
         self.setZValue(FILL_Z)
         polys = tuple(tuple(tuple(p) for p in poly) for poly in polys)
@@ -1158,7 +1099,6 @@ class FillItem(QGraphicsItem):
 
     def set_geometry(self, g: FillGeom):
         self.prepareGeometryChange()
-        shift = _shift_between(self._polys, g.polys)  # a plain move: the glow moves along
         self._polys = g.polys
         self._centered = g.centered
         path = QPainterPath()
@@ -1176,29 +1116,7 @@ class FillItem(QGraphicsItem):
             stroker.setWidth(FILL_OVERLAP)
             stroker.setJoinStyle(Qt.MiterJoin)
             self._edge = stroker.createStroke(path)
-        if shift is not None and self._glow is not None:
-            self._glow = self._glow.translated(*shift)
-        else:
-            self._glow = None
         self.update()
-
-    def _make_glow(self) -> QPainterPath:
-        """A smooth band along the edge. A filled area is traced on a pixel grid, so its
-        edge is a staircase; the glow follows a smoothed copy of it, so it looks even."""
-        if self._centered:
-            outline = self._path  # already smooth
-        else:
-            outline = QPainterPath()
-            for poly in self._polys:
-                outline.addPolygon(QPolygonF(smooth_ring(poly)))
-                outline.closeSubpath()
-        stroker = QPainterPathStroker()
-        stroker.setWidth(FILL_GLOW)
-        stroker.setJoinStyle(Qt.RoundJoin)
-        stroker.setCapStyle(Qt.RoundCap)
-        # merged into one plain outline: made once, it then draws many times faster, which
-        # matters when zoomed in (moving the fill only shifts it, see set_geometry)
-        return stroker.createStroke(outline).simplified()
 
     @staticmethod
     def mapped_geometry(g: FillGeom, transform: QTransform) -> FillGeom:
@@ -1234,12 +1152,6 @@ class FillItem(QGraphicsItem):
         painter.setBrush(color)
         painter.drawPath(self._path)
         painter.drawPath(self._edge)
-        if self.isSelected():
-            # The same soft blue glow as selected lines and shapes, along the whole edge
-            if self._glow is None:
-                self._glow = self._make_glow()
-            painter.setBrush(HALO_COLOR)
-            painter.drawPath(self._glow)
 
 
 FONT_PX = 100  # text is built as a path at this size, then scaled (same on every system)
@@ -1455,15 +1367,11 @@ class DotItem(QGraphicsItem):
 
     def shape(self):
         path = QPainterPath()
-        r = max(self._radius, 5.0)  # small: easy to click anyway
+        r = self._radius + click_margin(self, 2 * self._radius)  # small: easy to click anyway
         path.addEllipse(self._center, r, r)
         return path
 
     def paint(self, painter, option, widget=None):
-        if self.isSelected():
-            painter.setPen(Qt.NoPen)
-            painter.setBrush(HALO_COLOR)
-            painter.drawEllipse(self._center, self._radius + 4, self._radius + 4)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(self._color))
         painter.drawEllipse(self._center, self._radius, self._radius)
@@ -1851,6 +1759,30 @@ TRANSFORMABLE = (
 # elements with a color, width and line type
 STYLED = (WireItem, CircleItem, SemicircleItem, RectItem, CurveItem)
 FILLABLE = (CircleItem, RectItem)  # closed shapes that can be filled (F); ovals are RectItems
+
+
+# shapes made of straight lines only: they can be exploded into those lines
+STRAIGHT_SHAPES = ("rect", "triangle", "diamond", "hexagon", "cross")
+
+
+def explodable(item) -> bool:
+    """A symbol, or a shape made of straight lines (not a circle, oval, arc, wave...)."""
+    if isinstance(item, SymbolItem):
+        return True
+    return isinstance(item, RectItem) and item.KIND in STRAIGHT_SHAPES
+
+
+def shape_lines(item) -> list:
+    """The sides of a straight shape as separate lines that look the same, on top of its
+    fill (if it has one) as a separate filled area."""
+    parts = []
+    for polygon in item.path().toSubpathPolygons():
+        points = [QPointF(round(p.x(), 3), round(p.y(), 3)) for p in polygon]
+        if item.fill_color is not None:
+            ring = [(p.x(), p.y()) for p in points[:-1]]  # (the last point is the first again)
+            parts.append(FillItem([ring], item.fill_color, centered=True))
+        parts += [WireItem(a, b, item.style) for a, b in pairwise(points) if a != b]
+    return parts
 
 
 def fillable(item) -> bool:

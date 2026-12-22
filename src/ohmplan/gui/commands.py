@@ -118,33 +118,42 @@ class ChangeTextCommand(QUndoCommand):
         self.item.set_text(self.old_text)
 
 
-class ExplodeSymbolsCommand(QUndoCommand):
-    """Symbols become plain lines and text (to edit them). One undo step."""
+class ExplodeCommand(QUndoCommand):
+    """Symbols become plain lines and text, straight shapes (a rectangle...) become their
+    sides, to edit them. One undo step.
 
-    def __init__(self, scene, symbols):
-        super().__init__("Explode symbol")
-        from ohmplan.gui.items import item_from_dict
+    The parts of a symbol are selected afterwards (to move or save them together). The sides
+    of a shape are not: the next click then picks just the side to change."""
+
+    def __init__(self, scene, items):
+        super().__init__("Explode")
+        from ohmplan.gui.items import SymbolItem, item_from_dict, shape_lines
         from ohmplan.gui.serialize import scene_primitives
 
         self.scene = scene
-        self.symbols = list(symbols)
-        self.parts = [item_from_dict(d) for s in self.symbols for d in scene_primitives(s)]
+        self.items = list(items)
+        symbols = [i for i in self.items if isinstance(i, SymbolItem)]
+        shapes = [i for i in self.items if not isinstance(i, SymbolItem)]
+        self.symbol_parts = [item_from_dict(d) for s in symbols for d in scene_primitives(s)]
+        self.sides = [part for shape in shapes for part in shape_lines(shape)]
 
     def redo(self):
-        for s in self.symbols:
-            s.setSelected(False)
-            self.scene.removeItem(s)
-        for part in self.parts:
+        for item in self.items:
+            item.setSelected(False)
+            self.scene.removeItem(item)
+        for part in self.sides:
+            self.scene.addItem(part)
+        for part in self.symbol_parts:
             self.scene.addItem(part)
             part.setSelected(True)
 
     def undo(self):
-        for part in self.parts:
+        for part in self.sides + self.symbol_parts:
             part.setSelected(False)
             self.scene.removeItem(part)
-        for s in self.symbols:
-            self.scene.addItem(s)
-            s.setSelected(True)
+        for item in self.items:
+            self.scene.addItem(item)
+            item.setSelected(True)
 
 
 class FillShapesCommand(QUndoCommand):

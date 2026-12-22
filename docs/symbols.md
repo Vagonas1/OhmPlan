@@ -19,7 +19,7 @@ Symbols are kept in **libraries** that you create and name yourself in the Symbo
 - **Import…** adds symbol files (.json) to the chosen library. Importing never overwrites a
   symbol: if the name is taken, "(2)" is added to it.
 - Right-click a symbol for **Rename…** (or press F2), **Export…** and **Delete**.
-- **Explode symbol** turns a placed symbol back into lines and text, so it can be edited and
+- **Explode** (or the X key) turns a placed symbol back into lines and text, so it can be edited and
   saved again.
 
 ### The built-in library

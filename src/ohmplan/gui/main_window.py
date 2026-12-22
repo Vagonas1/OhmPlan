@@ -286,6 +286,7 @@ class MainWindow(QMainWindow):
         self.view.tool_changed.connect(self._on_tool_changed)
         self.style_controls.changed.connect(self._update_side_panel)
         self.side_panel.symbol.changed.connect(self._update_side_panel)
+        self.side_panel.explode_btn.clicked.connect(lambda: self.symbol_panel.explode_selected())
         self.style_controls.text_size_changed.connect(self.view.set_editor_text_size)
         self.style_controls.editing_text_size = self.view.editing_text_size
         self.view.text_editing.connect(self.style_controls.refresh)
@@ -504,6 +505,8 @@ class MainWindow(QMainWindow):
         edit.addSeparator()
         self._action(edit, "&Fill shape", self.fill_shapes, "F")
         self._action(edit, "&Remove fill", lambda: self.fill_shapes(None), "Shift+F")
+        edit.addSeparator()
+        self._action(edit, "E&xplode into lines", self.symbol_panel.explode_selected, "X")
         edit.addSeparator()
         self._action(edit, "&Mirror horizontally", lambda: self.mirror(True), "M")
         self._action(edit, "Mirror &vertically", lambda: self.mirror(False), "Shift+M")

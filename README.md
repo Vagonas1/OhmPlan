@@ -29,6 +29,8 @@ own libraries, and print clean pages with a frame and title block.
 ### Editing
 - Selected elements get handles: the corners resize, the sides stretch. Click the selection
   again to rotate it.
+- Explode a rectangle, triangle, diamond, hexagon or X into separate lines, to change one side
+  on its own, e.g. a wall of a room.
 - Turn (R) and mirror (M, Shift+M) the selection, or a symbol or copy while you place it.
   Text always stays readable.
 - Copy and paste across pages: the copy follows the mouse until you click.
@@ -98,6 +100,7 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | Shift+M | Mirror top-bottom (vertically). Text moves to its mirrored place but stays readable |
 | F | Fill the selected closed shape (or the one just drawn) with the current color |
 | Shift+F | Remove that fill |
+| X | Explode the selected shape or symbol into separate lines, e.g. a rectangle into 4 walls (shapes made of straight lines only, not circles or arcs) |
 | Ctrl+Z / Ctrl+Shift+Z | Undo, redo |
 | Del / Backspace | Delete the selection |
 | Ctrl+C / Ctrl+X | Copy, cut (works across pages) |

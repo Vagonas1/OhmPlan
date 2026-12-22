@@ -10,6 +10,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QToolButton,
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ohmplan.gui.items import explodable
 from ohmplan.gui.style_controls import StyleControls, heading
 from ohmplan.gui.symbol_props import SymbolProps
 
@@ -69,6 +71,11 @@ class SidePanel(QFrame):
 
         self.style = StyleControls(scene)
         layout.addWidget(self.style)
+
+        # for a selected symbol, rectangle, triangle...; the window connects it
+        self.explode_btn = QPushButton("Explode into lines")
+        self.explode_btn.setToolTip("Make each side a separate line, to change it on its own (X)")
+        layout.addWidget(self.explode_btn)
         layout.addStretch(1)
 
         scroll = QScrollArea()
@@ -107,6 +114,8 @@ class SidePanel(QFrame):
         text = tool_key == "text" or self.style.has_selected_text()
         self.style.text_box.setVisible(text)
         self.style.setVisible(mode is not None)
+        selected = self.style.scene.selectedItems()
+        self.explode_btn.setVisible(any(explodable(i) for i in selected))
         if mode is not None and mode != self.style.mode:
             self.style.set_mode(mode)
         return shapes or symbol or mode is not None

@@ -28,9 +28,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ohmplan.gui.commands import ExplodeSymbolsCommand
+from ohmplan.gui.commands import ExplodeCommand
 from ohmplan.gui.constants import snap
-from ohmplan.gui.items import TRANSFORMABLE, SymbolItem
+from ohmplan.gui.items import TRANSFORMABLE, SymbolItem, explodable
 from ohmplan.gui.serialize import bounds, scene_primitives, shifted
 from ohmplan.io.symbol_library import (
     MAX_FOLDER_DEPTH,
@@ -216,7 +216,7 @@ class SymbolPanel(QWidget):
         for i, (text, tip, slot) in enumerate(
             [
                 ("Save as symbol…", "Save the selected drawing into a library", self.save_dialog),
-                ("Explode symbol", "Turn the selected symbol back into lines and text (to edit it)", self.explode_selected),
+                ("Explode", "Turn the selected symbol or shape into separate lines, to edit them (X)", self.explode_selected),
                 ("Import…", "Add symbols from files (.json) to this library", self.import_dialog),
                 ("Open folder", "Open the folder where this library is stored", self.open_folder),
             ]
@@ -630,13 +630,18 @@ class SymbolPanel(QWidget):
         self.message.emit(f'Symbol "{symbol.name}" was saved to the library "{symbol.library}".')
 
     def explode_selected(self):
-        symbols = [i for i in self.view.scene().selectedItems() if isinstance(i, SymbolItem)]
-        if not symbols:
-            self.message.emit("Select the symbol you want to explode.")
-            return 0
+        """Selected symbols and straight shapes become separate lines. Returns how many."""
         scene = self.view.scene()
-        scene.undo_stack.push(ExplodeSymbolsCommand(scene, symbols))
-        return len(symbols)
+        items = [i for i in scene.selectedItems() if explodable(i)]
+        if not items:
+            self.message.emit(
+                "Select a symbol or a shape made of straight lines (e.g. a rectangle) to explode."
+            )
+            return 0
+        scene.undo_stack.push(ExplodeCommand(scene, items))
+        if not scene.selectedItems():  # only shapes: nothing shows that something happened
+            self.message.emit("The sides are now separate lines. Click one to change it.")
+        return len(items)
 
     # ------------------------------------------------------------ import/export
     def import_paths(self, paths):
