@@ -72,9 +72,11 @@ class CircuitView(QGraphicsView):
         self.setRenderHint(QPainter.Antialiasing)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
-        self.setViewportUpdateMode(QGraphicsView.SmartViewportUpdate)
-        # The paper and its dot grid are kept as a picture: when panning, only the newly
-        # shown strip is drawn, not every dot again (zooming redraws it all, as it must).
+        # Always the whole drawing area: redrawing only parts left thin old lines at their edges
+        # when the screen is scaled by e.g. 125 % (many laptops)
+        self.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
+        # The paper and its dot grid are kept as a picture until the page is moved or zoomed, so
+        # drawing and dragging do not draw every dot again
         self.setCacheMode(QGraphicsView.CacheBackground)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -215,6 +217,10 @@ class CircuitView(QGraphicsView):
 
     def scrollContentsBy(self, dx, dy):
         super().scrollContentsBy(dx, dy)
+        # Qt keeps the paper with its grid as a picture, shifts it and adds the new strip. The
+        # dots lie between whole pixels, so at the seam a row of them was cut or doubled: a
+        # thin line that stayed until the next zoom. So that picture is made anew.
+        self.resetCachedContent()
         self._place_editor()
 
     def resizeEvent(self, event):

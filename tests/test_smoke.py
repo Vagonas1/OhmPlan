@@ -5934,3 +5934,28 @@ def test_strange_wheel_signals_do_no_harm(win):
     assert win.view.transform().m11() == pytest.approx(fit * 1.15**4, rel=1e-6)
     turn_wheel(win, 500, 300, -12000)
     assert win.view.transform().m11() == pytest.approx(fit, rel=1e-6)
+
+
+# --- no thin old lines stay on the screen ---
+def test_moving_the_page_leaves_no_wrong_row_of_dots(win):
+    import random
+
+    view, rnd = win.view, random.Random(2)
+    for _ in range(25):
+        view.fit_page()
+        zoom = rnd.uniform(1.05, 5)
+        view.scale(zoom, zoom)
+        view.grab()
+        for _ in range(4):
+            for bar in (view.horizontalScrollBar(), view.verticalScrollBar()):
+                bar.setValue(bar.value() + rnd.randint(-40, 40))
+            seen = view.grab().toImage()
+        view.resetCachedContent()  # what zooming does: everything drawn anew
+        assert seen == view.grab().toImage()
+
+
+def test_the_whole_drawing_area_is_redrawn_each_time(win):
+    # redrawing parts leaves thin old lines at their edges on a screen scaled by 125 %
+    from PySide6.QtWidgets import QGraphicsView
+
+    assert win.view.viewportUpdateMode() == QGraphicsView.FullViewportUpdate
