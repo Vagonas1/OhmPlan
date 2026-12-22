@@ -1,0 +1,82 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Funktionserdung, fremdspannungsarme Erde",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -1.25,
+    -23.75
+   ],
+   "p2": [
+    -1.25,
+    -3.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -6.25,
+    6.25
+   ],
+   "p2": [
+    3.75,
+    6.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -21.25,
+    7.5
+   ],
+   "p2": [
+    18.75,
+    7.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -16.25,
+    -3.75
+   ],
+   "p2": [
+    13.75,
+    -3.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -11.25,
+    1.25
+   ],
+   "p2": [
+    8.75,
+    1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

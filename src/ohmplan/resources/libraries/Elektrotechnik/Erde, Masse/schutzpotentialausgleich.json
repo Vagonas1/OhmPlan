@@ -1,0 +1,59 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Schutzpotentialausgleich",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    6.25,
+    -13.75
+   ],
+   "p2": [
+    6.25,
+    11.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    6.25,
+    16.25
+   ],
+   "r": 4.5,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     13.75,
+     26.25
+    ],
+    [
+     -1.25,
+     26.25
+    ],
+    [
+     -1.25,
+     11.25
+    ],
+    [
+     13.75,
+     11.25
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

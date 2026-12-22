@@ -1,0 +1,107 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Sicherungstrennschalter",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.503,
+    34.525
+   ],
+   "p2": [
+    0.69,
+    34.525
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -13.984,
+    -29.677
+   ],
+   "p2": [
+    0.47,
+    24.265
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -15.523,
+     -13.847
+    ],
+    [
+     -4.734,
+     -16.738
+    ],
+    [
+     2.011,
+     8.436
+    ],
+    [
+     -8.778,
+     11.327
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.131,
+    -29.698
+   ],
+   "p2": [
+    0.131,
+    -39.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -3.75,
+    -29.75
+   ],
+   "p2": [
+    3.75,
+    -29.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.503,
+    24.286
+   ],
+   "p2": [
+    0.503,
+    34.525
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

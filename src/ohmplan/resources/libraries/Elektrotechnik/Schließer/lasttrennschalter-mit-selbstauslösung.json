@@ -1,0 +1,105 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Lasttrennschalter mit Selbstauslösung",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    5.0,
+    20.0
+   ],
+   "p2": [
+    5.0,
+    45.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    5.0,
+    -2.5
+   ],
+   "r": 2.5,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -10.979,
+     0.114
+    ],
+    [
+     -8.218,
+     -1.479
+    ],
+    [
+     -6.625,
+     1.282
+    ],
+    [
+     -9.386,
+     2.875
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    5.0,
+    -30.0
+   ],
+   "p2": [
+    5.0,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    11.25,
+    -5.0
+   ],
+   "p2": [
+    -1.25,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -5.0
+   ],
+   "p2": [
+    5.0,
+    20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

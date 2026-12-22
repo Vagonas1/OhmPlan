@@ -1,0 +1,107 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Schließer schließt bei Betätigung verzögert",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    6.25,
+    -8.75
+   ],
+   "p2": [
+    -11.25,
+    -8.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "halfellipse",
+   "p": [
+    [
+     -12.5,
+     3.75
+    ],
+    [
+     -12.5,
+     -16.25
+    ],
+    [
+     -6.25,
+     -16.25
+    ],
+    [
+     -6.25,
+     3.75
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    -45.0
+   ],
+   "p2": [
+    15.0,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    5.0
+   ],
+   "p2": [
+    15.0,
+    30.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    8.75,
+    -5.0
+   ],
+   "p2": [
+    -11.25,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -20.0
+   ],
+   "p2": [
+    15.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}
