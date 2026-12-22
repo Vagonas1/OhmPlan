@@ -29,26 +29,27 @@ from ohmplan.gui.constants import MM
 from ohmplan.gui.icons import sample_icon, swatch_icon
 from ohmplan.gui.items import STYLED, DotItem, FillItem, TextItem
 from ohmplan.gui.style import DASHED, DASHED2, DOTTED, DOTTED2, SOLID, STRIPED, TWO_COLOR
+from ohmplan.language import tr
 
 PALETTE = [
-    ("Black", "#1a1a1a"),
-    ("Gray", "#5f6368"),
-    ("Red", "#d93025"),
-    ("Orange", "#e37400"),
-    ("Yellow", "#f7d117"),
-    ("Green", "#188038"),
-    ("Blue", "#1a73e8"),
-    ("Purple", "#9334e6"),
+    (tr("Black"), "#1a1a1a"),
+    (tr("Gray"), "#5f6368"),
+    (tr("Red"), "#d93025"),
+    (tr("Orange"), "#e37400"),
+    (tr("Yellow"), "#f7d117"),
+    (tr("Green"), "#188038"),
+    (tr("Blue"), "#1a73e8"),
+    (tr("Purple"), "#9334e6"),
 ]
-PALETTE_2 = [*PALETTE, ("White", "#ffffff")]
+PALETTE_2 = [*PALETTE, (tr("White"), "#ffffff")]
 WIDTHS_MM = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
 DASHES = [
-    (SOLID, "Solid"),
-    (DASHED, "Dashed"),
-    (DOTTED, "Dotted"),
-    (STRIPED, "Two-color (stripes)"),
-    (DASHED2, "Dashed, two-color"),
-    (DOTTED2, "Dotted, two-color"),
+    (SOLID, tr("Solid")),
+    (DASHED, tr("Dashed")),
+    (DOTTED, tr("Dotted")),
+    (STRIPED, tr("Two-color (stripes)")),
+    (DASHED2, tr("Dashed, two-color")),
+    (DOTTED2, tr("Dotted, two-color")),
 ]
 SAMPLE = QSize(64, 18)
 TEXT_SIZES_MM = [2.5, 3.5, 5.0, 7.0, 10.0, 14.0]  # the usual text heights on drawings
@@ -118,7 +119,7 @@ class StyleControls(QWidget):
         self.width_box = QWidget()
         box = QVBoxLayout(self.width_box)
         box.setContentsMargins(0, 0, 0, 6)
-        box.addWidget(heading("Line thickness"))
+        box.addWidget(heading(tr("Line thickness")))
         grid = QGridLayout()
         grid.setSpacing(2)
         group = QButtonGroup(self)
@@ -137,7 +138,7 @@ class StyleControls(QWidget):
         self.dash_box = QWidget()
         box = QVBoxLayout(self.dash_box)
         box.setContentsMargins(0, 0, 0, 6)
-        box.addWidget(heading("Line shape"))
+        box.addWidget(heading(tr("Line shape")))
         grid = QGridLayout()
         grid.setSpacing(2)
         group = QButtonGroup(self)
@@ -156,7 +157,7 @@ class StyleControls(QWidget):
         box = QVBoxLayout(self.spacing_box)
         box.setContentsMargins(0, 0, 0, 6)
         box.setSpacing(2)
-        box.addWidget(heading("Spacing"))
+        box.addWidget(heading(tr("Spacing")))
         self.spacing_rows: dict[str, SimpleNamespace] = {}
         for field in ("dash_on", "dash_off"):
             row = SimpleNamespace(
@@ -165,11 +166,13 @@ class StyleControls(QWidget):
                 value=QLabel(),
                 less=_step_button(
                     "−",
-                    f"Shorter ({SPACING_STEP_MM:g} mm)",
+                    tr("Shorter ({spacing_step_mm:g} mm)", spacing_step_mm=SPACING_STEP_MM),
                     lambda f=field: self.step_spacing(f, -1),
                 ),
                 more=_step_button(
-                    "+", f"Longer ({SPACING_STEP_MM:g} mm)", lambda f=field: self.step_spacing(f, 1)
+                    "+",
+                    tr("Longer ({spacing_step_mm:g} mm)", spacing_step_mm=SPACING_STEP_MM),
+                    lambda f=field: self.step_spacing(f, 1),
                 ),
             )
             line = QHBoxLayout(row.widget)
@@ -186,8 +189,8 @@ class StyleControls(QWidget):
             box.addWidget(row.widget)
             self.spacing_rows[field] = row
         self.usual_spacing_btn = QToolButton()
-        self.usual_spacing_btn.setText("Usual spacing")
-        self.usual_spacing_btn.setToolTip("Back to the spacing that fits the line thickness")
+        self.usual_spacing_btn.setText(tr("Usual spacing"))
+        self.usual_spacing_btn.setToolTip(tr("Back to the spacing that fits the line thickness"))
         self.usual_spacing_btn.setAutoRaise(True)
         self.usual_spacing_btn.clicked.connect(lambda: self._set_spacing(None, None))
         box.addWidget(self.usual_spacing_btn)
@@ -198,12 +201,12 @@ class StyleControls(QWidget):
         self.text_box = QWidget()
         box = QVBoxLayout(self.text_box)
         box.setContentsMargins(0, 0, 0, 6)
-        box.addWidget(heading("Text size"))
+        box.addWidget(heading(tr("Text size")))
         grid = QGridLayout()
         grid.setSpacing(2)
         group = QButtonGroup(self)
         for n, mm in enumerate(TEXT_SIZES_MM):
-            btn = _checkable(f"Text {mm:g} mm high", text=f"{mm:g} mm")
+            btn = _checkable(tr("Text {mm:g} mm high", mm=mm), text=f"{mm:g} mm")
             btn.clicked.connect(lambda _=False, s=mm * MM: self.apply_text_size(s))
             group.addButton(btn)
             grid.addWidget(btn, n // 3, n % 3)
@@ -212,12 +215,16 @@ class StyleControls(QWidget):
         row = QHBoxLayout()
         row.setSpacing(2)
         self.text_smaller_btn = _step_button(
-            "−", f"Smaller ({TEXT_STEP_MM:g} mm)", lambda: self.step_text_size(-1)
+            "−",
+            tr("Smaller ({text_step_mm:g} mm)", text_step_mm=TEXT_STEP_MM),
+            lambda: self.step_text_size(-1),
         )
         self.text_size_label = QLabel()
         self.text_size_label.setAlignment(Qt.AlignCenter)
         self.text_bigger_btn = _step_button(
-            "+", f"Bigger ({TEXT_STEP_MM:g} mm)", lambda: self.step_text_size(1)
+            "+",
+            tr("Bigger ({text_step_mm:g} mm)", text_step_mm=TEXT_STEP_MM),
+            lambda: self.step_text_size(1),
         )
         row.addWidget(self.text_smaller_btn)
         row.addWidget(self.text_size_label, 1)
@@ -227,7 +234,7 @@ class StyleControls(QWidget):
         layout.addWidget(self.text_box)
 
         # Color
-        self.color_title = heading("Line color")
+        self.color_title = heading(tr("Line color"))
         layout.addWidget(self.color_title)
         self.other_color_btn = self._swatches(layout, "color", PALETTE, self._color_buttons)
 
@@ -235,7 +242,7 @@ class StyleControls(QWidget):
         self.color2_box = QWidget()
         box = QVBoxLayout(self.color2_box)
         box.setContentsMargins(0, 6, 0, 0)
-        box.addWidget(heading("Second color"))
+        box.addWidget(heading(tr("Second color")))
         self.other_color2_btn = self._swatches(box, "color2", PALETTE_2, self._color2_buttons)
         layout.addWidget(self.color2_box)
 
@@ -254,8 +261,8 @@ class StyleControls(QWidget):
             store[hex_] = btn
         layout.addLayout(grid)
         other = QToolButton()
-        other.setText("Other color…")
-        other.setToolTip("Pick any color")
+        other.setText(tr("Other color…"))
+        other.setToolTip(tr("Pick any color"))
         other.setAutoRaise(True)
         other.clicked.connect(lambda: self._pick_custom(field))
         layout.addWidget(other)
@@ -310,7 +317,7 @@ class StyleControls(QWidget):
             old = [t.geometry() for t in texts]
             new = [replace(g, size=size) for g in old]
             if new != old:
-                self.scene.undo_stack.push(TransformItemsCommand(texts, old, new, "Text size"))
+                self.scene.undo_stack.push(TransformItemsCommand(texts, old, new, tr("Text size")))
         else:
             self.scene.text_size = size
             self.text_size_changed.emit(size)
@@ -357,7 +364,9 @@ class StyleControls(QWidget):
             if set(changes) == {"dash_on", "dash_off"}:  # solid lines have no spacing
                 new = [s if s.dash == SOLID else n for s, n in zip(old, new)]
             if new != old:
-                text = SPACING_TEXT if set(changes) == {"dash_on", "dash_off"} else "Change style"
+                text = (
+                    SPACING_TEXT if set(changes) == {"dash_on", "dash_off"} else tr("Change style")
+                )
                 commands.append(StyleCommand(wires, old, new, text))
         if texts and "color" in changes:
             old = [t.color for t in texts]
@@ -366,7 +375,7 @@ class StyleControls(QWidget):
                 commands.append(TextColorCommand(texts, old, new))
         stack = self.scene.undo_stack
         if len(commands) > 1:
-            stack.beginMacro("Change style")
+            stack.beginMacro(tr("Change style"))
         for command in commands:
             stack.push(command)
         if len(commands) > 1:
@@ -399,7 +408,7 @@ class StyleControls(QWidget):
 
     def _pick_custom(self, field):
         button = self.other_color2_btn if field == "color2" else self.other_color_btn
-        color = QColorDialog.getColor(QColor(getattr(self.current(), field)), button, "Color")
+        color = QColorDialog.getColor(QColor(getattr(self.current(), field)), button, tr("Color"))
         if color.isValid():
             self.apply(**{field: color.name()})
 
@@ -418,14 +427,16 @@ class StyleControls(QWidget):
         self.spacing_box.setVisible(line and st.dash != SOLID)
         dots = st.dash in (DOTTED, DOTTED2)
         self.spacing_rows["dash_on"].widget.setVisible(not dots)
-        self.spacing_rows["dash_on"].name.setText("Stripe" if st.dash == STRIPED else "Dash")
-        self.spacing_rows["dash_off"].name.setText("Dot to dot" if dots else "Gap")
+        self.spacing_rows["dash_on"].name.setText(
+            tr("Stripe") if st.dash == STRIPED else tr("Dash")
+        )
+        self.spacing_rows["dash_off"].name.setText(tr("Dot to dot") if dots else tr("Gap"))
         for row, value in zip(self.spacing_rows.values(), st.spacing()):
             row.value.setText(f"{value / MM:.4g} mm")
             row.less.setEnabled(value / MM > SPACING_MIN_MM + 1e-6)
             row.more.setEnabled(value / MM < SPACING_MAX_MM - 1e-6)
         self.usual_spacing_btn.setEnabled((st.dash_on, st.dash_off) != (None, None))
-        self.color_title.setText("Line color" if line else "Color")
+        self.color_title.setText(tr("Line color") if line else tr("Color"))
         self.color2_box.setVisible(line and st.dash in TWO_COLOR)
         for buttons, value in (
             (self._color_buttons, st.color.lower()),

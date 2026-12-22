@@ -14,6 +14,7 @@ a = Analysis(
     pathex=[str(root / "src")],
     datas=[
         (str(root / "src/ohmplan/resources/libraries"), "ohmplan/resources/libraries"),
+        (str(root / "src/ohmplan/resources/languages"), "ohmplan/resources/languages"),
         (str(root / "src/ohmplan/resources/icon.png"), "ohmplan/resources"),
         (str(root / "LICENSE"), "."),
         (str(root / "packaging/THIRD-PARTY.txt"), "."),
@@ -27,7 +28,10 @@ if sys.platform == "linux":
     unused += ("libqgtk3", "libgtk-3", "libgdk", "libatk", "libatspi", "libpango", "libcairo")
     unused += ("libQt6Network", "libgnutls", "libepoxy")
 a.binaries = [b for b in a.binaries if not any(u in Path(b[0]).name for u in unused)]
-a.datas = [d for d in a.datas if "translations" not in Path(d[0]).parts]
+qt_texts = ("qtbase_de.qm",)  # Qt's own words (Save, Cancel…) in OhmPlan's languages
+a.datas = [
+    d for d in a.datas if "translations" not in Path(d[0]).parts or Path(d[0]).name in qt_texts
+]
 
 icon = {"win32": "ohmplan.ico", "darwin": "ohmplan.icns"}.get(sys.platform)
 icon = icon and str(root / "packaging/icon" / icon)

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QV
 
 import ohmplan
 from ohmplan.io.symbol_library import BUILTIN_DIR
+from ohmplan.language import tr
 
 AUTHOR = "Emrah Kovačević"
 HOMEPAGE = "https://github.com/Vagonas1/OhmPlan"
@@ -39,16 +40,19 @@ def commit(folder: Path | None = None) -> str:
 class AboutDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("About OhmPlan")
+        self.setWindowTitle(tr("About OhmPlan"))
         state = commit()
         text = (
             "<h2>OhmPlan</h2>"
             f"<p><b>Version {ohmplan.__version__}</b>"
-            + (f"<br>Last change: {state}" if state else "")
-            + "</p><p>A simple, open-source editor for electrical schematics.</p>"
-            f"<p>Made by <b>{AUTHOR}</b></p>"
+            + ("<br>" + tr("Last change: {state}", state=state) if state else "")
+            + "</p><p>"
+            + tr("A simple, open-source editor for electrical schematics.")
+            + "</p>"
+            f"<p>{tr('Made by')} <b>{AUTHOR}</b></p>"
             f'<p><a href="{HOMEPAGE}">{HOMEPAGE.removeprefix("https://")}</a><br>'
-            "Free software under the MIT License</p>"
+            + tr("Free software under the MIT License")
+            + "</p>"
             f"<p><small>Python {platform.python_version()}, Qt {qVersion()}</small></p>"
         )
         self.label = QLabel(text)

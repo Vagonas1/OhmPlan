@@ -51,6 +51,7 @@ from ohmplan.io.symbol_library import (
     validate_item,
     validate_items,
 )
+from ohmplan.language import tr
 
 FORMAT = "ohmplan-project"
 FORMATS = (FORMAT, "circuit-editor-project")  # files from before the program was renamed
@@ -130,8 +131,8 @@ def _fields(value) -> list[dict]:
             raise SymbolError("a symbol field is not valid")
         out.append(
             {
-                "label": check_field_text(f.get("label"), "field name"),
-                "value": check_field_text(f.get("value"), "field value"),
+                "label": check_field_text(f.get("label"), tr("field name")),
+                "value": check_field_text(f.get("value"), tr("field value")),
                 "show": f.get("show", True) is not False,
                 "at": _at(f.get("at")),
             }
@@ -147,8 +148,8 @@ def validate_record(d) -> dict:
             raise SymbolError("symbol scale must be between 0 and 1000")
         return {
             "type": "symbol",
-            "name": check_name(d.get("name"), "symbol name"),
-            "library": check_name(d.get("library", "") or "-", "library name"),
+            "name": check_name(d.get("name"), tr("symbol name")),
+            "library": check_name(d.get("library", "") or "-", tr("library name")),
             "x": _number(d, "x"),
             "y": _number(d, "y"),
             "angle": _number(d, "angle", 0.0) % 360,
@@ -168,13 +169,13 @@ def validate_record(d) -> dict:
 def parse_project(data) -> list[tuple[str, list[dict]]]:
     """[(page name, elements), ...] from the JSON data of a project file."""
     if not isinstance(data, dict) or data.get("format") not in FORMATS:
-        raise ProjectError("This is not a project file of this program.")
+        raise ProjectError(tr("This is not a project file of this program."))
     version = data.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or version > VERSION:
-        raise ProjectError("The file was made with a newer version of the program.")
+        raise ProjectError(tr("The file was made with a newer version of the program."))
     pages = data.get("pages")
     if not isinstance(pages, list) or not pages or len(pages) > MAX_PAGES:
-        raise ProjectError("The project must have 1 to 1000 pages.")
+        raise ProjectError(tr("The project must have 1 to 1000 pages."))
     out = []
     for n, page in enumerate(pages, 1):
         if not isinstance(page, dict):
@@ -183,7 +184,7 @@ def parse_project(data) -> list[tuple[str, list[dict]]]:
         if not isinstance(items, list) or len(items) > MAX_PAGE_ITEMS:
             raise ProjectError(f"Page {n} has too many elements.")
         try:
-            name = check_name(page.get("name"), "page name")
+            name = check_name(page.get("name"), tr("page name"))
             records = [validate_record(d) for d in items]
         except SymbolError as e:
             raise ProjectError(f"Page {n}: {e}") from e
@@ -252,10 +253,10 @@ def read_project_file(path: Path | str) -> tuple[list[tuple[str, list[dict]]], d
     path = Path(path)
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
-            raise ProjectError("The file is too large.")
+            raise ProjectError(tr("The file is too large."))
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
-        raise ProjectError(f"The file cannot be read ({e}).") from e
+        raise ProjectError(tr("The file cannot be read ({e}).", e=e)) from e
     return parse_project(data), parse_title_block(data)
 
 

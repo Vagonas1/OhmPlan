@@ -29,7 +29,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ohmplan import language
 from ohmplan.gui.constants import MM, PAGE
+from ohmplan.language import tr
 
 MAX_TEXT = 120  # longest text in a field
 
@@ -55,11 +57,11 @@ MAX_FIELDS = 12  # your own fields
 
 # The fields every title block has: key, caption (each can be switched off)
 BUILT_IN = (
-    ("company", "Company"),
-    ("project", "Project"),
-    ("drawn_by", "Drawn by"),
-    ("date", "Date"),
-    ("page", "Page"),
+    ("company", tr("Company")),
+    ("project", tr("Project")),
+    ("drawn_by", tr("Drawn by")),
+    ("date", tr("Date")),
+    ("page", tr("Page")),
 )
 
 
@@ -77,8 +79,16 @@ class TitleBlock:
 FIELDS = ("company", "drawn_by", "date", "project")
 
 
+def date_locale() -> QLocale:
+    """How dates are written: as the system does, but the German way in the German program."""
+    system = QLocale.system()
+    if language.current == "de" and system.language() != QLocale.German:
+        return QLocale(QLocale.German, QLocale.Germany)
+    return system
+
+
 def today() -> str:
-    return QLocale.system().toString(QDate.currentDate(), QLocale.ShortFormat)
+    return date_locale().toString(QDate.currentDate(), QLocale.ShortFormat)
 
 
 def new_title_block(previous: TitleBlock | None = None) -> TitleBlock:
@@ -96,15 +106,15 @@ def _layout(block: TitleBlock):
     top = [
         (caption, key, size, bold)
         for key, caption, size, bold in (
-            ("company", "Company", 4.0 * MM, True),
-            ("project", "Project", 3.5 * MM, False),
+            ("company", tr("Company"), 4.0 * MM, True),
+            ("project", tr("Project"), 3.5 * MM, False),
         )
         if key not in block.hidden
     ]
     rest = [(c, k, 2.8 * MM, False) for k, c in BUILT_IN[2:4] if k not in block.hidden]
     rest += [(c, f"field{i}", 2.8 * MM, False) for i, (c, _t, on) in enumerate(block.fields) if on]
     if "page" not in block.hidden:
-        rest.append(("Page", "page", 2.8 * MM, False))
+        rest.append((tr("Page"), "page", 2.8 * MM, False))
     rows = ([(top, ROW1)] if top else []) + [
         (rest[i : i + PER_ROW], ROW3) for i in range(0, len(rest), PER_ROW)
     ]
@@ -227,9 +237,9 @@ class TitleBlockDialog(QDialog):
 
     def __init__(self, parent, block: TitleBlock, project_title: str):
         super().__init__(parent)
-        self.setWindowTitle("Title block")
+        self.setWindowTitle(tr("Title block"))
         outer = QVBoxLayout(self)
-        self.show_box = QCheckBox("Show the frame and title block on every page")
+        self.show_box = QCheckBox(tr("Show the frame and title block on every page"))
         self.show_box.setChecked(block.show)
         outer.addWidget(self.show_box)
 
@@ -237,7 +247,7 @@ class TitleBlockDialog(QDialog):
         self._grid = QGridLayout(self._fields_box)
         self._grid.setContentsMargins(0, 6, 0, 0)
         self._grid.setColumnStretch(2, 1)
-        head = QLabel("Show")
+        head = QLabel(tr("Show"))
         head.setStyleSheet("color: #6b7280;")
         self._grid.addWidget(head, 0, 0)
         outer.addWidget(self._fields_box)
@@ -245,20 +255,20 @@ class TitleBlockDialog(QDialog):
         self.checks: dict[str, QCheckBox] = {}
         self.edits: dict[str, QLineEdit] = {}
         hints = {
-            "company": "e.g. your company's name",
+            "company": tr("e.g. your company's name"),
             "project": project_title,
-            "drawn_by": "your name",
+            "drawn_by": tr("your name"),
             "date": today(),
         }
         for row, (key, caption) in enumerate(BUILT_IN, start=1):
             check = QCheckBox()
             check.setChecked(key not in block.hidden)
-            check.setToolTip(f"Show {caption} in the title block")
+            check.setToolTip(tr("Show {caption} in the title block", caption=caption))
             self.checks[key] = check
             self._grid.addWidget(check, row, 0)
             self._grid.addWidget(QLabel(caption + ":"), row, 1)
             if key == "page":
-                auto = QLabel("1 / 3 … (counts by itself, in the order of the page tabs)")
+                auto = QLabel(tr("1 / 3 … (counts by itself, in the order of the page tabs)"))
                 auto.setStyleSheet("color: #6b7280;")
                 self._grid.addWidget(auto, row, 2, 1, 2)
                 continue
@@ -268,7 +278,7 @@ class TitleBlockDialog(QDialog):
             self.edits[key] = edit
             self._grid.addWidget(edit, row, 2)
             if key == "date":
-                today_button = QPushButton("Today")
+                today_button = QPushButton(tr("Today"))
                 today_button.clicked.connect(lambda: self.edits["date"].setText(today()))
                 self._grid.addWidget(today_button, row, 3)
         self._next_row = len(BUILT_IN) + 1
@@ -276,8 +286,8 @@ class TitleBlockDialog(QDialog):
         for caption, text, shown in block.fields:
             self.add_field(caption, text, shown)
 
-        self.add_button = QPushButton("+ Add field")
-        self.add_button.setToolTip("A field of your own, e.g. Checked by, Revision, Customer")
+        self.add_button = QPushButton(tr("+ Add field"))
+        self.add_button.setToolTip(tr("A field of your own, e.g. Checked by, Revision, Customer"))
         self.add_button.clicked.connect(lambda: self.add_field(focus=True))
         add_row = QHBoxLayout()
         add_row.addWidget(self.add_button)
@@ -303,11 +313,11 @@ class TitleBlockDialog(QDialog):
         check.setChecked(shown)
         name = QLineEdit(caption)
         name.setMaxLength(40)
-        name.setPlaceholderText("Name, e.g. Checked by")
+        name.setPlaceholderText(tr("Name, e.g. Checked by"))
         value = QLineEdit(text)
         value.setMaxLength(MAX_TEXT)
         remove = QPushButton("✕")
-        remove.setToolTip("Remove this field")
+        remove.setToolTip(tr("Remove this field"))
         remove.setFixedWidth(32)
         row = self._next_row
         self._next_row += 1
@@ -335,7 +345,7 @@ class TitleBlockDialog(QDialog):
         texts = {k: e.text().strip() for k, e in self.edits.items()}
         hidden = tuple(k for k, check in self.checks.items() if not check.isChecked())
         fields = tuple(
-            (name.text().strip() or "Field", value.text().strip(), check.isChecked())
+            (name.text().strip() or tr("Field"), value.text().strip(), check.isChecked())
             for check, name, value, _remove in self.extra
             if name.text().strip() or value.text().strip()  # empty rows are dropped
         )

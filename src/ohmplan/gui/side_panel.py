@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from ohmplan.gui.items import explodable
 from ohmplan.gui.style_controls import StyleControls, heading
 from ohmplan.gui.symbol_props import SymbolProps
+from ohmplan.language import tr
 
 # tools listed under Shapes, in this order
 SHAPE_TOOLS = (
@@ -59,7 +60,7 @@ class SidePanel(QFrame):
         self.shapes_box = QWidget()
         box = QVBoxLayout(self.shapes_box)
         box.setContentsMargins(0, 0, 0, 10)
-        box.addWidget(heading("Shapes"))
+        box.addWidget(heading(tr("Shapes")))
         self._shape_grid = QGridLayout()
         self._shape_grid.setSpacing(2)
         box.addLayout(self._shape_grid)
@@ -73,8 +74,10 @@ class SidePanel(QFrame):
         layout.addWidget(self.style)
 
         # for a selected symbol, rectangle, triangle...; the window connects it
-        self.explode_btn = QPushButton("Explode into lines")
-        self.explode_btn.setToolTip("Make each side a separate line, to change it on its own (X)")
+        self.explode_btn = QPushButton(tr("Explode into lines"))
+        self.explode_btn.setToolTip(
+            tr("Make each side a separate line, to change it on its own (X)")
+        )
         layout.addWidget(self.explode_btn)
         layout.addStretch(1)
 

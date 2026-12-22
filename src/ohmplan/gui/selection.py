@@ -30,6 +30,7 @@ from ohmplan.gui.items import (
     SymbolItem,
     WireItem,
 )
+from ohmplan.language import tr
 
 SCALE, ROTATE = "scale", "rotate"
 ROTATE_COLOR = QColor("#e37400")
@@ -500,7 +501,7 @@ class SelectionManager(QObject):
         t.translate(-a.x(), -a.y())
         self._apply(d, t)
         self._refresh_geometry()
-        return f"{'height' if d.vertical else 'width'} {s * 100:.0f} %"
+        return f"{tr('height') if d.vertical else tr('width')} {s * 100:.0f} %"
 
     def _drag_rotate(self, d, pos, shift):
         raw = self._angle(pos, d.center) - d.start_angle
@@ -530,7 +531,12 @@ class SelectionManager(QObject):
             self._label = None
         new_lines = [w.geometry() for w in self._items]
         if new_lines != d.states:
-            text = {"end": "Change length", "scale": "Resize", "side": "Resize", "rotate": "Rotate"}
+            text = {
+                "end": tr("Change length"),
+                "scale": tr("Resize"),
+                "side": tr("Resize"),
+                "rotate": tr("Rotate"),
+            }
             self.scene.undo_stack.push(
                 TransformItemsCommand(self._items, d.states, new_lines, text[d.kind])
             )

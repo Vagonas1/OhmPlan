@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPointF, QSize, QStandardPaths, Qt, QTimer
+from PySide6.QtCore import QDateTime, QEvent, QLocale, QPointF, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
@@ -32,17 +32,20 @@ from PySide6.QtWidgets import (
 
 from ohmplan.gui import clipboard
 from ohmplan.gui.about import AboutDialog
+from ohmplan.gui.autosave import Autosave, SafetyCopy
 from ohmplan.gui.button_order import use_yes_first
 from ohmplan.gui.commands import FillShapesCommand
 from ohmplan.gui.icons import make_icon
 from ohmplan.gui.items import fillable
 from ohmplan.gui.mirror import mirror_items
+from ohmplan.gui.options_dialog import OptionsDialog
 from ohmplan.gui.printing import print_pages, setup_printer
 from ohmplan.gui.project import Project
 from ohmplan.gui.side_panel import SHAPE_TOOLS, SidePanel
 from ohmplan.gui.symbol_panel import SymbolPanel
-from ohmplan.gui.title_block import TitleBlockDialog
+from ohmplan.gui.title_block import TitleBlockDialog, date_locale
 from ohmplan.gui.view import CircuitView
+from ohmplan.io.options import Options, read_options, write_options
 from ohmplan.io.project_file import EXTENSION, ProjectError
 from ohmplan.io.symbol_library import (
     BUILTIN_DIR,
@@ -50,9 +53,10 @@ from ohmplan.io.symbol_library import (
     SymbolLibrary,
     builtin_is_editable,
 )
+from ohmplan.language import tr
 
 APP_NAME = "OhmPlan"
-FILE_FILTER = f"OhmPlan projects (*{EXTENSION})"
+FILE_FILTER = tr("OhmPlan projects (*{extension})", extension=EXTENSION)
 
 
 def default_library_dir() -> Path:
@@ -68,7 +72,7 @@ class _CloseButton(QToolButton):
         super().__init__(parent)
         self.setFixedSize(22, 22)
         self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip("Delete this page")
+        self.setToolTip(tr("Delete this page"))
         self.setAttribute(Qt.WA_Hover, True)
 
     def paintEvent(self, event):
@@ -154,7 +158,7 @@ class PageTabs(QWidget):
         self.bar.tabMoved.connect(self._moved)
         self.add_btn = QToolButton()
         self.add_btn.setText("+")
-        self.add_btn.setToolTip("Add a new page")
+        self.add_btn.setToolTip(tr("Add a new page"))
         self.add_btn.setAutoRaise(True)
         font = self.add_btn.font()
         font.setPointSizeF(font.pointSizeF() * 1.8)
@@ -227,12 +231,14 @@ class PageTabs(QWidget):
         if index < 0:
             return
         menu = QMenu(self)
-        menu.addAction("Rename…").triggered.connect(lambda: self.window_.rename_page_dialog(index))
-        delete = menu.addAction("Delete page")
+        menu.addAction(tr("Rename…")).triggered.connect(
+            lambda: self.window_.rename_page_dialog(index)
+        )
+        delete = menu.addAction(tr("Delete page"))
         delete.setEnabled(len(self.project.pages) > 1)
         delete.triggered.connect(lambda: self.window_.delete_page(index))
         menu.addSeparator()
-        menu.addAction("Add page").triggered.connect(lambda: self.window_.add_page())
+        menu.addAction(tr("Add page")).triggered.connect(lambda: self.window_.add_page())
         menu.exec(self.bar.mapToGlobal(pos))
 
 
@@ -247,7 +253,11 @@ class MainWindow(QMainWindow):
         self.resize(1200, 800)
         self.ask_to_save = True  # False: never ask "Save changes?" (used by tests)
 
-        self.project = Project(self)
+        data_dir = Path(library_dir or default_library_dir()).parent
+        self._options_file = data_dir / "options.json"
+        self.project = Project(self, read_options(self._options_file))
+        self.autosave = Autosave(self.project, data_dir / "autosave")
+        self.autosave.set_minutes(self.project.options.autosave_minutes)
         self.view = CircuitView(self.project.current_page.scene)
         self.page_tabs = PageTabs(self)
         # floats over the right edge of the drawing, so the drawing never moves when it opens
@@ -275,7 +285,7 @@ class MainWindow(QMainWindow):
         )
         self.symbol_panel = SymbolPanel(self.library, self.view)
         self.symbol_panel.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
-        self.symbol_dock = QDockWidget("Symbols", self)
+        self.symbol_dock = QDockWidget(tr("Symbols"), self)
         self.symbol_dock.setWidget(self.symbol_panel)
         self.symbol_dock.setAllowedAreas(Qt.LeftDockWidgetArea | Qt.RightDockWidgetArea)
         self.addDockWidget(Qt.LeftDockWidgetArea, self.symbol_dock)
@@ -296,6 +306,11 @@ class MainWindow(QMainWindow):
         self.project.pages_changed.connect(self.page_tabs.refresh)
         self.project.current_changed.connect(self._on_page_shown)
         self.project.modified_changed.connect(lambda _m: self._update_title())
+        self.autosave.failed.connect(
+            lambda text: self.statusBar().showMessage(
+                tr("No safety copy could be made: {text}", text=text), 8000
+            )
+        )
         self.page_tabs.refresh()
         self._update_title()
         self._update_side_panel()
@@ -396,32 +411,34 @@ class MainWindow(QMainWindow):
         return action
 
     def _build_menus(self):
-        file = self.menuBar().addMenu("&File")
-        self._action(file, "&New project", self.new_project, QKeySequence.New)
-        self._action(file, "&Open…", self.open_dialog, QKeySequence.Open)
+        file = self.menuBar().addMenu(tr("&File"))
+        self._action(file, tr("&New project"), self.new_project, QKeySequence.New)
+        self._action(file, tr("&Open…"), self.open_dialog, QKeySequence.Open)
         file.addSeparator()
-        self._action(file, "&Save", self.save, QKeySequence.Save)
-        self._action(file, "Save &as…", self.save_as_dialog, QKeySequence.SaveAs)
+        self._action(file, tr("&Save"), self.save, QKeySequence.Save)
+        self._action(file, tr("Save &as…"), self.save_as_dialog, QKeySequence.SaveAs)
         file.addSeparator()
-        self._action(file, "&Print…", self.print_dialog, QKeySequence.Print)
+        self._action(file, tr("&Print…"), self.print_dialog, QKeySequence.Print)
         file.addSeparator()
-        self._action(file, "&Quit", self.close, QKeySequence.Quit)
+        self._action(file, tr("&Quit"), self.close, QKeySequence.Quit)
 
-        page = self.menuBar().addMenu("&Page")
+        page = self.menuBar().addMenu(tr("&Page"))
         self._page_menu = page
-        self._action(page, "&New page", self.add_page, "Ctrl+T")
-        self._action(page, "&Rename page…", lambda: self.rename_page_dialog(self.project.current))
-        self._action(page, "&Delete page", lambda: self.delete_page(self.project.current))
+        self._action(page, tr("&New page"), self.add_page, "Ctrl+T")
+        self._action(
+            page, tr("&Rename page…"), lambda: self.rename_page_dialog(self.project.current)
+        )
+        self._action(page, tr("&Delete page"), lambda: self.delete_page(self.project.current))
         page.addSeparator()
-        self._action(page, "Ne&xt page", lambda: self._step_page(1), "Ctrl+PgDown")
-        self._action(page, "Pre&vious page", lambda: self._step_page(-1), "Ctrl+PgUp")
+        self._action(page, tr("Ne&xt page"), lambda: self._step_page(1), "Ctrl+PgDown")
+        self._action(page, tr("Pre&vious page"), lambda: self._step_page(-1), "Ctrl+PgUp")
         # A button of its own in the menu bar, right after Page: one click opens the editor
-        self.title_block_action = self.menuBar().addAction("&Title block")
-        self.title_block_action.setToolTip("Company, project, drawn by, date, page numbers")
+        self.title_block_action = self.menuBar().addAction(tr("&Title block"))
+        self.title_block_action.setToolTip(tr("Company, project, drawn by, date, page numbers"))
         self.title_block_action.triggered.connect(lambda _=False: self.title_block_dialog())
 
-        help_menu = self.menuBar().addMenu("&Help")
-        self._action(help_menu, "&About OhmPlan", lambda: AboutDialog(self).exec())
+        help_menu = self.menuBar().addMenu(tr("&Help"))
+        self._action(help_menu, tr("&About OhmPlan"), lambda: AboutDialog(self).exec())
 
     def _build_toolbar(self):
         bar = QToolBar("Tools")
@@ -433,7 +450,7 @@ class MainWindow(QMainWindow):
 
         symbols = self.symbol_dock.toggleViewAction()  # show/hide the Symbols panel
         symbols.setIcon(make_icon("symbols"))
-        symbols.setToolTip("Symbol libraries (S)")
+        symbols.setToolTip(tr("Symbol libraries (S)"))
         symbols.setShortcut("S")
 
         group = QActionGroup(self)
@@ -458,8 +475,8 @@ class MainWindow(QMainWindow):
                 bar.addAction(symbols)
             bar.addAction(action)
             if key == "dot":  # the Shapes button comes after the pen and the dot
-                self._shapes_action = QAction(make_icon("shapes"), "Shapes", self)
-                self._shapes_action.setToolTip("Shapes: circle, rectangle, triangle, arrow…")
+                self._shapes_action = QAction(make_icon("shapes"), tr("Shapes"), self)
+                self._shapes_action.setToolTip(tr("Shapes: circle, rectangle, triangle, arrow…"))
                 self._shapes_action.setCheckable(True)
                 self._shapes_action.triggered.connect(lambda _=False: self.show_shapes())
                 bar.addAction(self._shapes_action)
@@ -468,10 +485,10 @@ class MainWindow(QMainWindow):
 
         bar.addSeparator()
 
-        undo = self.project.undo_group.createUndoAction(self, "Undo")
+        undo = self.project.undo_group.createUndoAction(self, tr("Undo"))
         undo.setShortcut(QKeySequence.Undo)
         undo.setIcon(make_icon("undo"))
-        redo = self.project.undo_group.createRedoAction(self, "Redo")
+        redo = self.project.undo_group.createRedoAction(self, tr("Redo"))
         redo.setShortcut(QKeySequence.Redo)
         redo.setIcon(make_icon("redo"))
         for a in (undo, redo):
@@ -488,32 +505,60 @@ class MainWindow(QMainWindow):
                 bar.addWidget(spacer)
         self.toolbar = bar
         # Delete: the Del or Backspace key, no button
-        delete = QAction("Delete", self)
+        delete = QAction(tr("Delete"), self)
         delete.setShortcuts([QKeySequence(Qt.Key_Delete), QKeySequence(Qt.Key_Backspace)])
         delete.triggered.connect(lambda: self.scene.delete_selected())
         self.addAction(delete)
         self._build_edit_menu(undo, redo, delete)
 
     def _build_edit_menu(self, undo, redo, delete):
-        edit = QMenu("&Edit", self)
+        edit = QMenu(tr("&Edit"), self)
         self.menuBar().insertMenu(self._page_menu.menuAction(), edit)
         edit.addAction(undo)
         edit.addAction(redo)
         edit.addSeparator()
-        self._action(edit, "Cu&t", self.cut, QKeySequence.Cut)
-        self._action(edit, "&Copy", self.copy, QKeySequence.Copy)
-        self._action(edit, "&Paste", self.paste, QKeySequence.Paste)
+        self._action(edit, tr("Cu&t"), self.cut, QKeySequence.Cut)
+        self._action(edit, tr("&Copy"), self.copy, QKeySequence.Copy)
+        self._action(edit, tr("&Paste"), self.paste, QKeySequence.Paste)
         edit.addAction(delete)
         edit.addSeparator()
-        self._action(edit, "Select &all", self.select_all, QKeySequence.SelectAll)
+        self._action(edit, tr("Select &all"), self.select_all, QKeySequence.SelectAll)
         edit.addSeparator()
-        self._action(edit, "&Fill shape", self.fill_shapes, "F")
-        self._action(edit, "&Remove fill", lambda: self.fill_shapes(None), "Shift+F")
+        self._action(edit, tr("&Fill shape"), self.fill_shapes, "F")
+        self._action(edit, tr("&Remove fill"), lambda: self.fill_shapes(None), "Shift+F")
         edit.addSeparator()
-        self._action(edit, "E&xplode into lines", self.symbol_panel.explode_selected, "X")
+        self._action(edit, tr("E&xplode into lines"), self.symbol_panel.explode_selected, "X")
         edit.addSeparator()
-        self._action(edit, "&Mirror horizontally", lambda: self.mirror(True), "M")
-        self._action(edit, "Mirror &vertically", lambda: self.mirror(False), "Shift+M")
+        self._action(edit, tr("&Mirror horizontally"), lambda: self.mirror(True), "M")
+        self._action(edit, tr("Mirror &vertically"), lambda: self.mirror(False), "Shift+M")
+        edit.addSeparator()
+        self._action(edit, tr("&Options…"), self.options_dialog, "Ctrl+,")
+
+    # ------------------------------------------------------------ options
+    def options_dialog(self):
+        dialog = OptionsDialog(self, self.project.options)
+        if dialog.exec() == QDialog.Accepted:
+            self.set_options(dialog.value())
+
+    def set_options(self, options: Options):
+        """Uses the options from now on and keeps them for the next start."""
+        if options.language != self.project.options.language:
+            self.statusBar().showMessage(
+                tr("The new language is used after OhmPlan is started again."), 10000
+            )
+        self.project.set_options(options)
+        self.autosave.set_minutes(options.autosave_minutes)
+        if not options.crosshair:
+            self.view.set_crosshair(None)
+        self.view.resetCachedContent()  # the grid
+        self.view.viewport().update()
+        self.style_controls.refresh()
+        try:
+            write_options(self._options_file, options)
+        except OSError as e:
+            QMessageBox.warning(
+                self, tr("Options not saved"), tr("They cannot be saved ({e}).", e=e)
+            )
 
     # ------------------------------------------------------------ mirror (M)
     def mirror(self, horizontal: bool) -> bool:
@@ -525,7 +570,7 @@ class MainWindow(QMainWindow):
             return True
         if mirror_items(self.scene, self.scene.selectedItems(), horizontal):
             return True
-        self.statusBar().showMessage("Select what you want to mirror.", 6000)
+        self.statusBar().showMessage(tr("Select what you want to mirror."), 6000)
         return False
 
     # ------------------------------------------------------------ fill (F)
@@ -548,10 +593,10 @@ class MainWindow(QMainWindow):
         if not shapes:
             if not self.shapes_to_fill():
                 self.statusBar().showMessage(
-                    "Select a closed shape (circle, oval or rectangle) to fill.", 6000
+                    tr("Select a closed shape (circle, oval or rectangle) to fill."), 6000
                 )
             return 0
-        text = "Fill shape" if color is not None else "Remove fill"
+        text = tr("Fill shape") if color is not None else tr("Remove fill")
         self.scene.undo_stack.push(FillShapesCommand(shapes, color, text))
         return len(shapes)
 
@@ -559,7 +604,7 @@ class MainWindow(QMainWindow):
     def copy(self) -> int:
         count = clipboard.copy_selection(self.scene)
         if count:
-            self.statusBar().showMessage(f"Copied: {count}", 3000)
+            self.statusBar().showMessage(tr("Copied: {count}", count=count), 3000)
         return count
 
     def cut(self) -> int:
@@ -606,30 +651,37 @@ class MainWindow(QMainWindow):
 
     def rename_page_dialog(self, index):
         old = self.project.pages[index].name
-        name, ok = QInputDialog.getText(self, "Rename page", "Page name:", QLineEdit.Normal, old)
+        name, ok = QInputDialog.getText(
+            self, tr("Rename page"), tr("Page name:"), QLineEdit.Normal, old
+        )
         if not ok or not name.strip():
             return
         try:
             self.project.rename_page(index, name)
         except SymbolError as e:
-            QMessageBox.warning(self, "Page not renamed", str(e))
+            QMessageBox.warning(self, tr("Page not renamed"), str(e))
 
     def delete_page(self, index, confirm=True, always_ask=False):
         """Deletes a page. With `confirm` it asks first if something is drawn on it;
         with `always_ask` (the × on its tab) it asks even for an empty page."""
         if len(self.project.pages) <= 1:
-            self.statusBar().showMessage("A project needs at least one page.", 6000)
+            self.statusBar().showMessage(tr("A project needs at least one page."), 6000)
             return
         page = self.project.pages[index]
         if always_ask and not page.scene.items():
-            answer = QMessageBox.question(self, "Delete page", f'Delete the page "{page.name}"?')
+            answer = QMessageBox.question(
+                self, tr("Delete page"), tr('Delete the page "{name}"?', name=page.name)
+            )
             if answer != QMessageBox.Yes:
                 return
         elif (confirm or always_ask) and page.scene.items():
             answer = QMessageBox.question(
                 self,
-                "Delete page",
-                f'Delete the page "{page.name}" and everything drawn on it? This cannot be undone.',
+                tr("Delete page"),
+                tr(
+                    'Delete the page "{name}" and everything drawn on it? This cannot be undone.',
+                    name=page.name,
+                ),
             )
             if answer != QMessageBox.Yes:
                 return
@@ -649,8 +701,8 @@ class MainWindow(QMainWindow):
             return True
         answer = QMessageBox.question(
             self,
-            "Save changes?",
-            f'The project "{self.project.title}" has unsaved changes. Save them?',
+            tr("Save changes?"),
+            tr('The project "{title}" has unsaved changes. Save them?', title=self.project.title),
             QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
             QMessageBox.Save,
         )
@@ -662,6 +714,7 @@ class MainWindow(QMainWindow):
         if not self.maybe_save():
             return
         self.project.reset()
+        self.autosave.clear()
         self.page_tabs.refresh()
         self._update_title()
         self.view.fit_page()
@@ -670,18 +723,60 @@ class MainWindow(QMainWindow):
         try:
             self.project.load(path)
         except ProjectError as e:
-            QMessageBox.warning(self, "Project not opened", str(e))
+            QMessageBox.warning(self, tr("Project not opened"), str(e))
+            return False
+        self.autosave.clear()
+        self.page_tabs.refresh()
+        self._update_title()
+        self.view.fit_page()
+        return True
+
+    def offer_recovery(self):
+        """After a crash: asks what to do with each safety copy that was left behind."""
+        for copy in self.autosave.left_behind():
+            when = date_locale().toString(
+                QDateTime.fromSecsSinceEpoch(int(copy.time)), QLocale.ShortFormat
+            )
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Question)
+            box.setWindowTitle(tr("Unsaved work found"))
+            box.setText(
+                tr(
+                    'OhmPlan was not closed normally. Open the unsaved work on "{title}"?',
+                    title=copy.title,
+                )
+            )
+            box.setInformativeText(tr("The safety copy was made at {when}.", when=when))
+            open_it = box.addButton(tr("Open it"), QMessageBox.AcceptRole)
+            delete = box.addButton(tr("Delete it"), QMessageBox.DestructiveRole)
+            later = box.addButton(tr("Ask me later"), QMessageBox.RejectRole)
+            box.setDefaultButton(open_it)
+            box.setEscapeButton(later)
+            box.exec()
+            if box.clickedButton() is delete:
+                copy.delete()
+            elif box.clickedButton() is open_it:
+                self.recover(copy)
+                return  # (another copy is offered at the next start)
+
+    def recover(self, copy: SafetyCopy) -> bool:
+        try:
+            self.project.recover(copy.file, copy.original)
+        except ProjectError as e:
+            QMessageBox.warning(self, tr("Safety copy not opened"), str(e))
             return False
         self.page_tabs.refresh()
         self._update_title()
         self.view.fit_page()
+        if self.autosave.save_copy():  # it is this program's work now
+            copy.delete()
         return True
 
     def open_dialog(self):
         if not self.maybe_save():
             return
         start = str(self.project.path.parent) if self.project.path else ""
-        path, _ = QFileDialog.getOpenFileName(self, "Open project", start, FILE_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, tr("Open project"), start, FILE_FILTER)
         if path:
             self.open_project(path)
 
@@ -693,10 +788,11 @@ class MainWindow(QMainWindow):
         try:
             self.project.save(path)
         except ProjectError as e:
-            QMessageBox.warning(self, "Project not saved", str(e))
+            QMessageBox.warning(self, tr("Project not saved"), str(e))
             return False
+        self.autosave.clear()
         self._update_title()
-        self.statusBar().showMessage(f"Saved: {path}", 6000)
+        self.statusBar().showMessage(tr("Saved: {path}", path=path), 6000)
         return True
 
     def save(self) -> bool:
@@ -705,12 +801,18 @@ class MainWindow(QMainWindow):
         return self.save_to(self.project.path)
 
     def save_as_dialog(self) -> bool:
-        start = str(self.project.path) if self.project.path else f"Untitled{EXTENSION}"
-        path, _ = QFileDialog.getSaveFileName(self, "Save project", start, FILE_FILTER)
+        start = (
+            str(self.project.path)
+            if self.project.path
+            else tr("Untitled{extension}", extension=EXTENSION)
+        )
+        path, _ = QFileDialog.getSaveFileName(self, tr("Save project"), start, FILE_FILTER)
         return self.save_to(path) if path else False
 
     def closeEvent(self, event):
         if self.maybe_save():
+            self.autosave.set_minutes(0)
+            self.autosave.clear()
             event.accept()
         else:
             event.ignore()
@@ -733,7 +835,7 @@ class MainWindow(QMainWindow):
         setup_printer(printer)
         printer.setDocName(self.project.title)
         dialog = QPrintDialog(printer, self)
-        dialog.setWindowTitle("Print")
+        dialog.setWindowTitle(tr("Print"))
         dialog.setOption(QAbstractPrintDialog.PrintCurrentPage, True)
         dialog.setOption(QAbstractPrintDialog.PrintPageRange, True)
         dialog.setMinMax(1, len(self.project.pages))
@@ -743,6 +845,6 @@ class MainWindow(QMainWindow):
         if not pages:
             return
         if not print_pages(printer, [p.scene for p in pages]):
-            QMessageBox.warning(self, "Not printed", "Printing could not be started.")
+            QMessageBox.warning(self, tr("Not printed"), tr("Printing could not be started."))
             return
-        self.statusBar().showMessage(f"Printed pages: {len(pages)}.", 6000)
+        self.statusBar().showMessage(tr("Printed pages: {count}.", count=len(pages)), 6000)

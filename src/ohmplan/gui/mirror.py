@@ -12,6 +12,7 @@ from ohmplan.gui.commands import TransformItemsCommand
 from ohmplan.gui.constants import GRID, snap
 from ohmplan.gui.items import TRANSFORMABLE, SymbolItem, TextItem
 from ohmplan.gui.serialize import bounds
+from ohmplan.language import tr
 
 
 def flip(center: QPointF, horizontal: bool) -> QTransform:
@@ -38,7 +39,7 @@ def mirror_items(scene, items, horizontal: bool) -> bool:
     t = flip(mirror_center(items), horizontal)
     old = [i.geometry() for i in items]
     new = [i.mapped_geometry(g, t) for i, g in zip(items, old)]
-    text = "Mirror horizontally" if horizontal else "Mirror vertically"
+    text = tr("Mirror horizontally") if horizontal else tr("Mirror vertically")
     scene.undo_stack.push(TransformItemsCommand(items, old, new, text))
     return True
 

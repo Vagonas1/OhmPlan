@@ -26,6 +26,7 @@ from ohmplan.gui.commands import SymbolTextsCommand
 from ohmplan.gui.items import MAX_FIELDS, SymbolField, SymbolItem
 from ohmplan.gui.style_controls import heading
 from ohmplan.io.symbol_library import MAX_FIELD_TEXT
+from ohmplan.language import tr
 
 MIN_TEXT_PERCENT, MAX_TEXT_PERCENT = 20, 500
 
@@ -40,39 +41,39 @@ class SymbolProps(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 10)
         layout.setSpacing(4)
-        layout.addWidget(heading("Symbol"))
+        layout.addWidget(heading(tr("Symbol")))
         self.title = QLabel()
         self.title.setWordWrap(True)
         self.title.setStyleSheet("font-style: italic;")
         layout.addWidget(self.title)
 
         row = QHBoxLayout()
-        row.addWidget(QLabel("Name"))
+        row.addWidget(QLabel(tr("Name")))
         self.name = QLineEdit()
         self.name.setMaxLength(40)
-        self.name.setPlaceholderText("e.g. E1")
-        self.name.setToolTip("The name shown next to the symbol (Betriebsmittelkennzeichen)")
+        self.name.setPlaceholderText(tr("e.g. E1"))
+        self.name.setToolTip(tr("The name shown next to the symbol (Betriebsmittelkennzeichen)"))
         self.name.editingFinished.connect(self._apply)
         row.addWidget(self.name, 1)
         layout.addLayout(row)
 
         # the size of the name and values (they also grow with the symbol)
         srow = QHBoxLayout()
-        srow.addWidget(QLabel("Text size"))
+        srow.addWidget(QLabel(tr("Text size")))
         self.text_size = QSpinBox()
         self.text_size.setRange(MIN_TEXT_PERCENT, MAX_TEXT_PERCENT)
         self.text_size.setSingleStep(10)
         self.text_size.setSuffix(" %")
         self.text_size.setKeyboardTracking(False)  # typed: taken when done, not per digit
         self.text_size.setToolTip(
-            "Size of the name and values. They also grow and shrink\nwhen the symbol is scaled."
+            tr("Size of the name and values. They also grow and shrink\nwhen the symbol is scaled.")
         )
         self.text_size.valueChanged.connect(lambda _v: self._apply())
         srow.addWidget(self.text_size, 1)
         layout.addLayout(srow)
 
-        layout.addWidget(heading("Fields"))
-        hint = QLabel("The ticked values are shown next to the symbol.")
+        layout.addWidget(heading(tr("Fields")))
+        hint = QLabel(tr("The ticked values are shown next to the symbol."))
         hint.setWordWrap(True)
         hint.setStyleSheet("font-size: 11px;")
         layout.addWidget(hint)
@@ -82,15 +83,15 @@ class SymbolProps(QWidget):
         layout.addLayout(self.grid)
         self.rows: list[tuple[QLineEdit, QLineEdit, QCheckBox, QToolButton]] = []
 
-        self.add_btn = QPushButton("Add field")
-        self.add_btn.setToolTip("A value shown next to the symbol, e.g. Nennstrom 16 A")
+        self.add_btn = QPushButton(tr("Add field"))
+        self.add_btn.setToolTip(tr("A value shown next to the symbol, e.g. Nennstrom 16 A"))
         self.add_btn.clicked.connect(lambda: self.add_field())  # not its checked state
         layout.addWidget(self.add_btn)
-        self.reset_btn = QPushButton("Reset text positions")
-        self.reset_btn.setToolTip("Puts the name and values back next to the symbol")
+        self.reset_btn = QPushButton(tr("Reset text positions"))
+        self.reset_btn.setToolTip(tr("Puts the name and values back next to the symbol"))
         self.reset_btn.clicked.connect(self.reset_positions)
         layout.addWidget(self.reset_btn)
-        drag = QLabel("Drag a name or value on the drawing to move it.")
+        drag = QLabel(tr("Drag a name or value on the drawing to move it."))
         drag.setWordWrap(True)
         drag.setStyleSheet("font-size: 11px;")
         layout.addWidget(drag)
@@ -155,20 +156,20 @@ class SymbolProps(QWidget):
         self.rows = []
         for n, f in enumerate(fields):
             label = QLineEdit(f.label)
-            label.setPlaceholderText("Name")
+            label.setPlaceholderText(tr("Name"))
             label.setMaxLength(MAX_FIELD_TEXT)
-            label.setToolTip("What the value is, e.g. Nennstrom (not shown on the drawing)")
+            label.setToolTip(tr("What the value is, e.g. Nennstrom (not shown on the drawing)"))
             value = QLineEdit(f.value)
-            value.setPlaceholderText("Value")
+            value.setPlaceholderText(tr("Value"))
             value.setMaxLength(MAX_FIELD_TEXT)
-            value.setToolTip("Shown next to the symbol, e.g. 16 A")
+            value.setToolTip(tr("Shown next to the symbol, e.g. 16 A"))
             show = QCheckBox()
             show.setChecked(f.show)
-            show.setToolTip("Show the value on the drawing")
+            show.setToolTip(tr("Show the value on the drawing"))
             remove = QToolButton()
             remove.setText("×")
             remove.setAutoRaise(True)
-            remove.setToolTip("Remove this field")
+            remove.setToolTip(tr("Remove this field"))
             label.editingFinished.connect(self._apply)
             value.editingFinished.connect(self._apply)
             show.toggled.connect(lambda _on: self._apply())
@@ -184,7 +185,7 @@ class SymbolProps(QWidget):
             self.rows.append((label, value, show, remove))
 
     # --- changes (one undo step each) ---
-    def _push(self, new, text="Change symbol"):
+    def _push(self, new, text=tr("Change symbol")):
         item = self.item
         if item is None or new == item.texts():
             return
@@ -219,7 +220,7 @@ class SymbolProps(QWidget):
         if self.item is None or len(self.item.fields()) >= MAX_FIELDS:
             return
         old = self.item.texts()
-        self._push(replace(old, fields=(*old.fields, SymbolField(label, value))), "Add field")
+        self._push(replace(old, fields=(*old.fields, SymbolField(label, value))), tr("Add field"))
         if self.rows:
             self.rows[-1][0].setFocus()
 
@@ -228,11 +229,11 @@ class SymbolProps(QWidget):
             return
         old = self.item.texts()
         fields = tuple(f for i, f in enumerate(old.fields) if i != index)
-        self._push(replace(old, fields=fields), "Remove field")
+        self._push(replace(old, fields=fields), tr("Remove field"))
 
     def reset_positions(self):
         if self.item is not None:
-            self._push(self.item.texts().reset_positions(), "Reset text positions")
+            self._push(self.item.texts().reset_positions(), tr("Reset text positions"))
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key_Return, Qt.Key_Enter):

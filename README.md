@@ -67,6 +67,14 @@ own libraries, and print clean pages with a frame and title block.
   title block: company, project, drawn by, date and the page number, which counts by
   itself. Switch fields off or add your own (Checked by, Revision…).
 - Save and open projects (`.cep` files), and print one page or all of them.
+- A safety copy of unsaved work is made every few minutes and offered after a crash.
+
+### Options
+- **Language:** English or German (Edit → Options → General), used from the next start. All German
+  texts are in `src/ohmplan/resources/languages/de.json`.
+- **Edit → Options** sets the look of new elements, the grid (dots, lines or hidden), crosshair
+  and guides, the mouse wheel, your name and company for new title blocks, and autosave. Every tab
+  has a "Back to usual" button.
 
 ## Install
 
@@ -145,6 +153,7 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | S | Show/hide the Symbols panel (closed when the program starts) |
 | Ctrl+N / Ctrl+O / Ctrl+S | New, open, save project |
 | Ctrl+P | Print |
+| Ctrl+, | Options |
 | Ctrl+T | New page |
 | Ctrl+PgUp / Ctrl+PgDown | Previous / next page |
 | Mouse wheel | Zoom |

@@ -62,6 +62,7 @@ from ohmplan.gui.mirror import mirrored_turn
 from ohmplan.gui.selection import Handle, pick
 from ohmplan.gui.style import DOTTED, LineStyle
 from ohmplan.gui.title_block import box_rect
+from ohmplan.language import tr
 
 
 class Tool:
@@ -113,7 +114,7 @@ class SelectTool(Tool):
     Clicking what is already selected switches between resizing and rotating
     (SelectionManager draws the handles). Double-click on text edits it."""
 
-    name = "Select"
+    name = tr("Select")
     shortcut = "V"
     cursor = Qt.ArrowCursor
     drag_mode = QGraphicsView.RubberBandDrag
@@ -223,12 +224,12 @@ class SelectTool(Tool):
         if hasattr(st, "symbol"):
             if st.moved and st.symbol.texts() != st.old:
                 new = st.symbol.texts()
-                scene.undo_stack.push(SymbolTextsCommand(st.symbol, st.old, new, "Move text"))
+                scene.undo_stack.push(SymbolTextsCommand(st.symbol, st.old, new, tr("Move text")))
             return True
         if st.moved:
             new = [i.geometry() for i in st.items]
             if new != st.states:
-                scene.undo_stack.push(TransformItemsCommand(st.items, st.states, new, "Move"))
+                scene.undo_stack.push(TransformItemsCommand(st.items, st.states, new, tr("Move")))
         elif st.was_selected:
             scene.selection.toggle_mode()  # a plain click on what is already selected
         return True
@@ -260,7 +261,7 @@ class TextTool(Tool):
     Esc = cancel). Clicking existing text edits it. Right click: back to Select.
     The text color is the pen color."""
 
-    name = "Text"
+    name = tr("Text")
     shortcut = "T"
     cursor = Qt.IBeamCursor
 
@@ -293,7 +294,7 @@ class PenTool(Tool):
     first the way the mouse moved farther. Shift: one straight piece at any angle, fine grid.
     New lines that overlap or continue a line of the same look are merged into it."""
 
-    name = "Pen"
+    name = tr("Pen")
     shortcut = "W"
     cursor = Qt.BlankCursor  # the view draws a big crosshair across the window instead
 
@@ -430,7 +431,7 @@ class SemicircleTool(PenTool):
     side the arc bulges to (toward the mouse). The arc faces up, down, left or right, and the
     radius snaps to the grid. Shift: any angle, fine grid. Right click/Esc: cancel, again: Select."""
 
-    name = "Half circle"
+    name = tr("Half circle")
     shortcut = "H"
 
     def __init__(self):
@@ -484,7 +485,9 @@ class SemicircleTool(PenTool):
         ends = self.ends_for(view, pos, shift)
         if ends is not None:
             item = SemicircleItem(*ends, view.scene().pen_style)
-            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add half circle"))
+            view.scene().undo_stack.push(
+                AddItemsCommand(view.scene(), [item], tr("Add half circle"))
+            )
             self._cancel(view)
         return True
 
@@ -498,11 +501,11 @@ class RectTool(PenTool):
     (both snap to the grid). Shift: a square. Right click/Esc: cancel, again: Select.
     Color, width and line type are the pen's."""
 
-    name = "Rectangle"
+    name = tr("Rectangle")
     shortcut = "Q"
     preview_class = RectPreview
     item_class = RectItem
-    undo_text = "Add rectangle"
+    undo_text = tr("Add rectangle")
 
     def __init__(self):
         super().__init__()
@@ -566,11 +569,11 @@ class EllipseTool(RectTool):
     second click the opposite corner (both snap to the grid). Shift: a perfect circle.
     Right click/Esc: cancel, again: Select. Color, width and line type are the pen's."""
 
-    name = "Ellipse"
+    name = tr("Ellipse")
     shortcut = "E"
     preview_class = EllipsePreview
     item_class = EllipseItem
-    undo_text = "Add ellipse"
+    undo_text = tr("Add ellipse")
 
 
 class CircleTool(PenTool):
@@ -579,7 +582,7 @@ class CircleTool(PenTool):
     (Shift: finer). Right click/Esc: cancel, again: Select. Color, width and line type are
     the pen's."""
 
-    name = "Circle"
+    name = tr("Circle")
     shortcut = "K"
 
     def __init__(self):
@@ -622,7 +625,7 @@ class CircleTool(PenTool):
         r = self.radius_for(view, pos, shift)  # the real mouse point: also small circles
         if r > 0:
             item = CircleItem(self.start, r, view.scene().pen_style)
-            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add circle"))
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], tr("Add circle")))
             view.scene().last_shape = item  # F fills it when nothing is selected
             self._cancel(view)
         return True
@@ -635,28 +638,28 @@ class CircleTool(PenTool):
 class TriangleTool(RectTool):
     """Triangle in a box: click one corner, then the opposite one. Shift: equal box sides."""
 
-    name = "Triangle"
+    name = tr("Triangle")
     shortcut = ""
     item_class = TriangleItem
-    undo_text = "Add triangle"
+    undo_text = tr("Add triangle")
 
 
 class DiamondTool(RectTool):
     """Diamond in a box: click one corner, then the opposite one. Shift: a square diamond."""
 
-    name = "Diamond"
+    name = tr("Diamond")
     shortcut = ""
     item_class = DiamondItem
-    undo_text = "Add diamond"
+    undo_text = tr("Add diamond")
 
 
 class HexagonTool(RectTool):
     """Hexagon in a box: click one corner, then the opposite one. Shift: equal box sides."""
 
-    name = "Hexagon"
+    name = tr("Hexagon")
     shortcut = ""
     item_class = HexagonItem
-    undo_text = "Add hexagon"
+    undo_text = tr("Add hexagon")
 
 
 class CrossTool(RectTool):
@@ -665,17 +668,17 @@ class CrossTool(RectTool):
     name = "X"
     shortcut = ""
     item_class = CrossItem
-    undo_text = "Add X"
+    undo_text = tr("Add X")
 
 
 class HalfEllipseTool(RectTool):
     """Half of an oval in a box: click one corner, then the opposite one. The open side is
     at the bottom (turn it with the selection, or mirror it). Shift: equal box sides."""
 
-    name = "Half ellipse"
+    name = tr("Half ellipse")
     shortcut = ""
     item_class = HalfEllipseItem
-    undo_text = "Add half ellipse"
+    undo_text = tr("Add half ellipse")
 
 
 class CurveTool(PenTool):
@@ -683,7 +686,7 @@ class CurveTool(PenTool):
     Like the pen: horizontal/vertical snaps to the grid, Shift = slanted. Esc: cancel.
     Right click/Esc: cancel, again: Select."""
 
-    name = "Wave"
+    name = tr("Wave")
     shortcut = "Z"
 
     def __init__(self):
@@ -720,7 +723,7 @@ class CurveTool(PenTool):
             self.start = p
         elif p != self.start:
             item = CurveItem(s_curve(self.start, p), view.scene().pen_style)
-            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add wave"))
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], tr("Add wave")))
             self._cancel(view)
         return True
 
@@ -733,7 +736,7 @@ class ArcTool(PenTool):
     its size; on the grid), then where it ends: move the mouse around the center, either
     way. Its length snaps to 15° steps (Shift: 1°). Right click/Esc: one step back."""
 
-    name = "Arc"
+    name = tr("Arc")
     shortcut = "A"
 
     def __init__(self):
@@ -820,7 +823,7 @@ class ArcTool(PenTool):
             if g is not None:
                 scene = view.scene()
                 item = ArcItem(g, scene.pen_style)
-                scene.undo_stack.push(AddItemsCommand(scene, [item], "Add arc"))
+                scene.undo_stack.push(AddItemsCommand(scene, [item], tr("Add arc")))
                 self._cancel(view)
         return True
 
@@ -832,7 +835,7 @@ class ArrowTool(CurveTool):
     """Arrow: click = start, click = the tip. Horizontal/vertical snaps to the grid,
     Shift = any angle. Right click/Esc: cancel, again: Select."""
 
-    name = "Arrow"
+    name = tr("Arrow")
     shortcut = ""
 
     def _update_preview(self, view, end, shift=False):
@@ -860,7 +863,7 @@ class ArrowTool(CurveTool):
             self.start = p
         elif p != self.start:
             item = ArrowItem(self.start, p, view.scene().pen_style)
-            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], "Add arrow"))
+            view.scene().undo_stack.push(AddItemsCommand(view.scene(), [item], tr("Add arrow")))
             self._cancel(view)
         return True
 
@@ -869,7 +872,7 @@ class DotTool(Tool):
     """Connection dot: every click puts a filled dot on the grid point (where lines touch),
     in the pen color. Shift: fine grid. Right click or Esc: back to Select."""
 
-    name = "Dot"
+    name = tr("Dot")
     shortcut = "D"
     cursor = Qt.CrossCursor
 
@@ -922,7 +925,7 @@ class DotTool(Tool):
         at = self._snap(view, pos, event)
         if self.dot_at(scene, at) is None:  # one dot per point is enough
             dot = DotItem(at, scene.pen_style.color)
-            scene.undo_stack.push(AddItemsCommand(scene, [dot], "Add dot"))
+            scene.undo_stack.push(AddItemsCommand(scene, [dot], tr("Add dot")))
         return True
 
     def mouse_double_click(self, view, pos, event):
@@ -941,7 +944,7 @@ class BucketTool(Tool):
     half circles or curves. Inside a closed shape (rectangle, oval, triangle...) with nothing
     else in it, the shape itself is filled, exactly like F. Right click: back to Select."""
 
-    name = "Fill"
+    name = tr("Fill")
     shortcut = "B"
     cursor = Qt.PointingHandCursor
     on_paper = False  # a click beside the paper fills nothing
@@ -964,7 +967,7 @@ class BucketTool(Tool):
         shape = shape_at(scene, pos)
         if shape is not None:  # inside a closed shape: the shape gets the fill (exact corners)
             if shape.fill_color != color:
-                scene.undo_stack.push(FillShapesCommand([shape], color, "Fill"))
+                scene.undo_stack.push(FillShapesCommand([shape], color, tr("Fill")))
             return True
         try:
             polys = region_at(scene, pos)
@@ -982,7 +985,7 @@ class BucketTool(Tool):
                     ):  # the same area is already filled: only change its color
                         scene.undo_stack.push(TextColorCommand([item], [item.color], [color]))
                     return True
-        scene.undo_stack.push(AddItemsCommand(scene, [new], "Fill"))
+        scene.undo_stack.push(AddItemsCommand(scene, [new], tr("Fill")))
         return True
 
 
@@ -994,7 +997,7 @@ class SymbolTool(Tool):
     """Placing a symbol from a library: click = place (as many times as you like), R = turn
     by 90°, right click or Esc = done. The symbol is picked in the Symbols panel."""
 
-    name = "Symbol"
+    name = tr("Symbol")
     toolbar = False
     cursor = Qt.CrossCursor
 
@@ -1079,7 +1082,7 @@ class SymbolTool(Tool):
         self._aim(view, pos, event)
         scene = view.scene()
         item = SymbolItem(self.symbol, self._geom())
-        scene.undo_stack.push(AddItemsCommand(scene, [item], "Add symbol"))
+        scene.undo_stack.push(AddItemsCommand(scene, [item], tr("Add symbol")))
         self._show_ghost(view)
         return True
 
@@ -1119,7 +1122,7 @@ class PasteTool(Tool):
     every left click places a copy, R turns it by 90°, right click or Esc = done.
     Started with Ctrl+V; it has no toolbar button."""
 
-    name = "Paste"
+    name = tr("Paste")
     toolbar = False
     cursor = Qt.CrossCursor
 

@@ -1,7 +1,7 @@
 import math
 
-from PySide6.QtCore import QPointF
-from PySide6.QtGui import QColor, QPen, QPolygonF, QUndoStack
+from PySide6.QtCore import QLineF, QPointF
+from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QUndoStack
 from PySide6.QtWidgets import QGraphicsScene
 
 from ohmplan.gui.commands import RemoveItemsCommand
@@ -12,6 +12,7 @@ from ohmplan.gui.items import DEFAULT_TEXT_SIZE
 from ohmplan.gui.selection import SelectionManager
 from ohmplan.gui.style import LineStyle
 from ohmplan.gui.title_block import draw_title_block
+from ohmplan.io.options import Options
 
 MIN_DOT_SPACING_PX = 8  # below this the grid is drawn sparser, so it stays fast and readable
 
@@ -30,6 +31,40 @@ def grid_points(rect, step: float) -> QPolygonF:
     return QPolygonF(points)
 
 
+# The grid's pens, from the 5 mm grid to the finest: (color, width in pixels)
+DOT_PENS = (("#8a9099", 2.5), ("#8f959c", 2.2), ("#a4aab1", 2))
+LINE_PENS = (("#bcc3cb", 1), ("#d8dde2", 1), ("#e9ecef", 1))
+STRONG_LINE_PENS = (("#8b949f", 1), ("#c3cad1", 1), ("#dce0e5", 1))
+
+
+def _grid_pen(level: int, lines: bool, strength: str) -> QPen:
+    pens = DOT_PENS if not lines else STRONG_LINE_PENS if strength == "strong" else LINE_PENS
+    name, width = pens[level]
+    color = QColor(name)
+    if strength == "light":  # half way to the white paper
+        color = QColor(*((c + 255) // 2 for c in color.getRgb()[:3]))
+    elif strength == "strong" and not lines:
+        color = color.darker(145)
+    pen = QPen(color, width)
+    pen.setCosmetic(True)  # width does not depend on zoom
+    return pen
+
+
+def _draw_dots(painter, rect, step: float):
+    painter.drawPoints(grid_points(rect, step))
+
+
+def _draw_lines(painter, rect, step: float):
+    xs = range(math.ceil(rect.left() / step), math.floor(rect.right() / step) + 1)
+    ys = range(math.ceil(rect.top() / step), math.floor(rect.bottom() / step) + 1)
+    lines = [QLineF(x * step, rect.top(), x * step, rect.bottom()) for x in xs]
+    lines += [QLineF(rect.left(), y * step, rect.right(), y * step) for y in ys]
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing, False)  # sharp, all equally strong
+    painter.drawLines(lines)
+    painter.restore()
+
+
 class CircuitScene(QGraphicsScene):
     """One page (paper) of the project."""
 
@@ -39,6 +74,7 @@ class CircuitScene(QGraphicsScene):
         # Room around the paper for panning: one paper on every side
         self.setSceneRect(PAGE.adjusted(-PAGE.width(), -PAGE.height(), PAGE.width(), PAGE.height()))
         self.setBackgroundBrush(QColor("#dfe3e8"))
+        self.options = Options()  # the user's (set by the project)
         self.undo_stack = QUndoStack(self)
         self.selection = SelectionManager(self)
         self.guides = Guides(self)  # distances to the neighbours while placing and moving
@@ -49,12 +85,6 @@ class CircuitScene(QGraphicsScene):
         # The title block shown on this page: a function returning (TitleBlock, cell texts),
         # or None (set by the project, which knows the page number and the project name)
         self.title_block = None
-        self._dot_pen = QPen(QColor("#8a9099"), 2.5)
-        self._dot_pen.setCosmetic(True)  # width does not depend on zoom
-        self._mid_pen = QPen(QColor("#8f959c"), 2.2)
-        self._mid_pen.setCosmetic(True)
-        self._fine_pen = QPen(QColor("#a4aab1"), 2)
-        self._fine_pen.setCosmetic(True)
         self._border_pen = QPen(QColor("#5f6368"), 1)
         self._border_pen.setCosmetic(True)
 
@@ -109,8 +139,13 @@ class CircuitScene(QGraphicsScene):
 
         # Grid only on the visible part of the paper
         visible = rect.intersected(PAGE)
-        if visible.isEmpty():
+        if visible.isEmpty() or self.options.grid == "none":
             return
+        lines = self.options.grid == "lines"
+        draw = _draw_lines if lines else _draw_dots
+        main, mid, fine = (
+            _grid_pen(level, lines, self.options.grid_strength) for level in range(3)
+        )
         zoom = painter.worldTransform().m11()
         step = grid_step(zoom)
         if step == GRID:
@@ -118,15 +153,15 @@ class CircuitScene(QGraphicsScene):
             shown = GRID
             while shown * zoom < MIN_DOT_SPACING_PX:
                 shown *= 2
-            painter.setPen(self._dot_pen)
-            painter.drawPoints(grid_points(visible, shown))
+            painter.setPen(main)
+            draw(painter, visible, shown)
             return
         # Zoomed in: every level down to the snap step (finest first, main dots on top)
         for level, pen in (
-            (FINEST_GRID, self._fine_pen),
-            (FINE_GRID, self._mid_pen),
-            (GRID, self._dot_pen),
+            (FINEST_GRID, fine),
+            (FINE_GRID, mid),
+            (GRID, main),
         ):
             if level >= step:
                 painter.setPen(pen)
-                painter.drawPoints(grid_points(visible, level))
+                draw(painter, visible, level)

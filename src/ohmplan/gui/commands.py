@@ -2,9 +2,11 @@
 
 from PySide6.QtGui import QUndoCommand
 
+from ohmplan.language import tr
+
 
 class AddItemsCommand(QUndoCommand):
-    def __init__(self, scene, items, text="Add"):
+    def __init__(self, scene, items, text=tr("Add")):
         super().__init__(text)
         self.scene = scene
         self.items = list(items)
@@ -27,7 +29,7 @@ class AddItemsCommand(QUndoCommand):
 
 class RemoveItemsCommand(AddItemsCommand):
     def __init__(self, scene, items):
-        super().__init__(scene, items, "Delete")
+        super().__init__(scene, items, tr("Delete"))
 
     def redo(self):
         self._remove()
@@ -39,7 +41,7 @@ class RemoveItemsCommand(AddItemsCommand):
 class TransformItemsCommand(QUndoCommand):
     """Moving, resizing or rotating one or more elements."""
 
-    def __init__(self, items, old_states, new_states, text="Transform"):
+    def __init__(self, items, old_states, new_states, text=tr("Transform")):
         super().__init__(text)
         self.items = list(items)
         self.old_states = list(old_states)
@@ -54,13 +56,13 @@ class TransformItemsCommand(QUndoCommand):
             item.set_geometry(state)
 
 
-SPACING_TEXT, SPACING_ID = "Change line spacing", 1  # (see StyleCommand.mergeWith)
+SPACING_TEXT, SPACING_ID = tr("Change line spacing"), 1  # (see StyleCommand.mergeWith)
 
 
 class StyleCommand(QUndoCommand):
     """Changing the color, width or type of one or more lines."""
 
-    def __init__(self, wires, old_styles, new_styles, text="Change style"):
+    def __init__(self, wires, old_styles, new_styles, text=tr("Change style")):
         super().__init__(text)
         self.wires = list(wires)
         self.old_styles = list(old_styles)
@@ -87,7 +89,7 @@ class StyleCommand(QUndoCommand):
 
 class TextColorCommand(QUndoCommand):
     def __init__(self, items, old_colors, new_colors):
-        super().__init__("Change text color")
+        super().__init__(tr("Change text color"))
         self.items = list(items)
         self.old_colors = list(old_colors)
         self.new_colors = list(new_colors)
@@ -104,7 +106,7 @@ class TextColorCommand(QUndoCommand):
 class SymbolTextsCommand(QUndoCommand):
     """A placed symbol's name and fields change (a text moved, a value typed...)."""
 
-    def __init__(self, item, old, new, text="Change symbol"):
+    def __init__(self, item, old, new, text=tr("Change symbol")):
         super().__init__(text)
         self.item = item
         self.old = old
@@ -119,7 +121,7 @@ class SymbolTextsCommand(QUndoCommand):
 
 class ChangeTextCommand(QUndoCommand):
     def __init__(self, item, old_text, new_text):
-        super().__init__("Edit text")
+        super().__init__(tr("Edit text"))
         self.item = item
         self.old_text = old_text
         self.new_text = new_text
@@ -139,7 +141,7 @@ class ExplodeCommand(QUndoCommand):
     of a shape are not: the next click then picks just the side to change."""
 
     def __init__(self, scene, items):
-        super().__init__("Explode")
+        super().__init__(tr("Explode"))
         from ohmplan.gui.items import SymbolItem, item_from_dict, shape_lines
         from ohmplan.gui.serialize import scene_primitives
 
@@ -172,7 +174,7 @@ class ExplodeCommand(QUndoCommand):
 class FillShapesCommand(QUndoCommand):
     """Sets (or with None removes) the fill color of closed shapes."""
 
-    def __init__(self, items, color, text="Fill shape"):
+    def __init__(self, items, color, text=tr("Fill shape")):
         super().__init__(text)
         self.items = list(items)
         self.old = [i.fill_color for i in self.items]

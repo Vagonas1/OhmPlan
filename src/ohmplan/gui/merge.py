@@ -8,6 +8,7 @@ from PySide6.QtCore import QLineF, QPointF
 
 from ohmplan.gui.commands import AddItemsCommand, RemoveItemsCommand
 from ohmplan.gui.items import WireItem
+from ohmplan.language import tr
 
 EPS = 0.01
 
@@ -75,7 +76,7 @@ def merge_plan(scene, new: list[WireItem]):
     return removed, result
 
 
-def add_lines(scene, wires: list[WireItem], text="Add line") -> list[WireItem]:
+def add_lines(scene, wires: list[WireItem], text=tr("Add line")) -> list[WireItem]:
     """Adds lines with one undo step, merging them with matching lines. Returns what was added."""
     removed, result = merge_plan(scene, wires)
     stack = scene.undo_stack

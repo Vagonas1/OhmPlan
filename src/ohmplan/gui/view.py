@@ -31,6 +31,7 @@ from ohmplan.gui.tools import (
     Tool,
     TriangleTool,
 )
+from ohmplan.language import tr
 
 ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
 WHEEL_MOST = 480  # one wheel signal zooms at most 4 clicks (some mice send a wild one)
@@ -126,6 +127,8 @@ class CircuitView(QGraphicsView):
         drawing area from edge to edge, so things line up easily; they stay in the window.
         They lie under everything drawn, so the line being drawn is never hidden by them."""
         scene = self.scene()
+        if not scene.options.crosshair:  # switched off in the options
+            point = None
         if point is None or (self._cross_lines and self._cross_lines[0].scene() is not scene):
             for line in self._cross_lines:
                 if line.scene() is not None:
@@ -244,20 +247,20 @@ class CircuitView(QGraphicsView):
             old_geom = st.item.geometry()
             resized = abs(old_geom.size - st.size) > 1e-9
             if commit and text.strip() and (text != st.item.text() or resized):
-                scene.undo_stack.beginMacro("Edit text")
+                scene.undo_stack.beginMacro(tr("Edit text"))
                 if text != st.item.text():
                     scene.undo_stack.push(ChangeTextCommand(st.item, st.item.text(), text))
                 if resized:  # the top-left corner stays where it was
                     c = TextItem.center_for_top_left(text, st.top_left, st.size)
                     new_geom = replace(old_geom, x=c.x(), y=c.y(), size=st.size)
                     scene.undo_stack.push(
-                        TransformItemsCommand([st.item], [old_geom], [new_geom], "Text size")
+                        TransformItemsCommand([st.item], [old_geom], [new_geom], tr("Text size"))
                     )
                 scene.undo_stack.endMacro()
         elif commit and text.strip():
             center = TextItem.center_for_top_left(text, st.anchor, st.size)
             item = TextItem(text, center, scene.pen_style.color, st.size)
-            scene.undo_stack.push(AddItemsCommand(scene, [item], "Add text"))
+            scene.undo_stack.push(AddItemsCommand(scene, [item], tr("Add text")))
         self.setFocus()
 
     # --- zoom ---
@@ -282,7 +285,10 @@ class CircuitView(QGraphicsView):
         if turn == 0:
             return  # only a sideways turn, or the start or end of a scroll
         turn = max(-WHEEL_MOST, min(WHEEL_MOST, turn))
-        factor = 1.15 ** (turn / 120)
+        options = self.scene().options
+        if options.wheel_reversed:
+            turn = -turn
+        factor = 1.15 ** (turn / 120 * options.wheel_speed)
         current = self.transform().m11()
         lowest = min(self.min_zoom(), current)  # (a very small window: no jump)
         factor = max(lowest / current, min(ZOOM_MAX / current, factor))

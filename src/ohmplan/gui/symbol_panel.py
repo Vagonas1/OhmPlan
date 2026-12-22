@@ -39,9 +39,10 @@ from ohmplan.io.symbol_library import (
     check_library_name,
     parent_folder,
 )
+from ohmplan.language import tr
 
 THUMB = QSize(72, 44)
-EMPTY_HINT = "No libraries yet.\nClick New… to create one."
+EMPTY_HINT = tr("No libraries yet.\nClick New… to create one.")
 
 
 def thumbnail(symbol) -> QIcon:
@@ -60,7 +61,7 @@ def thumbnail(symbol) -> QIcon:
 
 FOLDER = "folder"  # kind of a tree row (stored with Qt.UserRole + 1)
 SYMBOL = "symbol"
-NO_FOLDER = "(no folder)"
+NO_FOLDER = tr("(no folder)")
 
 
 def shown_path(path: str) -> str:
@@ -111,24 +112,24 @@ class SaveSymbolDialog(QDialog):
     def __init__(self, parent, library, libraries, current, folder=""):
         super().__init__(parent)
         self._lib = library
-        self.setWindowTitle("Save as symbol")
+        self.setWindowTitle(tr("Save as symbol"))
         form = QFormLayout(self)
         self.name = QLineEdit()
         self.name.setMaxLength(80)
-        self.name.setPlaceholderText("e.g. Resistor")
+        self.name.setPlaceholderText(tr("e.g. Resistor"))
         self.library = QComboBox()
         self.library.setEditable(True)  # typing a new name creates a new library
         self.library.addItems(libraries)
         self.library.setCurrentText(current or "")
-        self.library.lineEdit().setPlaceholderText("Library name")
+        self.library.lineEdit().setPlaceholderText(tr("Library name"))
         self.folder = QComboBox()
         self.folder.setEditable(True)  # typing a new name creates a new folder
-        self.folder.lineEdit().setPlaceholderText("No folder")
-        self.folder.setToolTip("A folder in the library, e.g. Resistors (empty: no folder)")
+        self.folder.lineEdit().setPlaceholderText(tr("No folder"))
+        self.folder.setToolTip(tr("A folder in the library, e.g. Resistors (empty: no folder)"))
         self._fill_folders(folder)
-        form.addRow("Name:", self.name)
-        form.addRow("Library:", self.library)
-        form.addRow("Folder:", self.folder)
+        form.addRow(tr("Name:"), self.name)
+        form.addRow(tr("Library:"), self.library)
+        form.addRow(tr("Folder:"), self.folder)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -171,16 +172,16 @@ class SymbolPanel(QWidget):
         self._open: set[str] = set()  # folders the user opened (casefold), kept on reload
 
         self.library_box = QComboBox()
-        self.library_box.setToolTip("Symbol library")
+        self.library_box.setToolTip(tr("Symbol library"))
         self.library_box.currentTextChanged.connect(lambda _t: self.reload())
-        new_btn = QPushButton("New…")
-        new_btn.setToolTip("Create a new symbol library")
+        new_btn = QPushButton(tr("New…"))
+        new_btn.setToolTip(tr("Create a new symbol library"))
         new_btn.clicked.connect(self.new_library_dialog)
-        self.rename_btn = QPushButton("Rename…")
-        self.rename_btn.setToolTip("Rename this library")
+        self.rename_btn = QPushButton(tr("Rename…"))
+        self.rename_btn.setToolTip(tr("Rename this library"))
         self.rename_btn.clicked.connect(self.rename_library_dialog)
-        self.delete_btn = QPushButton("Delete")
-        self.delete_btn.setToolTip("Delete this library and all of its symbols")
+        self.delete_btn = QPushButton(tr("Delete"))
+        self.delete_btn.setToolTip(tr("Delete this library and all of its symbols"))
         self.delete_btn.clicked.connect(lambda: self.delete_library())
         lib_buttons = QHBoxLayout()
         for btn in (new_btn, self.rename_btn, self.delete_btn):
@@ -192,11 +193,11 @@ class SymbolPanel(QWidget):
         self.builtin_note.hide()
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search symbols...")
+        self.search.setPlaceholderText(tr("Search symbols..."))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.apply_filter)
-        self.folder_btn = QPushButton("New folder…")
-        self.folder_btn.setToolTip("Make a folder in this library, e.g. Resistors or Contacts")
+        self.folder_btn = QPushButton(tr("New folder…"))
+        self.folder_btn.setToolTip(tr("Make a folder in this library, e.g. Resistors or Contacts"))
         self.folder_btn.clicked.connect(self.new_folder_dialog)
         search_row = QHBoxLayout()
         search_row.addWidget(self.search, 1)
@@ -215,10 +216,10 @@ class SymbolPanel(QWidget):
         grid = QGridLayout()
         for i, (text, tip, slot) in enumerate(
             [
-                ("Save as symbol…", "Save the selected drawing into a library", self.save_dialog),
-                ("Explode", "Turn the selected symbol or shape into separate lines, to edit them (X)", self.explode_selected),
-                ("Import…", "Add symbols from files (.json) to this library", self.import_dialog),
-                ("Open folder", "Open the folder where this library is stored", self.open_folder),
+                (tr("Save as symbol…"), tr("Save the selected drawing into a library"), self.save_dialog),
+                (tr("Explode"), tr("Turn the selected symbol or shape into separate lines, to edit them (X)"), self.explode_selected),
+                (tr("Import…"), tr("Add symbols from files (.json) to this library"), self.import_dialog),
+                (tr("Open folder"), tr("Open the folder where this library is stored"), self.open_folder),
             ]
         ):  # fmt: skip
             btn = QPushButton(text)
@@ -254,7 +255,7 @@ class SymbolPanel(QWidget):
         self.library_box.blockSignals(False)
         for i, name in enumerate(names):
             if self.library.is_builtin(name):
-                self.library_box.setItemData(i, "Comes with OhmPlan", Qt.ToolTipRole)
+                self.library_box.setItemData(i, tr("Comes with OhmPlan"), Qt.ToolTipRole)
         self.library_box.blockSignals(False)
         self.library_box.setEnabled(bool(names))
         self._open = set()
@@ -276,11 +277,15 @@ class SymbolPanel(QWidget):
         self.builtin_note.setVisible(builtin)
         if builtin and editable:
             self.builtin_note.setText(
-                "Comes with OhmPlan. Changes are saved into the project folder: commit them "
-                "to share them."
+                tr(
+                    "Comes with OhmPlan. Changes are saved into the project folder: commit them "
+                    "to share them."
+                )
             )
         elif builtin:
-            self.builtin_note.setText("Comes with OhmPlan: its symbols can be placed, not changed.")
+            self.builtin_note.setText(
+                tr("Comes with OhmPlan: its symbols can be placed, not changed.")
+            )
 
     def create_library(self, name: str) -> str:
         name = self.library.create_library(name)
@@ -288,13 +293,13 @@ class SymbolPanel(QWidget):
         return name
 
     def new_library_dialog(self):
-        name, ok = QInputDialog.getText(self.window(), "New library", "Library name:")
+        name, ok = QInputDialog.getText(self.window(), tr("New library"), tr("Library name:"))
         if not ok or not name.strip():
             return
         try:
             self.create_library(name)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Library not created", str(e))
+            QMessageBox.warning(self.window(), tr("Library not created"), str(e))
 
     def rename_library(self, new: str) -> str:
         new = self.library.rename_library(self.current_library, new)
@@ -306,14 +311,14 @@ class SymbolPanel(QWidget):
         if old is None:
             return
         new, ok = QInputDialog.getText(
-            self.window(), "Rename library", "New name:", QLineEdit.Normal, old
+            self.window(), tr("Rename library"), tr("New name:"), QLineEdit.Normal, old
         )
         if not ok or not new.strip() or new.strip() == old:
             return
         try:
             self.rename_library(new)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Library not renamed", str(e))
+            QMessageBox.warning(self.window(), tr("Library not renamed"), str(e))
 
     def delete_library(self, confirm=True):
         name = self.current_library
@@ -323,15 +328,19 @@ class SymbolPanel(QWidget):
             count = len(self.library.load(name))
             answer = QMessageBox.question(
                 self.window(),
-                "Delete library",
-                f'Delete the library "{name}" and its {count} symbol(s)? This cannot be undone.',
+                tr("Delete library"),
+                tr(
+                    'Delete the library "{name}" and its {count} symbol(s)? This cannot be undone.',
+                    name=name,
+                    count=count,
+                ),
             )
             if answer != QMessageBox.Yes:
                 return
         try:
             self.library.delete_library(name)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Library not deleted", str(e))
+            QMessageBox.warning(self.window(), tr("Library not deleted"), str(e))
             return
         self.reload_libraries()
 
@@ -379,7 +388,7 @@ class SymbolPanel(QWidget):
             row.setData(0, Qt.UserRole + 1, SYMBOL)
             row.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled)
             where = f"{sym.library} / {shown_path(sym.folder)}" if sym.folder else sym.library
-            fields = f"\nFields: {', '.join(sym.fields)}" if sym.fields else ""
+            fields = tr("\nFields: {names}", names=", ".join(sym.fields)) if sym.fields else ""
             row.setToolTip(0, f"{sym.name} ({where}){fields}")
             parent = self._folder_rows.get(sym.folder.casefold()) if sym.folder else None
             if parent is not None:
@@ -400,7 +409,13 @@ class SymbolPanel(QWidget):
                 parent = parent.parent()
             self.tree.setCurrentItem(row)
         if errors:
-            self.message.emit(f"Skipped broken symbol files: {len(errors)} ({errors[0]})")
+            self.message.emit(
+                tr(
+                    "Skipped broken symbol files: {count} ({errors})",
+                    count=len(errors),
+                    errors=errors[0],
+                )
+            )
 
     @staticmethod
     def _in_folder(folder: str, path: str) -> bool:
@@ -497,20 +512,20 @@ class SymbolPanel(QWidget):
 
     def new_folder_dialog(self, parent: str = ""):
         if self.current_library is None:
-            self.message.emit("Create a library first, then make folders in it.")
+            self.message.emit(tr("Create a library first, then make folders in it."))
             return
         where = shown_path(parent) if parent else self.current_library
         name, ok = QInputDialog.getText(
             self.window(),
-            "New subfolder" if parent else "New folder",
-            f'Folder name in "{where}":',
+            tr("New subfolder") if parent else tr("New folder"),
+            tr('Folder name in "{where}":', where=where),
         )
         if not ok or not name.strip():
             return
         try:
             self.create_folder(name, parent)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Folder not created", str(e))
+            QMessageBox.warning(self.window(), tr("Folder not created"), str(e))
 
     def rename_folder(self, old: str, new: str) -> str:
         new = self.library.rename_folder(self.current_library, old, new)
@@ -525,30 +540,34 @@ class SymbolPanel(QWidget):
     def rename_folder_dialog(self, old: str):
         name = old.rpartition("/")[2]
         new, ok = QInputDialog.getText(
-            self.window(), "Rename folder", "New name:", QLineEdit.Normal, name
+            self.window(), tr("Rename folder"), tr("New name:"), QLineEdit.Normal, name
         )
         if not ok or not new.strip() or new.strip() == name:
             return
         try:
             self.rename_folder(old, new)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Folder not renamed", str(e))
+            QMessageBox.warning(self.window(), tr("Folder not renamed"), str(e))
 
     def delete_folder(self, name: str, confirm=True):
         count = sum(1 for s in self._defs.values() if self._in_folder(s.folder, name))
         if confirm:
             shown = shown_path(name)
             text = (
-                f'Delete the folder "{shown}" and its {count} symbol(s)? This cannot be undone.'
+                tr(
+                    'Delete the folder "{shown}" and its {count} symbol(s)? This cannot be undone.',
+                    shown=shown,
+                    count=count,
+                )
                 if count
-                else f'Delete the empty folder "{shown}"?'
+                else tr('Delete the empty folder "{shown}"?', shown=shown)
             )
-            if QMessageBox.question(self.window(), "Delete folder", text) != QMessageBox.Yes:
+            if QMessageBox.question(self.window(), tr("Delete folder"), text) != QMessageBox.Yes:
                 return
         try:
             self.library.delete_folder(self.current_library, name)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Folder not deleted", str(e))
+            QMessageBox.warning(self.window(), tr("Folder not deleted"), str(e))
             return
         key = name.casefold()
         self._open = {k for k in self._open if k != key and not k.startswith(key + "/")}
@@ -559,11 +578,15 @@ class SymbolPanel(QWidget):
         try:
             moved = self.library.move(symbol, folder)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Symbol not moved", str(e))
+            QMessageBox.warning(self.window(), tr("Symbol not moved"), str(e))
             return
         self.reload(select=moved)  # its folders open
-        where = f'the folder "{shown_path(moved.folder)}"' if moved.folder else "no folder"
-        self.message.emit(f'"{moved.name}" moved to {where}.')
+        where = (
+            tr('the folder "{where}"', where=shown_path(moved.folder))
+            if moved.folder
+            else tr("no folder")
+        )
+        self.message.emit(tr('"{name}" moved to {where}.', name=moved.name, where=where))
 
     def _dropped(self, symbol_id: str, folder: str):
         symbol = self._defs.get(symbol_id)
@@ -579,7 +602,7 @@ class SymbolPanel(QWidget):
         The insertion point is the middle of the selection, snapped to the grid."""
         items = self._selected()
         if not items:
-            raise SymbolError("Select the lines and text you want to save as a symbol.")
+            raise SymbolError(tr("Select the lines and text you want to save as a symbol."))
         check_library_name(library)
         if folder:
             check_folder_path(folder)
@@ -594,7 +617,7 @@ class SymbolPanel(QWidget):
 
     def save_dialog(self):
         if not self._selected():
-            self.message.emit("First select the lines and text you want to save as a symbol.")
+            self.message.emit(tr("First select the lines and text you want to save as a symbol."))
             return
         dialog = SaveSymbolDialog(
             self.window(),
@@ -609,25 +632,37 @@ class SymbolPanel(QWidget):
         if not self.library.is_editable(library):
             QMessageBox.warning(
                 self.window(),
-                "Symbol not saved",
-                f'"{library}" comes with OhmPlan and cannot be changed. Choose a library of '
-                "your own.",
+                tr("Symbol not saved"),
+                tr(
+                    '"{library}" comes with OhmPlan and cannot be changed. Choose a library of your own.',
+                    library=library,
+                ),
             )
             return
         if self.library.find(library, name) is not None:
             answer = QMessageBox.question(
                 self.window(),
-                "Symbol already exists",
-                f'The symbol "{name}" already exists in "{library}". Overwrite it?',
+                tr("Symbol already exists"),
+                tr(
+                    'The symbol "{name}" already exists in "{library}". Overwrite it?',
+                    name=name,
+                    library=library,
+                ),
             )
             if answer != QMessageBox.Yes:
                 return
         try:
             symbol = self.save_selection(name, library, folder)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Symbol not saved", str(e))
+            QMessageBox.warning(self.window(), tr("Symbol not saved"), str(e))
             return
-        self.message.emit(f'Symbol "{symbol.name}" was saved to the library "{symbol.library}".')
+        self.message.emit(
+            tr(
+                'Symbol "{name}" was saved to the library "{library}".',
+                name=symbol.name,
+                library=symbol.library,
+            )
+        )
 
     def explode_selected(self):
         """Selected symbols and straight shapes become separate lines. Returns how many."""
@@ -635,19 +670,21 @@ class SymbolPanel(QWidget):
         items = [i for i in scene.selectedItems() if explodable(i)]
         if not items:
             self.message.emit(
-                "Select a symbol or a shape made of straight lines (e.g. a rectangle) to explode."
+                tr(
+                    "Select a symbol or a shape made of straight lines (e.g. a rectangle) to explode."
+                )
             )
             return 0
         scene.undo_stack.push(ExplodeCommand(scene, items))
         if not scene.selectedItems():  # only shapes: nothing shows that something happened
-            self.message.emit("The sides are now separate lines. Click one to change it.")
+            self.message.emit(tr("The sides are now separate lines. Click one to change it."))
         return len(items)
 
     # ------------------------------------------------------------ import/export
     def import_paths(self, paths):
         library = self.current_library
         if library is None:
-            return [], ["Create a library first."]
+            return [], [tr("Create a library first.")]
         done, errors = [], []
         folder = self.current_folder()
         for path in paths:
@@ -661,18 +698,20 @@ class SymbolPanel(QWidget):
 
     def import_dialog(self):
         if self.current_library is None:
-            self.message.emit("Create a library first, then import symbols into it.")
+            self.message.emit(tr("Create a library first, then import symbols into it."))
             return
         paths, _ = QFileDialog.getOpenFileNames(
-            self.window(), "Import symbols", "", "Symbols (*.json)"
+            self.window(), tr("Import symbols"), "", tr("Symbols (*.json)")
         )
         if not paths:
             return
         done, errors = self.import_paths(paths)
         if done:
-            self.message.emit(f"Imported symbols: {len(done)}.")
+            self.message.emit(tr("Imported symbols: {count}.", count=len(done)))
         if errors:
-            QMessageBox.warning(self.window(), "Some symbols were not imported", "\n".join(errors))
+            QMessageBox.warning(
+                self.window(), tr("Some symbols were not imported"), "\n".join(errors)
+            )
 
     def open_folder(self):
         folder = self.library.root
@@ -691,21 +730,23 @@ class SymbolPanel(QWidget):
         symbol = self.symbol_of(row)
         if not self.editable():  # a built-in library of the installed program
             if symbol is not None:
-                menu.addAction("Export…").triggered.connect(lambda: self.export_dialog(symbol))
+                menu.addAction(tr("Export…")).triggered.connect(lambda: self.export_dialog(symbol))
                 menu.exec(self.tree.viewport().mapToGlobal(pos))
             return
         if row is not None and row.data(0, Qt.UserRole + 1) == FOLDER:
             folder = row.data(0, Qt.UserRole)
-            sub = menu.addAction("New subfolder…")
+            sub = menu.addAction(tr("New subfolder…"))
             sub.triggered.connect(lambda: self.new_folder_dialog(folder))
             sub.setEnabled(folder.count("/") + 1 < MAX_FOLDER_DEPTH)
-            menu.addAction("Rename folder…").triggered.connect(
+            menu.addAction(tr("Rename folder…")).triggered.connect(
                 lambda: self.rename_folder_dialog(folder)
             )
-            menu.addAction("Delete folder").triggered.connect(lambda: self.delete_folder(folder))
+            menu.addAction(tr("Delete folder")).triggered.connect(
+                lambda: self.delete_folder(folder)
+            )
             menu.addSeparator()
         elif symbol is not None:
-            move = menu.addMenu("Move to folder")
+            move = menu.addMenu(tr("Move to folder"))
             for folder in self.library.folders(self.current_library):
                 if folder.casefold() != symbol.folder.casefold():
                     move.addAction(shown_path(folder)).triggered.connect(
@@ -714,32 +755,34 @@ class SymbolPanel(QWidget):
             if symbol.folder:
                 move.addAction(NO_FOLDER).triggered.connect(lambda: self.move_symbol(symbol, ""))
             move.setEnabled(not move.isEmpty())
-            rename = menu.addAction("Rename…")
+            rename = menu.addAction(tr("Rename…"))
             rename.setShortcut(QKeySequence(Qt.Key_F2))
             rename.triggered.connect(lambda: self.rename_symbol_dialog(symbol))
-            menu.addAction("Export…").triggered.connect(lambda: self.export_dialog(symbol))
-            menu.addAction("Delete").triggered.connect(lambda: self.delete_symbol(symbol))
+            menu.addAction(tr("Export…")).triggered.connect(lambda: self.export_dialog(symbol))
+            menu.addAction(tr("Delete")).triggered.connect(lambda: self.delete_symbol(symbol))
             menu.addSeparator()
-        menu.addAction("New folder…").triggered.connect(self.new_folder_dialog)
+        menu.addAction(tr("New folder…")).triggered.connect(self.new_folder_dialog)
         menu.exec(self.tree.viewport().mapToGlobal(pos))
 
     def rename_symbol(self, symbol, new: str):
         """Renames a saved symbol; returns the renamed symbol."""
         renamed = self.library.rename(symbol, new)
         self.reload(select=renamed)
-        self.message.emit(f'Symbol "{symbol.name}" renamed to "{renamed.name}".')
+        self.message.emit(
+            tr('Symbol "{name}" renamed to "{name2}".', name=symbol.name, name2=renamed.name)
+        )
         return renamed
 
     def rename_symbol_dialog(self, symbol):
         new, ok = QInputDialog.getText(
-            self.window(), "Rename symbol", "New name:", QLineEdit.Normal, symbol.name
+            self.window(), tr("Rename symbol"), tr("New name:"), QLineEdit.Normal, symbol.name
         )
         if not ok or not new.strip() or new.strip() == symbol.name:
             return
         try:
             self.rename_symbol(symbol, new)
         except (SymbolError, OSError) as e:
-            QMessageBox.warning(self.window(), "Symbol not renamed", str(e))
+            QMessageBox.warning(self.window(), tr("Symbol not renamed"), str(e))
 
     def _rename_current(self):
         row = self.tree.currentItem()
@@ -754,18 +797,18 @@ class SymbolPanel(QWidget):
 
     def export_dialog(self, symbol):
         path, _ = QFileDialog.getSaveFileName(
-            self.window(), "Export symbol", f"{symbol.name}.json", "Symbols (*.json)"
+            self.window(), tr("Export symbol"), f"{symbol.name}.json", tr("Symbols (*.json)")
         )
         if path:
             self.library.export(symbol, path)
-            self.message.emit(f"Symbol exported: {path}")
+            self.message.emit(tr("Symbol exported: {path}", path=path))
 
     def delete_symbol(self, symbol, confirm=True):
         if confirm:
             answer = QMessageBox.question(
                 self.window(),
-                "Delete symbol",
-                f'Delete the symbol "{symbol.name}"? This cannot be undone.',
+                tr("Delete symbol"),
+                tr('Delete the symbol "{name}"? This cannot be undone.', name=symbol.name),
             )
             if answer != QMessageBox.Yes:
                 return

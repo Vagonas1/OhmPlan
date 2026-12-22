@@ -40,6 +40,7 @@ from ohmplan.gui.items import (
     SemicircleItem,
     WireItem,
 )
+from ohmplan.language import tr
 
 MARGIN = 8  # the image is a little larger than the paper
 MIN_BLOCK_WIDTH = 2.0  # thinnest line that stops the flood (scene units)
@@ -351,7 +352,7 @@ def region_at(scene, point: QPointF):
     by thick lines overlapping) or the fine pass fails, the coarse pass with wide lines is used."""
     area = PAGE.adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN)
     if not area.contains(point):
-        raise FillError("Click on the paper.")
+        raise FillError(tr("Click on the paper."))
     try:
         spans, seed = _coarse(scene, area, point, thin=True)
         polys = _refine(scene, spans, area, seed + area.topLeft())
@@ -364,7 +365,7 @@ def region_at(scene, point: QPointF):
         _polygons(spans, area.topLeft())
     )
     if not polys:
-        raise FillError("The area is too small.")
+        raise FillError(tr("The area is too small."))
     return polys
 
 
@@ -389,7 +390,7 @@ def _coarse(scene, area: QRectF, point: QPointF, thin: bool):
                     seeds.append((r * (1.4 if dx and dy else 1.0), x, y))
                     break
         if not seeds:
-            raise FillError("Click inside a closed area, not on a line.")
+            raise FillError(tr("Click inside a closed area, not on a line."))
         spans = None
         for _dist, x, y in sorted(seeds):
             spans = _flood(rows, w, h, x, y)
@@ -397,7 +398,7 @@ def _coarse(scene, area: QRectF, point: QPointF, thin: bool):
                 seed = QPointF(x + 0.5, y + 0.5)
                 break
     if spans is None:
-        raise FillError("The area is not closed (it has a gap or no border).")
+        raise FillError(tr("The area is not closed (it has a gap or no border)."))
     return spans, seed
 
 

@@ -19,6 +19,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ohmplan.language import tr
+
 FORMAT = "ohmplan-symbol"
 FORMATS = (FORMAT, "circuit-editor-symbol")  # files from before the program was renamed
 VERSION = 1
@@ -73,7 +75,13 @@ def check_field_text(value, label="field") -> str:
     if value is None:
         return ""
     if not isinstance(value, str) or "\n" in value or len(value.strip()) > MAX_FIELD_TEXT:
-        raise SymbolError(f"A {label} must be one line of at most {MAX_FIELD_TEXT} characters.")
+        raise SymbolError(
+            tr(
+                "A {label} must be one line of at most {max_field_text} characters.",
+                label=label,
+                max_field_text=MAX_FIELD_TEXT,
+            )
+        )
     return value.strip()
 
 
@@ -82,10 +90,15 @@ def check_field_labels(value) -> list[str]:
     if value is None:
         return []
     if not isinstance(value, list) or len(value) > MAX_FIELD_LABELS:
-        raise SymbolError(f"A symbol can have at most {MAX_FIELD_LABELS} fields.")
+        raise SymbolError(
+            tr(
+                "A symbol can have at most {max_field_labels} fields.",
+                max_field_labels=MAX_FIELD_LABELS,
+            )
+        )
     out, seen = [], set()
     for v in value:
-        label = check_field_text(v, "field name")
+        label = check_field_text(v, tr("field name"))
         if label and label.casefold() not in seen:
             seen.add(label.casefold())
             out.append(label)
@@ -245,29 +258,33 @@ def validate_item(d) -> dict:
 
 def validate_items(items) -> list[dict]:
     if not isinstance(items, list) or not items:
-        raise SymbolError("the symbol has no elements")
+        raise SymbolError(tr("the symbol has no elements"))
     if len(items) > MAX_ITEMS:
-        raise SymbolError("the symbol has too many elements")
+        raise SymbolError(tr("the symbol has too many elements"))
     return [validate_item(i) for i in items]
 
 
 def check_name(value, label: str = "name") -> str:
     if not isinstance(value, str) or not value.strip() or len(value.strip()) > MAX_NAME:
-        raise SymbolError(f"{label} must be 1 to {MAX_NAME} characters")
+        raise SymbolError(
+            tr("{label} must be 1 to {max_name} characters", label=label, max_name=MAX_NAME)
+        )
     return value.strip()
 
 
-def check_library_name(value, label: str = "Library name") -> str:
+def check_library_name(value, label: str = tr("Library name")) -> str:
     """A library name is also a folder name, so some characters are not allowed."""
     name = check_name(value, label)
     if name.startswith(".") or any(c in _BAD_LIBRARY_CHARS or ord(c) < 32 for c in name):
-        raise SymbolError(f'{label} cannot start with a dot or contain any of / \\ : * ? " < > |')
+        raise SymbolError(
+            tr('{label} cannot start with a dot or contain any of / \\ : * ? " < > |', label=label)
+        )
     return name
 
 
 def check_folder_name(value) -> str:
     """A folder inside a library (e.g. "Resistors"): the same rules as a library name."""
-    return check_library_name(value, "Folder name")
+    return check_library_name(value, tr("Folder name"))
 
 
 MAX_FOLDER_DEPTH = 3  # e.g. Aufgelöst / Schaltgeräte / Schütze
@@ -276,12 +293,17 @@ MAX_FOLDER_DEPTH = 3  # e.g. Aufgelöst / Schaltgeräte / Schütze
 def check_folder_path(value) -> str:
     """A folder with its parents, e.g. "Aufgelöst/Schaltgeräte" ("" = no folder)."""
     if not isinstance(value, str):
-        raise SymbolError("Folder name is not valid")
+        raise SymbolError(tr("Folder name is not valid"))
     if not value.strip():
         return ""
     parts = [check_folder_name(part) for part in value.split("/")]
     if len(parts) > MAX_FOLDER_DEPTH:
-        raise SymbolError(f"Folders can go only {MAX_FOLDER_DEPTH} levels deep.")
+        raise SymbolError(
+            tr(
+                "Folders can go only {max_folder_depth} levels deep.",
+                max_folder_depth=MAX_FOLDER_DEPTH,
+            )
+        )
     return "/".join(parts)
 
 
@@ -296,10 +318,10 @@ def parent_folder(path: str) -> str:
 
 def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
     if not isinstance(data, dict) or data.get("format") not in FORMATS:
-        raise SymbolError("this is not a symbol file of this program")
+        raise SymbolError(tr("this is not a symbol file of this program"))
     version = data.get("version")
     if not isinstance(version, int) or isinstance(version, bool) or version > VERSION:
-        raise SymbolError("the file was made with a newer version of the program")
+        raise SymbolError(tr("the file was made with a newer version of the program"))
     name = check_name(data.get("name"))
     fields = check_field_labels(data.get("fields"))
     contact = check_contact(data.get("contact"))
@@ -364,8 +386,10 @@ class SymbolLibrary:
     def _check_editable(self, library: str) -> None:
         if not self.is_editable(library):
             raise SymbolError(
-                f'"{library}" comes with OhmPlan and cannot be changed. '
-                "Copy its symbols into a library of your own to change them."
+                tr(
+                    '"{library}" comes with OhmPlan and cannot be changed. Copy its symbols into a library of your own to change them.',
+                    library=library,
+                )
             )
 
     def _dir(self, library: str) -> Path:
@@ -396,7 +420,7 @@ class SymbolLibrary:
     def create_library(self, name: str) -> str:
         name = check_library_name(name)
         if self._existing(name) is not None:
-            raise SymbolError(f'A library named "{name}" already exists.')
+            raise SymbolError(tr('A library named "{name}" already exists.', name=name))
         self._dir(name).mkdir(parents=True)
         return name
 
@@ -404,12 +428,14 @@ class SymbolLibrary:
         new = check_library_name(new)
         current = self._existing(old)
         if current is None:
-            raise SymbolError(f'There is no library named "{old}".')
+            raise SymbolError(tr('There is no library named "{old}".', old=old))
         if self.is_builtin(current):
-            raise SymbolError(f'"{current}" comes with OhmPlan and cannot be renamed.')
+            raise SymbolError(
+                tr('"{current}" comes with OhmPlan and cannot be renamed.', current=current)
+            )
         other = self._existing(new)
         if other is not None and other != current:
-            raise SymbolError(f'A library named "{new}" already exists.')
+            raise SymbolError(tr('A library named "{new}" already exists.', new=new))
         if new != current:
             self._dir(current).rename(self.root / new)
         return new
@@ -417,19 +443,21 @@ class SymbolLibrary:
     def delete_library(self, name: str) -> None:
         current = self._existing(name)
         if current is None:
-            raise SymbolError(f'There is no library named "{name}".')
+            raise SymbolError(tr('There is no library named "{name}".', name=name))
         if self.is_builtin(current):
-            raise SymbolError(f'"{current}" comes with OhmPlan and cannot be deleted.')
+            raise SymbolError(
+                tr('"{current}" comes with OhmPlan and cannot be deleted.', current=current)
+            )
         shutil.rmtree(self._dir(current))
 
     # --- reading ---
     def _read(self, path: Path, library: str) -> SymbolDef:
         if path.stat().st_size > MAX_FILE_BYTES:
-            raise SymbolError("the file is too large")
+            raise SymbolError(tr("the file is too large"))
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
-            raise SymbolError(f"the file cannot be read ({e})") from e
+            raise SymbolError(tr("the file cannot be read ({e})", e=e)) from e
         return parse_symbol(data, library, path)
 
     def load(self, library: str) -> list[SymbolDef]:
@@ -482,7 +510,7 @@ class SymbolLibrary:
         """The library's name as on disk; an error if it is missing or cannot be changed."""
         current = self._existing(library)
         if current is None:
-            raise SymbolError(f'There is no library named "{library}".')
+            raise SymbolError(tr('There is no library named "{library}".', library=library))
         self._check_editable(current)
         return current
 
@@ -493,12 +521,14 @@ class SymbolLibrary:
         if parent:
             found = self._existing_folder(library, parent)
             if found is None:
-                raise SymbolError(f'There is no folder named "{parent}".')
+                raise SymbolError(tr('There is no folder named "{parent}".', parent=parent))
             parent = found
         path = check_folder_path(f"{parent}/{name}" if parent else name)
         if self._existing_folder(library, path) is not None:
             where = f'"{parent}"' if parent else f'"{library}"'
-            raise SymbolError(f'A folder named "{name}" already exists in {where}.')
+            raise SymbolError(
+                tr('A folder named "{name}" already exists in {where}.', name=name, where=where)
+            )
         (self._dir(library) / path).mkdir()
         return path
 
@@ -508,13 +538,15 @@ class SymbolLibrary:
         new = check_folder_name(new)
         current = self._existing_folder(library, old)
         if current is None:
-            raise SymbolError(f'There is no folder named "{old}".')
+            raise SymbolError(tr('There is no folder named "{old}".', old=old))
         parent = parent_folder(current)
         new_path = f"{parent}/{new}" if parent else new
         other = self._existing_folder(library, new_path)
         if other is not None and other != current:
             where = f'"{parent}"' if parent else f'"{library}"'
-            raise SymbolError(f'A folder named "{new}" already exists in {where}.')
+            raise SymbolError(
+                tr('A folder named "{new}" already exists in {where}.', new=new, where=where)
+            )
         if new_path != current:
             (self._dir(library) / current).rename(self._dir(library) / new_path)
         return new_path
@@ -524,14 +556,14 @@ class SymbolLibrary:
         library = self._library_or_error(library)
         current = self._existing_folder(library, name)
         if current is None:
-            raise SymbolError(f'There is no folder named "{name}".')
+            raise SymbolError(tr('There is no folder named "{name}".', name=name))
         shutil.rmtree(self._dir(library) / current)
 
     def move(self, symbol: SymbolDef, folder: str) -> SymbolDef:
         """Moves a symbol into another folder (a path) of its library ("" = out of any
         folder)."""
         if symbol.path is None:
-            raise SymbolError("This symbol is not stored in a library.")
+            raise SymbolError(tr("This symbol is not stored in a library."))
         self._check_editable(symbol.library)
         folder = self._folder_for(symbol.library, folder)
         if folder == symbol.folder:
@@ -581,7 +613,7 @@ class SymbolLibrary:
                     return path  # the same symbol: it is overwritten
             except SymbolError:
                 continue
-        raise SymbolError("no free file name")
+        raise SymbolError(tr("no free file name"))
 
     def _write(self, symbol: SymbolDef) -> SymbolDef:
         self._check_editable(symbol.library)
@@ -643,14 +675,18 @@ class SymbolLibrary:
         """Gives a saved symbol a new name (in the same library and folder). Drawings that
         use it keep their own copy, so they are not affected."""
         if symbol.path is None:
-            raise SymbolError("This symbol is not stored in a library.")
-        new = check_name(new, "Symbol name")
+            raise SymbolError(tr("This symbol is not stored in a library."))
+        new = check_name(new, tr("Symbol name"))
         if new == symbol.name:
             return symbol
         other = self.find(symbol.library, new)
         if other is not None and other.path != symbol.path:
             raise SymbolError(
-                f'There is already a symbol named "{other.name}" in "{symbol.library}".'
+                tr(
+                    'There is already a symbol named "{name}" in "{library}".',
+                    name=other.name,
+                    library=symbol.library,
+                )
             )
         old = symbol.path
         renamed = SymbolDef(
@@ -668,7 +704,7 @@ class SymbolLibrary:
 
     def delete(self, symbol: SymbolDef) -> None:
         if symbol.path is None:
-            raise SymbolError("This symbol is not stored in a library.")
+            raise SymbolError(tr("This symbol is not stored in a library."))
         self._check_editable(symbol.library)
         symbol.path.unlink(missing_ok=True)
 

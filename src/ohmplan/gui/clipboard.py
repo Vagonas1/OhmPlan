@@ -14,6 +14,7 @@ from ohmplan.gui.constants import GRID, snap
 from ohmplan.gui.serialize import bounds, drawing_items, item_from_record, item_record
 from ohmplan.io.project_file import validate_record
 from ohmplan.io.symbol_library import SymbolError
+from ohmplan.language import tr
 
 MIME_TYPE = "application/x-ohmplan-items"
 FORMAT = "ohmplan-clipboard"
@@ -44,7 +45,7 @@ def cut_selection(scene) -> int:
     count = copy_selection(scene)
     if count:
         command = RemoveItemsCommand(scene, items)
-        command.setText("Cut")
+        command.setText(tr("Cut"))
         scene.undo_stack.push(command)
     return count
 
@@ -104,5 +105,5 @@ def paste_at(scene, records: list[dict], at: QPointF, angle: float = 0.0, mirror
     """Adds one copy of the records at `at` (one undo step). Returns the new elements."""
     items = arranged(records, at, angle, mirror)
     if items:
-        scene.undo_stack.push(AddItemsCommand(scene, items, "Paste"))
+        scene.undo_stack.push(AddItemsCommand(scene, items, tr("Paste")))
     return items

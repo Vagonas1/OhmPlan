@@ -27,5 +27,8 @@ path = "src/ohmplan/__init__.py"
 [tool.ruff]
 line-length = 100
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["ohmplan.language.tr"]  # the language never changes while it runs
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

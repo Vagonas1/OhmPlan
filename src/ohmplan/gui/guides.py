@@ -369,6 +369,8 @@ class Guides:
         """How far to move what `marks` describe. `free`: as far as the mouse says, `grid`: the
         same on the grid. Each direction takes the nearest position in line with a neighbour
         or evenly spaced, if there is one close by, else the grid."""
+        if not self.scene.options.guides:
+            return grid
         near = self._neighbours(marks)
         want, out = (free.x(), free.y()), [grid.x(), grid.y()]
         best = [SNAP_PX / self.scene.zoom()] * 2
@@ -384,6 +386,8 @@ class Guides:
     def show(self, marks: list[Mark], delta: QPointF):
         """Shows the distances and lines that hold when `marks` are moved by `delta`."""
         self.hide()
+        if not self.scene.options.guides:
+            return
         near = self._neighbours(marks)
         best, gaps, lines = -1, [], []
         for m in marks:
