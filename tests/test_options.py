@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
@@ -273,3 +274,20 @@ def test_autosave_can_be_switched_off(new_window):
     assert win.autosave._timer.interval() == 5 * 60_000 and win.autosave._timer.isActive()
     win.set_options(Options(autosave_minutes=0))
     assert not win.autosave._timer.isActive()
+
+
+def test_files_in_use_do_not_stop_the_program(new_window, monkeypatch):
+    # Windows deletes no file that is open: the lock file goes only after it is unlocked
+    win = new_window()
+    draw(win)
+    assert win.autosave.save_copy()
+    unlink = Path.unlink
+
+    def windows(path, missing_ok=False):
+        if path.suffix == ".lock" and path.exists():
+            raise PermissionError(32, "in use")
+        unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", windows)
+    win.autosave.clear()
+    assert list(win.autosave.folder.iterdir()) == []

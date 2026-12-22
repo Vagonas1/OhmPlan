@@ -5,6 +5,7 @@ belongs to a program that crashed. The user's own file is never touched. Saving,
 program normally, removes the copy.
 """
 
+import contextlib
 import json
 import uuid
 from dataclasses import dataclass
@@ -27,8 +28,11 @@ class SafetyCopy:
         return self.original.stem if self.original else tr("Untitled")
 
     def delete(self):
+        """A file that cannot be deleted now (Windows: another program reads it) stays, and is
+        offered again at the next start: no reason to stop the user from closing OhmPlan."""
         for suffix in (EXTENSION, ".json", ".lock"):
-            self.file.with_suffix(suffix).unlink(missing_ok=True)
+            with contextlib.suppress(OSError):
+                self.file.with_suffix(suffix).unlink(missing_ok=True)
 
 
 class Autosave(QObject):
@@ -75,7 +79,7 @@ class Autosave(QObject):
         """The work is saved (or thrown away on purpose): no copy needed."""
         if self._lock is not None:
             SafetyCopy(self._file, None, 0).delete()
-            self._lock.unlock()
+            self._lock.unlock()  # removes the lock file: Windows deletes no file that is in use
             self._lock = None
 
     def left_behind(self) -> list[SafetyCopy]:
