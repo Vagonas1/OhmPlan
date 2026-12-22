@@ -2,9 +2,12 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
-## Next version
+## 0.2.0
 
-- **Installers** for Windows and macOS, and packages for Linux: no terminal and no Python needed.
+- **Installers** for Windows and macOS, and packages for Linux (.deb, .rpm, .tar.gz): no terminal
+  and no Python needed.
+- **A program icon:** a blue schematic with a bolt.
+- **Help → About OhmPlan** shows who made it.
 
 ## 0.1.0
 
