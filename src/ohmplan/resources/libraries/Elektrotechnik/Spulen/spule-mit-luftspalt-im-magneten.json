@@ -1,0 +1,127 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Spule mit Luftspalt im Magneten",
+ "items": [
+  {
+   "type": "semicircle",
+   "p1": [
+    0.0,
+    6.523
+   ],
+   "p2": [
+    0.0,
+    13.528
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    0.0,
+    -14.492
+   ],
+   "p2": [
+    0.0,
+    -7.487
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    13.528
+   ],
+   "p2": [
+    0.0,
+    24.036
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    0.0,
+    -7.487
+   ],
+   "p2": [
+    0.0,
+    -0.482
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -25.0
+   ],
+   "p2": [
+    0.0,
+    -14.492
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    0.0,
+    -0.482
+   ],
+   "p2": [
+    0.0,
+    6.523
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    6.25,
+    -15.0
+   ],
+   "p2": [
+    6.25,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    6.25,
+    3.75
+   ],
+   "p2": [
+    6.25,
+    13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

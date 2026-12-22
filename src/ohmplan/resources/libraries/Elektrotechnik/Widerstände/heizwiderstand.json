@@ -1,0 +1,152 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Heizwiderstand",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    13.75,
+    -5.0
+   ],
+   "p2": [
+    1.25,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     15.0,
+     10.0
+    ],
+    [
+     0.0,
+     10.0
+    ],
+    [
+     0.0,
+     -25.0
+    ],
+    [
+     15.0,
+     -25.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    13.75,
+    -10.0
+   ],
+   "p2": [
+    1.25,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    13.75,
+    -15.0
+   ],
+   "p2": [
+    1.25,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    13.75,
+    -20.0
+   ],
+   "p2": [
+    1.25,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    7.5,
+    30.0
+   ],
+   "p2": [
+    7.5,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    7.5,
+    -25.0
+   ],
+   "p2": [
+    7.5,
+    -45.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    13.75,
+    0.0
+   ],
+   "p2": [
+    1.25,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    13.75,
+    5.0
+   ],
+   "p2": [
+    1.25,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

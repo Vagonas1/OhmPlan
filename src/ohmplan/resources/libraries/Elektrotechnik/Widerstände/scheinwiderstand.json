@@ -1,0 +1,71 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Scheinwiderstand",
+ "items": [
+  {
+   "type": "text",
+   "text": "z",
+   "x": 9.539,
+   "y": 2.033,
+   "angle": 90.0,
+   "size": 14.0,
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     15.0,
+     20.0
+    ],
+    [
+     0.0,
+     20.0
+    ],
+    [
+     0.0,
+     -15.0
+    ],
+    [
+     15.0,
+     -15.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    7.5,
+    40.0
+   ],
+   "p2": [
+    7.5,
+    20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    7.5,
+    -15.0
+   ],
+   "p2": [
+    7.5,
+    -35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

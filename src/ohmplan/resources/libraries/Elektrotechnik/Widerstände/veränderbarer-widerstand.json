@@ -1,0 +1,77 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Veränderbarer Widerstand",
+ "items": [
+  {
+   "type": "arrow",
+   "p1": [
+    -30.0,
+    -20.0
+   ],
+   "p2": [
+    10.0,
+    20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -20.0
+    ],
+    [
+     -5.0,
+     -20.0
+    ],
+    [
+     -5.0,
+     15.0
+    ],
+    [
+     -20.0,
+     15.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -12.5,
+    -40.0
+   ],
+   "p2": [
+    -12.5,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -12.5,
+    15.0
+   ],
+   "p2": [
+    -12.5,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

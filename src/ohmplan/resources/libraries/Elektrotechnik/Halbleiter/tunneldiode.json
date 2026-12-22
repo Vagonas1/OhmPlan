@@ -1,0 +1,112 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Tunneldiode",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    16.909,
+    -3.689
+   ],
+   "p2": [
+    -1.189,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    -15.0
+   ],
+   "p2": [
+    10.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.909,
+    -15.0
+   ],
+   "p2": [
+    16.909,
+    7.622
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    7.5
+   ],
+   "p2": [
+    10.0,
+    7.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.189,
+    7.622
+   ],
+   "p2": [
+    16.909,
+    -3.689
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -13.75,
+    -3.689
+   ],
+   "p2": [
+    26.25,
+    -3.689
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.189,
+    -15.0
+   ],
+   "p2": [
+    -1.189,
+    7.622
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}
