@@ -4709,15 +4709,22 @@ def test_pen_shows_a_big_crosshair_on_the_grid(win):
     p = view.mapFromScene(QPointF(200, 300))
     for x in (2, image.width() // dpr(view) - 3):
         assert image.pixelColor(x * dpr(view), p.y() * dpr(view)).blue() > 150
-    # a line drawn along the crosshair stays visible: the crosshair lies under it
-    click(view, 100, 300)
-    hover(view, 503, 298)
+    # a line drawn along the crosshair stays visible: the crosshair lies under it. Zoomed in,
+    # so the line is several pixels wide: its color then does not depend on the window's size
+    view.resetTransform()
+    view.scale(3, 3)
+    view._zoom_changed()
+    view.centerOn(280, 300)
+    click(view, 200, 300)
+    hover(view, 363, 298)
     settle()
     image = view.viewport().grab().toImage()
-    mid = view.mapFromScene(QPointF(300, 300)) * dpr(view)
+    ratio = view.viewport().devicePixelRatioF()  # (1.25 or 1.5 on some screens)
+    mid = view.mapFromScene(QPointF(300, 300)) * ratio
     color = image.pixelColor(mid)
-    assert color.blue() - color.red() < 40, color.name()  # the (grey-black) line, not blue
-    click(view, 500, 300)
+    # dark: the line (a little see-through while drawing), not the bright blue crosshair
+    assert color.blue() < 120, color.name()
+    click(view, 360, 300)
     QTest.keyClick(view, Qt.Key_Escape)
     from ohmplan.gui.serialize import page_records
 
