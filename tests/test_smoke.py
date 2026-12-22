@@ -5975,6 +5975,7 @@ def test_about_shows_the_version_and_the_last_change(win, tmp_path):
     text = about.AboutDialog(win).label.text()
     assert f"Version {ohmplan.__version__}" in text
     assert about.HOMEPAGE in text
+    assert "Made by" in text and about.AUTHOR in text
     assert about.commit(tmp_path) == ""  # not fetched with git: no error, just nothing
     (tmp_path / ".git").mkdir()  # broken
     assert about.commit(tmp_path) == ""

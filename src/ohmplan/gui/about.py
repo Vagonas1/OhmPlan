@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout
 
 import ohmplan
 
+AUTHOR = "Emrah Kovačević"
 HOMEPAGE = "https://github.com/Vagonas1/OhmPlan"
 
 
@@ -43,6 +44,7 @@ class AboutDialog(QDialog):
             f"<p><b>Version {ohmplan.__version__}</b>"
             + (f"<br>Last change: {state}" if state else "")
             + "</p><p>A simple, open-source editor for electrical schematics.</p>"
+            f"<p>Made by <b>{AUTHOR}</b></p>"
             f'<p><a href="{HOMEPAGE}">{HOMEPAGE.removeprefix("https://")}</a><br>'
             "Free software under the MIT License</p>"
             f"<p><small>Python {platform.python_version()}, Qt {qVersion()}</small></p>"
