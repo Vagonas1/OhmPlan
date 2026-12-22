@@ -33,7 +33,7 @@ class Options:
     line_width_mm: float = 0.25
     line_color: str = "#1a1a1a"
     text_mm: float = 3.5
-    grid: str = "dots"
+    grid: str = "none"
     grid_strength: str = "normal"
     crosshair: bool = True
     guides: bool = True

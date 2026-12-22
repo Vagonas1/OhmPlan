@@ -405,6 +405,9 @@ def test_controls_show_style_of_selection(win):
 
 def test_grid_dots_stay_visible_when_zoomed(win):
     """At every zoom level enough grid dots must be visible in the middle of the screen."""
+    from ohmplan.io.options import Options
+
+    win.set_options(Options(grid="dots"))
     from PySide6.QtGui import QColor
 
     view = win.view

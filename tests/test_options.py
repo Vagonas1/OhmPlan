@@ -152,6 +152,10 @@ def test_an_untouched_new_project_gets_the_title_block_at_once(new_window):
 
 
 # --- what they do ---
+def test_the_grid_is_hidden_until_it_is_turned_on(new_window):
+    assert new_window().scene.options.grid == "none"
+
+
 def test_the_grid_can_be_dots_lines_or_hidden(new_window):
     win = new_window()
     pictures = []

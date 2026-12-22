@@ -72,7 +72,7 @@ own libraries, and print clean pages with a frame and title block.
 ### Options
 - **Language:** English or German (Edit → Options → General), used from the next start. All German
   texts are in `src/ohmplan/resources/languages/de.json`.
-- **Edit → Options** sets the look of new elements, the grid (dots, lines or hidden), crosshair
+- **Edit → Options** sets the look of new elements, the grid (hidden, dots or lines), crosshair
   and guides, the mouse wheel, your name and company for new title blocks, and autosave. Every tab
   has a "Back to usual" button.
 

@@ -9,6 +9,8 @@ The version you have is shown under **Help → About OhmPlan**.
 - **Options** (Edit → Options): thickness, color and text size of new elements; the grid as dots,
   lines or hidden; crosshair and guides on or off; direction and speed of the mouse wheel; your
   company and name for the title block of new projects. "Back to usual" resets a tab.
+- **The grid is hidden** at the start; drawing still snaps to it. Show it as dots or lines under
+  Edit → Options → Drawing.
 - **Autosave:** a safety copy of unsaved work every 5 minutes, offered after a crash. Your own
   file only changes when you save.
 
