@@ -37,6 +37,7 @@ nav .logo{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:70
 .hero .shot{width:118%;max-width:none}
 section{padding:clamp(52px,7vw,92px) 0}
 .lead{color:var(--soft);font-size:18px;margin-top:14px;max-width:44em}
+video{display:block;width:100%;max-width:1040px;height:auto;margin:36px auto 0;border-radius:8px;border:1px solid var(--rule);background:var(--blue);box-shadow:0 10px 28px rgb(16 32 58/.14)}
 .row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:52px;align-items:center;margin-top:60px}
 .row.flip{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}.row.flip>div{order:2}
 .row p{margin-top:12px;color:var(--soft)}
@@ -68,7 +69,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:10px 28px}footer p{margin-right:auto}
   <div class="in">
     <nav>
       <a class="logo" href="#"><img src="img/ohmplan.svg" width="42" height="42" alt="">OhmPlan</a>
-      <a href="#funktionen">Funktionen</a><a href="#symbole">Symbole</a><a href="#download">Download</a><a href="#fragen">Fragen</a>
+      <a href="#video">Video</a><a href="#funktionen">Funktionen</a><a href="#symbole">Symbole</a><a href="#download">Download</a><a href="#fragen">Fragen</a>
     </nav>
     <div class="hero">
       <div>
@@ -83,6 +84,15 @@ footer .in{display:flex;flex-wrap:wrap;gap:10px 28px}footer p{margin-right:auto}
 </header>
 
 <main>
+<section class="grey" id="video"><div class="in">
+  <h2>OhmPlan in einer Minute</h2>
+  <p class="lead">Vom leeren Blatt zur kleinen Schaltung. Das Video hat keinen Ton, alles steht im Bild.</p>
+  <video controls muted playsinline preload="none" poster="video/ohmplan.webp" width="1920" height="1080" aria-label="Video ohne Ton: In OhmPlan wird eine Schaltung mit Sicherung, Taster und zwei Leuchten gezeichnet">
+    <source src="video/ohmplan.mp4" type="video/mp4">
+    <a href="video/ohmplan.mp4">Video ansehen</a>
+  </video>
+</div></section>
+
 <section id="funktionen"><div class="in">
   <h2>Alles da, was ein Plan braucht</h2>
   <p class="lead">Für Azubis, Elektroniker und Bastler, denen die großen Programme zu viel sind.</p>
