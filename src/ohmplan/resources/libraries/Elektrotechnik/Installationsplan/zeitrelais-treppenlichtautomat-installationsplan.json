@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Zeitrelais, Treppenlichtautomat (Installationsplan)",
+ "letter": "K",
  "items": [
   {
    "type": "rect",

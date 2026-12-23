@@ -22,6 +22,11 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
 - Guides while you place, paste or move something: they show the distance to its neighbours
   in mm and snap it to equal distances and into line with them, measured from wire to wire.
   Hold Shift to switch them off.
+- The ends of symbols and wires snap together: bring the end of a symbol near the end of another
+  one or near a wire, and it goes exactly there, whatever size the symbols have. Green rings
+  show the connected ends. The pen and connection dots stay on the grid, but also reach
+  ends and wires that are off it (when the mouse is nearer to them than to a grid point). Hold Shift to switch it
+  off; Options → Drawing switches it off for good.
 - Explode a rectangle, triangle, diamond, hexagon or X into separate lines, to change one side
   on its own, e.g. a wall of a room.
 - Turn (R) and mirror (M, Shift+M) the selection, or a symbol or copy while you place it.
@@ -32,8 +37,13 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
 ## Symbol libraries
 - Keep your own symbols in named libraries, sorted into folders and subfolders (up to 3
   levels deep). The built-in library **Elektrotechnik** comes with OhmPlan.
-- Name each placed symbol yourself, with its letter and number (e.g. -E1, -Q2): type it in the
-  panel on the right. The name is shown next to the symbol.
+- A placed symbol gets its name at once: its letter and the lowest number that is still free in
+  the project (E1, E2, M1…). Copies get a new number; a symbol you cut and paste keeps its own.
+  Change a name in the panel on the right.
+- Contacts of relays and contactors have no letter, because they are named like their coil: type
+  the name in the panel.
+- Give your own symbols a letter when you save them, or later: right-click the symbol in the
+  Symbols panel → **Letter…**. Options → Drawing: names as E1 or -E1, or no automatic names.
 - Click a placed symbol to see its name and fields in the panel on the right. Fields hold
   values such as Nennstrom 16 A or Bemessungsfehlerstrom 30 mA; the ticked values are written
   next to the symbol. Drag the name or a value on the drawing to move it (Shift: off the

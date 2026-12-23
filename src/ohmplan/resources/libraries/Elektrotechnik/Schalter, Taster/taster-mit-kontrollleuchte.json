@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Taster mit Kontrollleuchte",
+ "letter": "S",
  "items": [
   {
    "type": "circle",

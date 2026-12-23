@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Druckschalter",
+ "letter": "S",
  "items": [
   {
    "type": "line",

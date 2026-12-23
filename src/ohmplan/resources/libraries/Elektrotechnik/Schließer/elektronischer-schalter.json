@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Elektronischer Schalter",
+ "letter": "K",
  "items": [
   {
    "type": "line",

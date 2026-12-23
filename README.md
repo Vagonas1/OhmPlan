@@ -35,7 +35,8 @@ print a clean page with a frame and title block.
 - **Fast drawing:** a pen that snaps to the grid, shapes, text, fills and connection dots. Most
   tools have a one-letter key.
 - **Everything lines up:** guides show the distance to the neighbours and snap to equal spacing.
-- **Names and values:** give each symbol its name (-F1) and values (16 A, 30 mA), shown next to it.
+- **Names and values:** symbols are numbered automatically (F1, F2, F3), and you add values
+  (16 A, 30 mA), shown next to them.
 - **Pages and printing:** several pages in one project, a frame with coordinates (A–H, 1–8) and a
   title block with your own fields.
 - **Nothing gets lost:** undo for every step, and a safety copy of unsaved work after a crash.

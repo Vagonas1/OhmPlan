@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Mikrofon, allgemein",
+ "letter": "B",
  "items": [
   {
    "type": "line",

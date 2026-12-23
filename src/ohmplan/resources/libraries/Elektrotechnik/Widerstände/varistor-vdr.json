@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Varistor (VDR)",
+ "letter": "R",
  "items": [
   {
    "type": "rect",

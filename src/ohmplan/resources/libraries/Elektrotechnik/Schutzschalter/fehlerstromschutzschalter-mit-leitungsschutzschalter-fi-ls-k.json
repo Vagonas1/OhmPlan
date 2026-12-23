@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Fehlerstromschutzschalter mit Leitungsschutzschalter (FI-LS-Kombination / RCBO)",
+ "letter": "F",
  "items": [
   {
    "type": "line",

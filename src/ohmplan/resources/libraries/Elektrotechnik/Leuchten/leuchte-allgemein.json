@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Leuchte, allgemein",
+ "letter": "E",
  "items": [
   {
    "type": "cross",

@@ -4782,8 +4782,8 @@ def test_symbol_names_are_checked():
     record = {"type": "symbol", "name": "Lamp", "library": "L", "x": 0, "y": 0, "items": [line]}
     assert validate_record({**record, "ref": " E1 "})["ref"] == "E1"
     assert validate_record(record)["ref"] == ""  # older files have no names
-    # files from before still open: their "letter" is left out
-    assert "letter" not in validate_record({**record, "letter": "E"})
+    assert validate_record({**record, "letter": "e"})["letter"] == "E"
+    assert validate_record({**record, "letter": "E1?"})["letter"] == ""  # still opens
     with pytest.raises(SymbolError):
         validate_record({**record, "ref": "x" * 41})
 

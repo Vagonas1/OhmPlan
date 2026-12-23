@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Not-Aus-Taster, Öffner, rastend",
+ "letter": "S",
  "items": [
   {
    "type": "line",

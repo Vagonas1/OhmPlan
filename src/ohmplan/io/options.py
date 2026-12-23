@@ -19,6 +19,7 @@ WIDTHS_MM = (0.25, 0.5, 0.75, 1.0, 1.5, 2.0)
 TEXT_SIZES_MM = (2.5, 3.5, 5.0, 7.0, 10.0, 14.0)
 GRIDS = ("dots", "lines", "none")
 STRENGTHS = ("light", "normal", "strong")
+NAMES = ("plain", "minus", "off")
 WHEEL_SPEEDS = (0.5, 1.0, 1.5, 2.0)  # times the usual speed
 AUTOSAVE_MINUTES = (0, 1, 2, 5, 10, 15)  # 0 = off
 MAX_TEXT = 120  # as in the title block
@@ -37,6 +38,8 @@ class Options:
     grid_strength: str = "normal"
     crosshair: bool = True
     guides: bool = True
+    connect: bool = True  # ends of symbols and wires snap to each other
+    names: str = "plain"  # automatic names of placed symbols: E1, -E1, or none
     # Mouse
     wheel_reversed: bool = False
     wheel_speed: float = 1.0
@@ -53,6 +56,7 @@ CHOICES = {
     "text_mm": TEXT_SIZES_MM,
     "grid": GRIDS,
     "grid_strength": STRENGTHS,
+    "names": NAMES,
     "wheel_speed": WHEEL_SPEEDS,
     "autosave_minutes": AUTOSAVE_MINUTES,
 }

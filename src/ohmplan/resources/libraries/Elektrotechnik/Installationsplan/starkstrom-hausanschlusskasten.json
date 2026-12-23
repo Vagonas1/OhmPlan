@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Starkstrom-Hausanschlusskasten",
+ "letter": "X",
  "items": [
   {
    "type": "line",

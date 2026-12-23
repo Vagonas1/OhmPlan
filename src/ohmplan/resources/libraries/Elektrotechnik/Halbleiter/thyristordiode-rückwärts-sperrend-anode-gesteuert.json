@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Thyristordiode, rückwärts sperrend, Anode gesteuert",
+ "letter": "R",
  "items": [
   {
    "type": "line",

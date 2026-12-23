@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoGroup
 
 from ohmplan.gui.constants import MM
+from ohmplan.gui.naming import names_on
 from ohmplan.gui.scene import CircuitScene
 from ohmplan.gui.serialize import item_from_record, page_records
 from ohmplan.gui.title_block import TitleBlock, new_title_block
@@ -67,6 +68,7 @@ class Project(QObject):
         self.undo_group.addStack(scene.undo_stack)
         scene.undo_stack.cleanChanged.connect(self._check_modified)
         scene.title_block = lambda s=scene: self._title_block_for(s)
+        scene.used_names = lambda: names_on(p.scene for p in self.pages)
         return scene
 
     # --- options ---

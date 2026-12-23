@@ -9,6 +9,7 @@ from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, GRID, PAGE, grid_step,
 from ohmplan.gui.constants import snap as snap_point
 from ohmplan.gui.guides import Guides
 from ohmplan.gui.items import DEFAULT_TEXT_SIZE
+from ohmplan.gui.naming import names_on
 from ohmplan.gui.selection import SelectionManager
 from ohmplan.gui.style import LineStyle
 from ohmplan.gui.title_block import draw_title_block
@@ -85,6 +86,8 @@ class CircuitScene(QGraphicsScene):
         # The title block shown on this page: a function returning (TitleBlock, cell texts),
         # or None (set by the project, which knows the page number and the project name)
         self.title_block = None
+        # The names used in the whole project (set by the project, which knows every page)
+        self.used_names = lambda: names_on([self])
         self._border_pen = QPen(QColor("#5f6368"), 1)
         self._border_pen.setCosmetic(True)
 

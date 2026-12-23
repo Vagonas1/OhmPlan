@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Kondensator, gepolt; Elektrolytkondensator",
+ "letter": "C",
  "items": [
   {
    "type": "line",

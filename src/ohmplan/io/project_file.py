@@ -12,8 +12,8 @@ plus placed symbols:
      "x": 200, "y": 120, "angle": 90, "scale": 1, "items": [ ...the symbol's elements... ]}
 
 Optional "mirror": true: the symbol is mirrored left-right, then turned by "angle".
-Optional "ref": the symbol's name on the drawing (e.g. "-E1"), typed in by the user and
-shown next to it.
+Optional "ref": the symbol's name on the drawing (e.g. "E1"), shown next to it. Optional
+"letter": the letter its library symbol has; a copy of it gets the next free number.
 Optional "fields": [{"label": "Nennstrom", "value": "16 A", "show": true, "at": [dx, dy]}]
 (values shown next to the symbol) and "ref_at": [dx, dy]: where a dragged name or value is,
 its left middle point from the symbol's insertion point (none: right of the symbol).
@@ -47,6 +47,7 @@ from ohmplan.io.symbol_library import (
     _number,
     check_contact,
     check_field_text,
+    check_letter,
     check_name,
     validate_item,
     validate_items,
@@ -119,6 +120,14 @@ def _terminals(d) -> dict:
     return {"terminals": numbers, "terminals_at": [_at(a) for a in ats]}
 
 
+def _letter(value) -> str:
+    """Only for naming copies: a letter that is not valid never stops a file from opening."""
+    try:
+        return check_letter(value)
+    except SymbolError:
+        return ""
+
+
 def _fields(value) -> list[dict]:
     """The fields of a placed symbol: [{"label", "value", "show", "at"}]."""
     if value is None:
@@ -159,6 +168,7 @@ def validate_record(d) -> dict:
             "ref_at": _at(d.get("ref_at")),
             "fields": _fields(d.get("fields")),
             "contact": check_contact(d.get("contact")),
+            "letter": _letter(d.get("letter")),
             **_text_size(d),
             **_terminals(d),
             "items": validate_items(d.get("items")),

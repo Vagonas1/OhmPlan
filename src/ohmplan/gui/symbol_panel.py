@@ -4,8 +4,16 @@ create, rename or delete libraries and folders. Drag a symbol onto a folder to m
 
 from pathlib import Path
 
-from PySide6.QtCore import QRectF, QSize, Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
+from PySide6.QtCore import QRectF, QRegularExpression, QSize, Qt, QUrl, Signal
+from PySide6.QtGui import (
+    QDesktopServices,
+    QIcon,
+    QKeySequence,
+    QPainter,
+    QPixmap,
+    QRegularExpressionValidator,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -108,6 +116,20 @@ class SymbolTree(QTreeWidget):
         self.dropped.emit(dragged.data(0, Qt.UserRole), self.target_folder(target))
 
 
+def _letter_edit(letter: str = "") -> QLineEdit:
+    """A box for the Kennbuchstabe: only A to Z, always capitals."""
+    edit = QLineEdit(letter)
+    edit.setValidator(QRegularExpressionValidator(QRegularExpression("[A-Za-z]{0,3}"), edit))
+    edit.textEdited.connect(lambda t: edit.setText(t.upper()))
+    edit.setPlaceholderText(tr("e.g. E"))
+    edit.setToolTip(
+        tr(
+            "Placed symbols are named with this letter and a number: E1, E2, E3…\nEmpty: no automatic name."
+        )
+    )
+    return edit
+
+
 class SaveSymbolDialog(QDialog):
     def __init__(self, parent, library, libraries, current, folder=""):
         super().__init__(parent)
@@ -127,7 +149,9 @@ class SaveSymbolDialog(QDialog):
         self.folder.lineEdit().setPlaceholderText(tr("No folder"))
         self.folder.setToolTip(tr("A folder in the library, e.g. Resistors (empty: no folder)"))
         self._fill_folders(folder)
+        self.letter = _letter_edit()
         form.addRow(tr("Name:"), self.name)
+        form.addRow(tr("Letter:"), self.letter)
         form.addRow(tr("Library:"), self.library)
         form.addRow(tr("Folder:"), self.folder)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -152,6 +176,7 @@ class SaveSymbolDialog(QDialog):
         self._ok.setEnabled(bool(self.name.text().strip() and self.library.currentText().strip()))
 
     def values(self) -> tuple[str, str, str]:
+        """(name, library, folder); see also `letter`."""
         return (
             self.name.text().strip(),
             self.library.currentText().strip(),
@@ -389,7 +414,8 @@ class SymbolPanel(QWidget):
             row.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled)
             where = f"{sym.library} / {shown_path(sym.folder)}" if sym.folder else sym.library
             fields = tr("\nFields: {names}", names=", ".join(sym.fields)) if sym.fields else ""
-            row.setToolTip(0, f"{sym.name} ({where}){fields}")
+            letter = tr("\nLetter: {letter}", letter=sym.letter) if sym.letter else ""
+            row.setToolTip(0, f"{sym.name} ({where}){letter}{fields}")
             parent = self._folder_rows.get(sym.folder.casefold()) if sym.folder else None
             if parent is not None:
                 parent.addChild(row)
@@ -597,7 +623,7 @@ class SymbolPanel(QWidget):
     def _selected(self):
         return [i for i in self.view.scene().selectedItems() if isinstance(i, TRANSFORMABLE)]
 
-    def save_selection(self, name: str, library: str, folder: str | None = None):
+    def save_selection(self, name: str, library: str, folder: str | None = None, letter=None):
         """Saves the selected drawing as a symbol (into `folder` of the library, if given).
         The insertion point is the middle of the selection, snapped to the grid."""
         items = self._selected()
@@ -609,7 +635,11 @@ class SymbolPanel(QWidget):
         primitives = [d for item in items for d in scene_primitives(item)]
         origin = snap(bounds(items).center())
         symbol = self.library.save(
-            library, name, [shifted(d, origin) for d in primitives], folder=folder
+            library,
+            name,
+            [shifted(d, origin) for d in primitives],
+            folder=folder,
+            letter=letter,
         )
         self.reload_libraries(select=symbol.library)
         self.reload(select=symbol)
@@ -652,7 +682,7 @@ class SymbolPanel(QWidget):
             if answer != QMessageBox.Yes:
                 return
         try:
-            symbol = self.save_selection(name, library, folder)
+            symbol = self.save_selection(name, library, folder, dialog.letter.text() or None)
         except (SymbolError, OSError) as e:
             QMessageBox.warning(self.window(), tr("Symbol not saved"), str(e))
             return
@@ -758,6 +788,7 @@ class SymbolPanel(QWidget):
             rename = menu.addAction(tr("Rename…"))
             rename.setShortcut(QKeySequence(Qt.Key_F2))
             rename.triggered.connect(lambda: self.rename_symbol_dialog(symbol))
+            menu.addAction(tr("Letter…")).triggered.connect(lambda: self.letter_dialog(symbol))
             menu.addAction(tr("Export…")).triggered.connect(lambda: self.export_dialog(symbol))
             menu.addAction(tr("Delete")).triggered.connect(lambda: self.delete_symbol(symbol))
             menu.addSeparator()
@@ -783,6 +814,32 @@ class SymbolPanel(QWidget):
             self.rename_symbol(symbol, new)
         except (SymbolError, OSError) as e:
             QMessageBox.warning(self.window(), tr("Symbol not renamed"), str(e))
+
+    def set_letter(self, symbol, letter: str):
+        """Changes the letter of a saved symbol; what is already drawn keeps its name."""
+        changed = self.library.set_letter(symbol, letter)
+        self.reload(select=changed)
+        tool = self.view.tools["symbol"]
+        if tool.symbol is symbol:  # being placed now: the next one has the new letter
+            tool.symbol = changed
+        return changed
+
+    def letter_dialog(self, symbol):
+        dialog = QDialog(self.window())
+        dialog.setWindowTitle(tr("Letter of the symbol"))
+        form = QFormLayout(dialog)
+        edit = _letter_edit(symbol.letter)
+        form.addRow(tr("Letter:"), edit)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        form.addRow(buttons)
+        if dialog.exec() != QDialog.Accepted or edit.text() == symbol.letter:
+            return
+        try:
+            self.set_letter(symbol, edit.text())
+        except (SymbolError, OSError) as e:
+            QMessageBox.warning(self.window(), tr("Letter not changed"), str(e))
 
     def _rename_current(self):
         row = self.tree.currentItem()

@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Gleichstromumrichter (DC/DC)",
+ "letter": "T",
  "items": [
   {
    "type": "rect",

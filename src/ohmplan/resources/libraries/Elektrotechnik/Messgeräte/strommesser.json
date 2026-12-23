@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Strommesser",
+ "letter": "P",
  "items": [
   {
    "type": "circle",

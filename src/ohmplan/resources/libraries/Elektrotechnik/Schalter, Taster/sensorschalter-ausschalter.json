@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Sensorschalter (Ausschalter)",
+ "letter": "S",
  "items": [
   {
    "type": "line",

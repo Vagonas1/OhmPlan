@@ -20,6 +20,7 @@ from ohmplan.gui.commands import (
     TextColorCommand,
     TransformItemsCommand,
 )
+from ohmplan.gui.connect import JOIN_COLOR, free_ends
 from ohmplan.gui.constants import into_paper, room_on_paper, snap
 from ohmplan.gui.fill import FillError, region_at, shape_at
 from ohmplan.gui.guides import marks_of
@@ -59,6 +60,7 @@ from ohmplan.gui.items import (
 )
 from ohmplan.gui.merge import add_lines
 from ohmplan.gui.mirror import mirrored_turn
+from ohmplan.gui.naming import new_name
 from ohmplan.gui.selection import Handle, pick
 from ohmplan.gui.style import DOTTED, LineStyle
 from ohmplan.gui.title_block import box_rect
@@ -179,6 +181,7 @@ class SelectTool(Tool):
             states=[i.geometry() for i in items],
             bounds=_bounds(items),
             marks=marks_of(items),
+            ends=free_ends(items),
             moved=False,
         )
         return True
@@ -203,7 +206,7 @@ class SelectTool(Tool):
         step = scene.step(shift)
         delta = snap(pos - st.pos, step)
         if not shift:
-            delta = scene.guides.fit(st.marks, pos - st.pos, delta)
+            delta = scene.guides.fit(st.marks, pos - st.pos, delta, st.ends)
         delta += into_paper(st.bounds.translated(delta), step)  # never off the paper
         t = QTransform.fromTranslate(delta.x(), delta.y())
         for item, state in zip(st.items, st.states):
@@ -212,7 +215,7 @@ class SelectTool(Tool):
         if shift:
             scene.guides.hide()
         else:
-            scene.guides.show(st.marks, delta)
+            scene.guides.show(st.marks, delta, st.ends)
         return True
 
     def mouse_release(self, view, pos, event):
@@ -291,7 +294,8 @@ class PenTool(Tool):
     """Pen: every click adds a point, and the line goes on from there until you right-click
     (or press Esc); a second right click (or Esc) goes back to Select. Lines are horizontal or vertical and snap to the grid: a point that is not
     in line with the last one is reached by the shortest L-shaped path (two pieces), going
-    first the way the mouse moved farther. Shift: one straight piece at any angle, fine grid.
+    first the way the mouse moved farther. Ends and wires that are off the grid (scaled symbols)
+    are reached too, when the mouse is nearer to them than to the grid. Shift: one straight piece at any angle, only on the fine grid.
     New lines that overlap or continue a line of the same look are merged into it."""
 
     name = tr("Pen")
@@ -304,6 +308,7 @@ class PenTool(Tool):
         self._preview2: LinePreview | None = None  # second piece of an L-shaped path
         self._last_pos: QPointF | None = None
         self._marker: QGraphicsEllipseItem | None = None
+        self._joined = False  # the point is at an end of something or on a wire
 
     def activate(self, view):
         self._cancel(view)
@@ -316,21 +321,32 @@ class PenTool(Tool):
             self._marker = None
 
     def _update_marker(self, view, p):
-        """A small circle shows the grid point the line will snap to."""
+        """A small circle shows the point the line will snap to: green where it is joined."""
         if self._marker is None:
             self._marker = QGraphicsEllipseItem(-6, -6, 12, 12)
-            pen = QPen(QColor("#1a73e8"), 2)
-            self._marker.setPen(pen)
             self._marker.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
             self._marker.setAcceptedMouseButtons(Qt.NoButton)
             self._marker.setZValue(1001)
             view.scene().addItem(self._marker)
+        color = JOIN_COLOR if self._joined else QColor("#1a73e8")
+        self._marker.setPen(QPen(color, 3 if self._joined else 2))
         self._marker.setPos(p)
         view.set_crosshair(p)  # the big crosshair, through the same grid point
 
     def _target(self, view, pos, shift):
-        scene = view.scene()
-        return scene.snap(pos, scene.step(shift))
+        scene, step = view.scene(), view.scene().step(shift)
+        p = grid = scene.snap(pos, step)
+        self._joined = False
+        if shift:
+            return p
+        if self.start is not None:  # started off the grid: a straight line stays straight
+            a = self.start
+            p = QPointF(
+                a.x() if abs(pos.x() - a.x()) <= step / 2 else p.x(),
+                a.y() if abs(pos.y() - a.y()) <= step / 2 else p.y(),
+            )
+        p, self._joined = scene.guides.join(pos, grid, p)
+        return p
 
     def route(self, end: QPointF, shift=False) -> list[QPointF]:
         """The points from the start to `end`: [start, end] for a straight piece, or
@@ -869,8 +885,8 @@ class ArrowTool(CurveTool):
 
 
 class DotTool(Tool):
-    """Connection dot: every click puts a filled dot on the grid point (where lines touch),
-    in the pen color. Shift: fine grid. Right click or Esc: back to Select."""
+    """Connection dot: every click puts a filled dot on the grid point (where lines touch), or
+    exactly on a wire or end that is off the grid, in the pen color. Shift: fine grid. Right click or Esc: back to Select."""
 
     name = tr("Dot")
     shortcut = "D"
@@ -885,8 +901,10 @@ class DotTool(Tool):
             self._ghost = None
 
     def _snap(self, view, pos, event):
-        scene = view.scene()
-        return scene.snap(pos, scene.step(bool(event.modifiers() & Qt.ShiftModifier)))
+        """The nearest end or place on a wire, else the grid (Shift: always the fine grid)."""
+        scene, shift = view.scene(), bool(event.modifiers() & Qt.ShiftModifier)
+        at = scene.snap(pos, scene.step(shift))
+        return at if shift else scene.guides.join(pos, at, at)[0]
 
     def mouse_move(self, view, pos, event):
         at = self._snap(view, pos, event)
@@ -995,7 +1013,8 @@ def _rect(r):
 
 class SymbolTool(Tool):
     """Placing a symbol from a library: click = place (as many times as you like), R = turn
-    by 90°, right click or Esc = done. The symbol is picked in the Symbols panel."""
+    by 90°, right click or Esc = done. The symbol is picked in the Symbols panel. A symbol with
+    a letter gets its name at once: the letter and the next free number (see naming.py)."""
 
     name = tr("Symbol")
     toolbar = False
@@ -1064,10 +1083,10 @@ class SymbolTool(Tool):
         if self._ghost is None or event.modifiers() & Qt.ShiftModifier:
             return
         guides, start = view.scene().guides, QPointF(self._at)
-        marks = marks_of([self._ghost])
-        self._at = start + guides.fit(marks, pos - start, QPointF(0, 0))
+        marks, ends = marks_of([self._ghost]), free_ends([self._ghost])
+        self._at = start + guides.fit(marks, pos - start, QPointF(0, 0), ends)
         self._show_ghost(view)
-        guides.show(marks, self._at - start)
+        guides.show(marks, self._at - start, ends)
 
     def mouse_move(self, view, pos, event):
         self._aim(view, pos, event)
@@ -1081,7 +1100,7 @@ class SymbolTool(Tool):
             return False
         self._aim(view, pos, event)
         scene = view.scene()
-        item = SymbolItem(self.symbol, self._geom())
+        item = SymbolItem(self.symbol, self._geom(), new_name(scene, self.symbol))
         scene.undo_stack.push(AddItemsCommand(scene, [item], tr("Add symbol")))
         self._show_ghost(view)
         return True
@@ -1135,6 +1154,7 @@ class PasteTool(Tool):
         self._ghost_angle: tuple | None = None
         self._at: QPointF | None = None
         self._marks: list = []  # of the copy, with its middle at (0, 0) (see guides.py)
+        self._ends: list = []  # of the copy, with its middle at (0, 0) (see connect.py)
         self._extent = QRectF()  # what the copy covers, with its middle at (0, 0)
 
     def start(self, records: list[dict], at: QPointF | None = None):
@@ -1170,6 +1190,7 @@ class PasteTool(Tool):
             self._ghost_items = arranged(self.records, QPointF(0, 0), self.angle, self.mirror)
             # measured now: once they belong to the ghost, they move along with it
             self._marks = marks_of(self._ghost_items)
+            self._ends = free_ends(self._ghost_items)
             self._extent = _bounds(self._ghost_items)
             for item in self._ghost_items:
                 item.setFlag(QGraphicsItem.ItemIsSelectable, False)
@@ -1195,9 +1216,9 @@ class PasteTool(Tool):
         if self._ghost is None or not guided:
             return
         guides = view.scene().guides
-        self._at = guides.fit(self._marks, pos, self._at)
+        self._at = guides.fit(self._marks, pos, self._at, self._ends)
         self._show_ghost(view)
-        guides.show(self._marks, self._at)
+        guides.show(self._marks, self._at, self._ends)
 
     def place(self, view, pos, guided: bool = True) -> list:
         """Places one copy at `pos` (snapped to its neighbours if `guided`, else to the grid).

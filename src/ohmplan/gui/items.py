@@ -1720,6 +1720,10 @@ class SymbolItem(QGraphicsItem):
         """Angle in degrees, counterclockwise."""
         return (-g.angle) % 360
 
+    def own_rect(self) -> QRectF:
+        """What its drawing covers, in its own coordinates."""
+        return QRectF(self._rect)
+
     def scene_bounds(self) -> QRectF:
         return self.mapRectToScene(self._rect)
 

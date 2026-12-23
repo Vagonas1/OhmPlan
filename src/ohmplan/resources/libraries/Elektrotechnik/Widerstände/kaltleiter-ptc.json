@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Kaltleiter (PTC)",
+ "letter": "R",
  "items": [
   {
    "type": "rect",

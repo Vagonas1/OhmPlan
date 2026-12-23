@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Taster, Öffner",
+ "letter": "S",
  "items": [
   {
    "type": "line",

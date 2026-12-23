@@ -230,6 +230,7 @@ def item_record(item) -> dict:
             "scale": round(g.scale, 4),
             **({"mirror": True} if g.mirror else {}),
             **({"contact": item.definition.contact} if item.definition.contact else {}),
+            **({"letter": item.definition.letter} if item.definition.letter else {}),
             **({"ref": item.ref()} if item.ref() else {}),
             **_texts_record(item.texts()),
             "items": sym.items,
@@ -290,6 +291,7 @@ def item_from_record(d: dict):
             d["library"],
             d["items"],
             contact=d.get("contact", ""),
+            letter=d.get("letter", ""),
         )
         geom = SymbolGeom(d["x"], d["y"], d["angle"], d["scale"], d.get("mirror", False))
         return SymbolItem(definition, geom, texts=_texts_from(d))

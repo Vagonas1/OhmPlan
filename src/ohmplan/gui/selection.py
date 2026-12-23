@@ -445,6 +445,7 @@ class SelectionManager(QObject):
             p = snap(pos, step)
         else:
             p = snap(pos, step)
+            p, _joined = self.scene.guides.join(pos, p, p)
             if d.axis_aligned:
                 if abs(p.x() - other.x()) >= abs(p.y() - other.y()):
                     p = QPointF(p.x(), other.y())

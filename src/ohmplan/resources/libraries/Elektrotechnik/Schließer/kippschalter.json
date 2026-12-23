@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Kippschalter",
+ "letter": "S",
  "items": [
   {
    "type": "line",

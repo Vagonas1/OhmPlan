@@ -11,6 +11,7 @@ from PySide6.QtGui import QGuiApplication, QTransform
 
 from ohmplan.gui.commands import AddItemsCommand, RemoveItemsCommand
 from ohmplan.gui.constants import GRID, snap
+from ohmplan.gui.naming import rename_copies
 from ohmplan.gui.serialize import bounds, drawing_items, item_from_record, item_record
 from ohmplan.io.project_file import validate_record
 from ohmplan.io.symbol_library import SymbolError
@@ -105,5 +106,6 @@ def paste_at(scene, records: list[dict], at: QPointF, angle: float = 0.0, mirror
     """Adds one copy of the records at `at` (one undo step). Returns the new elements."""
     items = arranged(records, at, angle, mirror)
     if items:
+        rename_copies(scene, items)
         scene.undo_stack.push(AddItemsCommand(scene, items, tr("Paste")))
     return items

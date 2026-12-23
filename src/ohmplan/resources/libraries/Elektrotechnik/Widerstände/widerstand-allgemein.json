@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Widerstand, allgemein",
+ "letter": "R",
  "items": [
   {
    "type": "rect",

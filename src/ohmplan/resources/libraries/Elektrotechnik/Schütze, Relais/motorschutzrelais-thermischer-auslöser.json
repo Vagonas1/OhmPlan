@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Motorschutzrelais, thermischer Auslöser",
+ "letter": "F",
  "items": [
   {
    "type": "rect",

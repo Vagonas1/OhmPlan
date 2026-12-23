@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Leuchte für 2 Leuchtstofflampen",
+ "letter": "E",
  "items": [
   {
    "type": "line",

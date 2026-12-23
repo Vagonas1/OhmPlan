@@ -68,6 +68,8 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 }
 ```
 
+- Optional `"letter"`: the Kennbuchstabe, 1 to 3 letters from A to Z, e.g. `"E"`. Placed copies
+  are named with it and the next free number (E1, E2…). Without it they get no name.
 - Optional `"fields"`: the fields every placed copy gets, empty, e.g.
   `["Nennstrom", "Charakteristik"]` (at most 20, each one line of at most 60 characters).
   Optional `"contact"`: `"NO"` for a Schließer or `"NC"` for an Öffner: placed copies start

@@ -112,8 +112,16 @@ class OptionsDialog(QDialog):
                         [(tr("Light"), "light"), (tr("Usual"), "normal"), (tr("Strong"), "strong")]
                     ),
                 ),
+                (
+                    tr("Names of new symbols:"),
+                    "names",
+                    _choice(
+                        [("E1, E2, E3…", "plain"), ("-E1, -E2, -E3…", "minus"), (tr("None"), "off")]
+                    ),
+                ),
                 ("", "crosshair", QCheckBox(tr("Big crosshair while drawing with the pen"))),
                 ("", "guides", QCheckBox(tr("Show distances and snap to equal spacing"))),
+                ("", "connect", QCheckBox(tr("Snap the ends of symbols and wires together"))),
             ],
         )
         self._tab(

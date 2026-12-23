@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Leistungsschalter, dreipolig",
+ "letter": "Q",
  "items": [
   {
    "type": "line",

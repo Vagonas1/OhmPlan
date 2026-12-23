@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Leitungsschutzschalter (LS)",
+ "letter": "F",
  "items": [
   {
    "type": "triangle",

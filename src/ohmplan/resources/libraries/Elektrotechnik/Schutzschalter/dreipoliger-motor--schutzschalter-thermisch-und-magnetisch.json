@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Dreipoliger (Motor-)Schutzschalter, thermisch und magnetisch",
+ "letter": "Q",
  "items": [
   {
    "type": "triangle",

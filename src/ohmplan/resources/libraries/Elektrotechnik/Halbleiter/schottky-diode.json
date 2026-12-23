@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Schottky-Diode",
+ "letter": "R",
  "items": [
   {
    "type": "line",

@@ -16,7 +16,7 @@ import os
 import re
 import shutil
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ohmplan.language import tr
@@ -51,6 +51,8 @@ class SymbolDef:
     fields: list[str] = field(default_factory=list)
     # "NO" Schließer (contact numbers 13/14, 23/24…), "NC" Öffner (11/12, 21/22…), "" none
     contact: str = ""
+    # its Kennbuchstabe: placed copies are named with it and the next free number (E1, E2…)
+    letter: str = ""
 
     @property
     def key(self) -> tuple[str, str]:
@@ -58,6 +60,8 @@ class SymbolDef:
 
     def to_dict(self) -> dict:
         d = {"format": FORMAT, "version": VERSION, "name": self.name}
+        if self.letter:
+            d["letter"] = self.letter
         if self.fields:
             d["fields"] = list(self.fields)
         if self.contact:
@@ -115,6 +119,19 @@ def check_contact(value) -> str:
     if value not in CONTACT_KINDS:
         raise SymbolError('"contact" must be "NO" (Schließer) or "NC" (Öffner).')
     return value
+
+
+MAX_LETTERS = 3
+
+
+def check_letter(value) -> str:
+    """The Kennbuchstabe, e.g. "E" or "UV" ("" = none); small letters become capitals."""
+    if value is None:
+        return ""
+    text = value.strip().upper() if isinstance(value, str) else "?"
+    if text and not (len(text) <= MAX_LETTERS and text.isascii() and text.isalpha()):
+        raise SymbolError(tr("The letter must be 1 to {max} letters from A to Z.", max=MAX_LETTERS))
+    return text
 
 
 # ---------------------------------------------------------------- validation
@@ -325,8 +342,9 @@ def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
     name = check_name(data.get("name"))
     fields = check_field_labels(data.get("fields"))
     contact = check_contact(data.get("contact"))
+    letter = check_letter(data.get("letter"))
     items = validate_items(data.get("items"))
-    return SymbolDef(name, library, items, path, fields=fields, contact=contact)
+    return SymbolDef(name, library, items, path, fields=fields, contact=contact, letter=letter)
 
 
 def _slug(text: str) -> str:
@@ -641,11 +659,12 @@ class SymbolLibrary:
         folder: str | None = None,
         fields: list[str] | None = None,
         contact: str | None = None,
+        letter: str | None = None,
     ):
         """Saves (or overwrites) a symbol. A library or folder that does not exist yet is
         created. `folder` None: an existing symbol stays in its folder, a new one goes to the
         top of the library. A symbol with the same name in another folder is replaced.
-        `fields`, `contact` None: an existing symbol keeps its own."""
+        `fields`, `contact`, `letter` None: an existing symbol keeps its own."""
         library = self._existing(library) or check_library_name(library)
         name = check_name(name)
         items = validate_items(items)
@@ -658,6 +677,8 @@ class SymbolLibrary:
             fields = list(old.fields) if old is not None else []
         if contact is None:
             contact = old.contact if old is not None else ""
+        if letter is None:
+            letter = old.letter if old is not None else ""
         symbol = SymbolDef(
             name,
             library,
@@ -665,6 +686,7 @@ class SymbolLibrary:
             folder=self._folder_for(library, folder),
             fields=check_field_labels(fields),
             contact=check_contact(contact),
+            letter=check_letter(letter),
         )
         self._write(symbol)
         if old is not None and old.path != symbol.path:
@@ -696,11 +718,18 @@ class SymbolLibrary:
             folder=symbol.folder,
             fields=list(symbol.fields),
             contact=symbol.contact,
+            letter=symbol.letter,
         )
         self._write(renamed)
         if old != renamed.path:
             old.unlink(missing_ok=True)
         return renamed
+
+    def set_letter(self, symbol: SymbolDef, letter: str) -> SymbolDef:
+        """Changes the letter that placed copies are named with ("" = none)."""
+        if symbol.path is None:
+            raise SymbolError(tr("This symbol is not stored in a library."))
+        return self._write(replace(symbol, letter=check_letter(letter)))
 
     def delete(self, symbol: SymbolDef) -> None:
         if symbol.path is None:

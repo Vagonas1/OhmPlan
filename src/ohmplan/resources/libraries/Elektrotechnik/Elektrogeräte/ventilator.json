@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Ventilator",
+ "letter": "G",
  "items": [
   {
    "type": "curve",

@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Fehlerstromschutzschalter (FI, RCD)",
+ "letter": "F",
  "items": [
   {
    "type": "triangle",

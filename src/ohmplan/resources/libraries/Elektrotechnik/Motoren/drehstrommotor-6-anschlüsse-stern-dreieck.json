@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Drehstrommotor, 6 Anschlüsse (Stern-Dreieck)",
+ "letter": "M",
  "items": [
   {
    "type": "circle",

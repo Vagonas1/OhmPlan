@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Steckdose, abschaltbar",
+ "letter": "X",
  "items": [
   {
    "type": "line",

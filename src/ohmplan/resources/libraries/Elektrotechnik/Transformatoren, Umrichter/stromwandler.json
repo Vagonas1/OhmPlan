@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Stromwandler",
+ "letter": "B",
  "items": [
   {
    "type": "line",

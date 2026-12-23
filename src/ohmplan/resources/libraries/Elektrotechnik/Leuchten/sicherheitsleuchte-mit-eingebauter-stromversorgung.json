@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Sicherheitsleuchte mit eingebauter Stromversorgung",
+ "letter": "E",
  "items": [
   {
    "type": "dot",

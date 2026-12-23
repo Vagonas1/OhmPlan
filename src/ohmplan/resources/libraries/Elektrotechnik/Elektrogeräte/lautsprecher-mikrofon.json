@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Lautsprecher, Mikrofon",
+ "letter": "P",
  "items": [
   {
    "type": "triangle",

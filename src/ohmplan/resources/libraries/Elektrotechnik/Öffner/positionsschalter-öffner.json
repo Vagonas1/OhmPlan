@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Positionsschalter, Öffner",
+ "letter": "B",
  "items": [
   {
    "type": "line",

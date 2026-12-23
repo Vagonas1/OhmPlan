@@ -14,6 +14,7 @@ from PySide6.QtCore import QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPen
 from PySide6.QtWidgets import QGraphicsItem
 
+from ohmplan.gui.connect import JOIN_PX, JoinMarks, Targets
 from ohmplan.gui.constants import FINEST_GRID, MM
 from ohmplan.gui.items import (
     SELECTED_COLOR,
@@ -346,11 +347,13 @@ class Guides:
         self.scene = scene
         self._near: list[Mark] | None = None  # every element's mark, until the drawing changes
         self._shown: GuideLines | None = None
+        self._targets: Targets | None = None  # what ends can be joined to, until it changes
+        self._rings: JoinMarks | None = None
         scene.undo_stack.indexChanged.connect(self.forget)
 
     def forget(self, *_):
         """The drawing changed: it is measured again when needed."""
-        self._near = None
+        self._near = self._targets = None
 
     def item_changed(self, item):
         """An element was added to or removed from the page."""
@@ -365,10 +368,35 @@ class Guides:
             for kind in {m.kind for m in marks}
         }
 
-    def fit(self, marks: list[Mark], free: QPointF, grid: QPointF) -> QPointF:
+    def targets(self) -> Targets:
+        """What ends can be joined to (what is selected is left out when it is asked)."""
+        if self._targets is None:
+            self._targets = Targets(drawing_items(self.scene))
+        return self._targets
+
+    def _reach(self) -> float:
+        return JOIN_PX / self.scene.zoom()
+
+    def fit(self, marks: list[Mark], free: QPointF, grid: QPointF, ends=()) -> QPointF:
         """How far to move what `marks` describe. `free`: as far as the mouse says, `grid`: the
-        same on the grid. Each direction takes the nearest position in line with a neighbour
-        or evenly spaced, if there is one close by, else the grid."""
+        same on the grid. `ends` (see connect.free_ends) come first: one that is near something
+        it can be joined to goes there. Otherwise see `_fit_spacing`."""
+        usual = self._fit_spacing(marks, free, grid)
+        if not ends or not self.scene.options.connect:
+            return usual
+        return self.targets().fit(ends, free, usual, self._reach())
+
+    def join(self, pos: QPointF, grid: QPointF, usual: QPointF) -> tuple[QPointF, bool]:
+        """Where a point drawn at `pos` goes (see connect.Targets.draw_to), and whether it is
+        joined to something there."""
+        if not self.scene.options.connect:
+            return usual, False
+        at = self.targets().draw_to(pos, grid, usual, self._reach())
+        return at, self.targets().joined(at)
+
+    def _fit_spacing(self, marks: list[Mark], free: QPointF, grid: QPointF) -> QPointF:
+        """Each direction takes the nearest position in line with a neighbour or evenly
+        spaced, if there is one close by, else the grid."""
         if not self.scene.options.guides:
             return grid
         near = self._neighbours(marks)
@@ -383,9 +411,15 @@ class Guides:
                         out[axis] = round(want[axis] + move, 3)
         return QPointF(*out)
 
-    def show(self, marks: list[Mark], delta: QPointF):
-        """Shows the distances and lines that hold when `marks` are moved by `delta`."""
+    def show(self, marks: list[Mark], delta: QPointF, ends=()):
+        """Shows the distances and lines that hold when `marks` are moved by `delta`, and rings
+        where `ends` are joined to something then."""
         self.hide()
+        if ends and self.scene.options.connect:
+            joined = [e + delta for e in ends if self.targets().joined(e + delta)]
+            if joined:
+                self._rings = JoinMarks(joined, self.scene.zoom())
+                self.scene.addItem(self._rings)
         if not self.scene.options.guides:
             return
         near = self._neighbours(marks)
@@ -402,6 +436,9 @@ class Guides:
             self.scene.addItem(self._shown)
 
     def hide(self):
+        if self._rings is not None:
+            self.scene.removeItem(self._rings)
+            self._rings = None
         if self._shown is not None:
             self.scene.removeItem(self._shown)
             self._shown = None

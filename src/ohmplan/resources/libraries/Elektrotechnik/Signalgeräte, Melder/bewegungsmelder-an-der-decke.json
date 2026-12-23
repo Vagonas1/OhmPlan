@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Bewegungsmelder, an der Decke",
+ "letter": "B",
  "items": [
   {
    "type": "circle",

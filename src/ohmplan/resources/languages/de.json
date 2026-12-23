@@ -279,6 +279,7 @@
   "Shorter ({spacing_step_mm:g} mm)": "Kürzer ({spacing_step_mm:g} mm)",
   "Show": "Zeigen",
   "Show distances and snap to equal spacing": "Abstände anzeigen und bei gleichem Abstand einrasten",
+  "Snap the ends of symbols and wires together": "Enden von Symbolen und Leitungen aneinander einrasten",
   "Show the frame and title block on every page": "Rahmen und Schriftfeld auf jeder Seite anzeigen",
   "Show the value on the drawing": "Den Wert in der Zeichnung anzeigen",
   "Show {caption} in the title block": "{caption} im Schriftfeld anzeigen",
@@ -369,5 +370,15 @@
   "Zoom out": "Verkleinern",
   "Zoom speed:": "Zoom-Geschwindigkeit:",
   "{label} cannot start with a dot or contain any of / \\ : * ? \" < > |": "{label}: kein Punkt am Anfang und keines dieser Zeichen: / \\ : * ? \" < > |",
-  "{label} must be 1 to {max_name} characters": "{label}: 1 bis {max_name} Zeichen"
+  "{label} must be 1 to {max_name} characters": "{label}: 1 bis {max_name} Zeichen",
+  "Letter:": "Buchstabe:",
+  "Letter…": "Buchstabe…",
+  "\nLetter: {letter}": "\nBuchstabe: {letter}",
+  "Letter of the symbol": "Buchstabe des Symbols",
+  "Letter not changed": "Buchstabe nicht geändert",
+  "e.g. E": "z. B. E",
+  "Placed symbols are named with this letter and a number: E1, E2, E3…\nEmpty: no automatic name.": "Platzierte Symbole heißen nach diesem Buchstaben und einer Nummer: E1, E2, E3…\nLeer: kein automatischer Name.",
+  "The letter must be 1 to {max} letters from A to Z.": "Der Kennbuchstabe muss aus 1 bis {max} Buchstaben von A bis Z bestehen.",
+  "Names of new symbols:": "Namen neuer Symbole:",
+  "None": "Keine"
 }

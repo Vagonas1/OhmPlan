@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Diac",
+ "letter": "R",
  "items": [
   {
    "type": "line",
