@@ -141,6 +141,7 @@ def test_shift_lights_up_and_goes_out_when_the_window_is_left(win):  # noqa: F81
 
 
 def test_tabs_and_hints_are_in_the_middle_of_the_drawing(win):  # noqa: F811
+    win.view.set_tool("pen")  # few hints: there is room in the middle with any font
     for panel in (False, True):
         win.symbol_dock.setVisible(panel)
         settle()
@@ -152,6 +153,17 @@ def test_tabs_and_hints_are_in_the_middle_of_the_drawing(win):  # noqa: F811
         first = tabs.bar.mapTo(win, QPoint(0, 0)).x()
         last = tabs.add_btn.mapTo(win, tabs.add_btn.rect().topRight()).x()
         assert abs((first + last) / 2 - middle) < 3
+
+
+def test_a_long_row_stays_inside_the_window(win):  # noqa: F811
+    bar = win.hint_bar
+    win.symbol_dock.show()  # the middle of the drawing is far to the right
+    settle()
+    width = sum(bar._width(*h) for h in bar.hints) + bar.GAP * (len(bar.hints) - 1)
+    win.statusBar().setFixedWidth(int(width) + 40)
+    settle()
+    assert bar.shown() == bar.hints
+    assert bar.left() >= 8 and bar.left() + width <= bar.width()
 
 
 def test_option_and_small_window(win):  # noqa: F811
