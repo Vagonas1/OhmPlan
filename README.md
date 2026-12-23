@@ -12,6 +12,7 @@ Easy to learn, fast to work with, free for everyone.
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555)
 
+[**Website (Deutsch)**](https://vagonas1.github.io/OhmPlan/) ·
 [**Download**](https://github.com/Vagonas1/OhmPlan/releases/latest) ·
 [Guide](docs/guide.md) ·
 [What is new](CHANGELOG.md) ·
