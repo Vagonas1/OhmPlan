@@ -1,4 +1,4 @@
-"""Edit → Options: a few tabs, each with a "Back to usual" button."""
+"""The options window: a few tabs, each with a "Back to usual" button."""
 
 from dataclasses import fields, replace
 

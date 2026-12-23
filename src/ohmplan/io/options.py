@@ -1,4 +1,4 @@
-"""The user's options (Edit → Options): a small JSON file next to the libraries.
+"""The user's options: a small JSON file next to the libraries.
 
 No Qt here, so it can be tested on its own. A missing or damaged file, or a value that makes no
 sense, never stops the program: the usual value is used instead.

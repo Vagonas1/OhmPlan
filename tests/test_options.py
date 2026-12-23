@@ -1,4 +1,4 @@
-"""Edit → Options, and the safety copies (autosave)."""
+"""The options, and the safety copies (autosave)."""
 
 import json
 from dataclasses import replace
@@ -152,6 +152,17 @@ def test_an_untouched_new_project_gets_the_title_block_at_once(new_window):
 
 
 # --- what they do ---
+def test_the_options_have_a_button_in_the_top_bar(new_window, monkeypatch):
+    win = new_window()
+    opened = []
+    monkeypatch.setattr(OptionsDialog, "exec", lambda self: opened.append(self) or 0)
+    button = next(a for a in win.menuBar().actions() if a.text() == "&Options")
+    assert button.shortcut().toString() == "Ctrl+,"
+    place = win.menuBar().actionGeometry(button).center()
+    QTest.mouseClick(win.menuBar(), Qt.LeftButton, pos=place)
+    assert len(opened) == 1
+
+
 def test_the_grid_is_hidden_until_it_is_turned_on(new_window):
     assert new_window().scene.options.grid == "none"
 

@@ -2254,6 +2254,7 @@ def test_edit_menu_has_the_usual_shortcuts(win):
         "&Edit",
         "&Page",
         "&Title block",
+        "&Options",
         "&Help",
     ]
 

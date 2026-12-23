@@ -437,6 +437,9 @@ class MainWindow(QMainWindow):
         self.title_block_action.setToolTip(tr("Company, project, drawn by, date, page numbers"))
         self.title_block_action.triggered.connect(lambda _=False: self.title_block_dialog())
 
+        # Also a button of its own, not hidden inside a menu
+        self._action(self.menuBar(), tr("&Options"), self.options_dialog, "Ctrl+,")
+
         help_menu = self.menuBar().addMenu(tr("&Help"))
         self._action(help_menu, tr("&About OhmPlan"), lambda: AboutDialog(self).exec())
 
@@ -531,8 +534,6 @@ class MainWindow(QMainWindow):
         edit.addSeparator()
         self._action(edit, tr("&Mirror horizontally"), lambda: self.mirror(True), "M")
         self._action(edit, tr("Mirror &vertically"), lambda: self.mirror(False), "Shift+M")
-        edit.addSeparator()
-        self._action(edit, tr("&Options…"), self.options_dialog, "Ctrl+,")
 
     # ------------------------------------------------------------ options
     def options_dialog(self):
