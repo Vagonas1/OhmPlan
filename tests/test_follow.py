@@ -1,9 +1,11 @@
 """Wires that follow a moved symbol (gui/follow.py)."""
 
+import math
 import random
 
 import pytest
 from PySide6.QtCore import QLineF, QPointF, Qt
+from PySide6.QtGui import QTransform
 from test_connect import bottom, drag, library, near, put, top  # noqa: F401 (fixtures)
 from test_smoke import add_wire, app, settle, win  # noqa: F401 (fixtures)
 
@@ -35,8 +37,6 @@ def move(win, item, dx, dy):  # noqa: F811
     follower = Follower(win.scene, items)
     old = [i.geometry() for i in items]
     for part in (0.3, 1.7, 1.0):  # on the way there it is somewhere else
-        from PySide6.QtGui import QTransform
-
         t = QTransform.fromTranslate(dx * part, dy * part)
         for i, g in zip(items, old):
             i.set_geometry(i.mapped_geometry(g, t))
@@ -136,6 +136,92 @@ def test_the_steps_of_three_poles_never_cross(win, library, dx, below):  # noqa:
             assert a.intersects(b)[0] != QLineF.IntersectionType.BoundedIntersection
             level = a.y1() == a.y2() == b.y1() == b.y2()
             assert not level or a.x2() < b.x1() or b.x2() < a.x1()
+
+
+def circle(win, item, radius):  # noqa: F811
+    """Moves a symbol in a circle, back to where it was; gives the wires (with the new pieces)
+    at every place."""
+    win.scene.clearSelection()
+    item.setSelected(True)
+    follower, old = Follower(win.scene, [item]), item.geometry()
+    for k in range(48):
+        a = k * math.pi / 24
+        by = QPointF(round(math.cos(a) * radius / 5) * 5, round(math.sin(a) * radius / 5) * 5)
+        item.set_geometry(item.mapped_geometry(old, QTransform.fromTranslate(by.x(), by.y())))
+        follower.update(by)
+        wires = [w.line() for w in follower.wires if w.line().length() > 0.01]
+        yield follower, wires + [piece[0] for piece in follower.pieces]
+    item.set_geometry(old)
+    follower.update(QPointF(0, 0))
+    follower.push([item], [old], [old], "Move")
+
+
+def groups(wires):
+    """How many separate groups of touching wires there are."""
+
+    def touch(p, line):
+        d = QLineF(p, line.p1()).length() + QLineF(p, line.p2()).length()
+        return d - line.length() < 0.01
+
+    left, count = list(wires), 0
+    while left:
+        todo, count = [left.pop()], count + 1
+        while todo:
+            a = todo.pop()
+            near = [
+                b
+                for b in left
+                if any(touch(p, b) for p in (a.p1(), a.p2()))
+                or any(touch(p, a) for p in (b.p1(), b.p2()))
+            ]
+            left = [b for b in left if not any(b is n for n in near)]
+            todo += near
+    return count
+
+
+@pytest.mark.parametrize("radius", [40, 70, 100])
+def test_three_poles_moved_in_a_circle_never_touch(win, library, radius):  # noqa: F811
+    switch = put(win, library["Schütz, dreipolig"], 500, 400)
+    motor = put(win, library["Drehstrommotor"], 500, 680)
+    ends = sorted(ends_of(switch), key=lambda p: (p.y(), p.x()))
+    leads = sorted(ends_of(motor), key=lambda p: p.x())
+    for n, (up, down, lead) in enumerate(zip(ends[:3], ends[3:], leads)):
+        rail = 150 + 20 * n
+        add_wire(win, 200, rail, 900, rail)
+        add_wire(win, up.x(), rail, up.x(), up.y())
+        add_wire(win, down.x(), down.y(), down.x(), 540)  # all three corners at one height
+        if abs(down.x() - lead.x()) > 0.01:
+            add_wire(win, down.x(), 540, lead.x(), 540)
+        add_wire(win, lead.x(), 540, lead.x(), lead.y())
+    before = lines(win)
+    for follower, wires in circle(win, switch, radius):
+        assert groups(wires) == 6  # three above and three below the switch
+        assert not follower.new_dots
+    assert lines(win) == before
+
+
+def test_a_corner_moved_past_a_branch_slides_along_with_a_new_dot(win, resistor):  # noqa: F811
+    item, x, _y1, y2 = resistor
+    add_wire(win, 200, 600, x, 600)
+    add_wire(win, x, y2, x, 600)
+    add_wire(win, x - 60, 600, x - 60, 700)  # the branch
+    before = lines(win)
+    move(win, item, -100, 0)
+    assert lines(win) == sorted(
+        [
+            ((200, 600), (x - 60, 600)),
+            ((x - 100, y2), (x - 100, 600)),
+            ((x - 60, 600), (x - 60, 700)),
+        ]
+    )
+    (dot,) = [i for i in win.scene.items() if isinstance(i, DotItem)]
+    assert near(dot.center(), x - 100, 600)
+    move(win, item, 100, 0)  # past the end of the wire: it gets longer again
+    assert lines(win) == before
+    win.scene.undo_stack.undo()
+    win.scene.undo_stack.undo()
+    assert lines(win) == before
+    assert not [i for i in win.scene.items() if isinstance(i, DotItem)]
 
 
 def test_a_wire_pushed_to_nothing_is_removed_and_comes_back_with_undo(win, resistor):  # noqa: F811

@@ -29,7 +29,8 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
   off; Options → Drawing switches it off for good.
 - Move a symbol and the wires at its ends stay connected. Level and upright wires stay so:
   corners move along, a wire slides along the wire it starts from (with its dot), and a wire
-  between two symbols gets a step in the middle. Move it back and the step is gone. Hold Ctrl
+  between two symbols gets a step in the middle. Move it back and the step is gone. Steps keep
+  clear of wires they are not connected to, unless you put the symbol right on such a wire. Hold Ctrl
   while moving to leave the wires behind; Options → Drawing switches it off for good.
 - Explode a rectangle, triangle, diamond, hexagon or X into separate lines, to change one side
   on its own, e.g. a wall of a room.

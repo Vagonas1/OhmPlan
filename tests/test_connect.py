@@ -70,6 +70,22 @@ def drag(win, start, end, mods=Qt.NoModifier, release=True):  # noqa: F811
         ("Schließer schließt bei Betätigung verzögert", 2),
         ("Leuchte, allgemein", 4),  # no leads: each side of its circle
         ("Rauchmelder", 4),
+        ("Dreipolige Motorschutzsicherung", 6),  # leads drawn with two lines over each other
+        ("Dreipoliger Motorschutzschalter mit", 6),  # branches with dots on its leads
+        ("Dreifach-Schutzkontaktsteckdose", 1),  # a small stroke through the lead
+        ("Zweirichtungs-Thyristordiode, Triac", 3),
+        ("MOSFET, N-Kanal", 3),
+        ("Kondensator, veränderbar", 2),
+        ("Kondensator, gepolt", 2),  # not the plus sign
+        ("Heißleiter", 2),
+        ("Öffner, öffnet verzögert", 2),
+        ("PEN-Leiter", 2),
+        ("Optokoppler", 4),
+        ("Infrarotstrahler", 2),
+        ("Jalousieschalter", 4),  # its circle, not the arrows
+        ("Sensorschalter", 4),
+        ("Geschirrspülmaschine", 4),
+        ("Leitung nach oben führend", 1),
     ],
 )
 def test_the_ends_of_symbols_are_found(app, library, name, count):  # noqa: F811
@@ -79,6 +95,10 @@ def test_the_ends_of_symbols_are_found(app, library, name, count):  # noqa: F811
     assert len(ends) == count
     r = item.scene_bounds().adjusted(-1, -1, 1, 1)
     assert all(r.contains(p) for p in ends)
+
+
+def test_every_symbol_can_be_connected(app, library):  # noqa: F811
+    assert [name for name, s in library.items() if not ends_of(SymbolItem(s))] == []
 
 
 def test_ends_follow_scale_turn_and_mirror(win, library):  # noqa: F811

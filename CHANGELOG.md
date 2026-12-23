@@ -2,6 +2,19 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
+## 0.4.6
+
+- **Wires stay apart:** move a connected symbol in any direction and its wires no longer end up on
+  top of each other or on other wires, where they looked connected (unless you
+  put the symbol right on such a wire). The steps of three poles
+  arrange themselves again while you move. A wire that is moved past a connection dot slides
+  along the line and gets its own dot.
+- Wires now snap to every end of these symbols, too: Dreipolige Motorschutzsicherung, Dreipoliger
+  Motorschutzschalter mit Unterspannungsauslöser, Dreifach- and Zweifach-Schutzkontaktsteckdose,
+  Triac, the gates of the thyristors, Kondensator veränderbar, Infrarotstrahler, Leitung nach
+  oben/unten and some more. Places where nothing should be connected no longer snap.
+- Optokoppler: the two wires of the transistor are no longer joined, so both can be connected.
+
 ## 0.4.5
 
 - **Hints at the bottom:** the bar under the drawing always shows which keys and clicks work right
