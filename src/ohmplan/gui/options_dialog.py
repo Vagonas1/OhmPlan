@@ -122,6 +122,7 @@ class OptionsDialog(QDialog):
                 ("", "crosshair", QCheckBox(tr("Big crosshair while drawing with the pen"))),
                 ("", "guides", QCheckBox(tr("Show distances and snap to equal spacing"))),
                 ("", "connect", QCheckBox(tr("Snap the ends of symbols and wires together"))),
+                ("", "follow", QCheckBox(tr("Wires follow a symbol when it is moved"))),
             ],
         )
         self._tab(

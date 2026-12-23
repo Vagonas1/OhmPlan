@@ -279,6 +279,7 @@
   "Shorter ({spacing_step_mm:g} mm)": "Kürzer ({spacing_step_mm:g} mm)",
   "Show": "Zeigen",
   "Show distances and snap to equal spacing": "Abstände anzeigen und bei gleichem Abstand einrasten",
+  "Wires follow a symbol when it is moved": "Leitungen folgen einem Symbol, wenn es verschoben wird",
   "Snap the ends of symbols and wires together": "Enden von Symbolen und Leitungen aneinander einrasten",
   "Show the frame and title block on every page": "Rahmen und Schriftfeld auf jeder Seite anzeigen",
   "Show the value on the drawing": "Den Wert in der Zeichnung anzeigen",

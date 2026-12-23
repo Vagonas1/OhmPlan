@@ -28,6 +28,7 @@ OTHER = Options(
     crosshair=False,
     guides=False,
     connect=False,
+    follow=False,
     names="minus",
     wheel_reversed=True,
     wheel_speed=2.0,

@@ -349,6 +349,7 @@ class Guides:
         self._shown: GuideLines | None = None
         self._targets: Targets | None = None  # what ends can be joined to, until it changes
         self._rings: JoinMarks | None = None
+        self.following = frozenset()  # wires that follow what is moved now: never a target
         scene.undo_stack.indexChanged.connect(self.forget)
 
     def forget(self, *_):
@@ -364,7 +365,11 @@ class Guides:
         if self._near is None:
             self._near = [m for m in map(mark, drawing_items(self.scene)) if m is not None]
         return {
-            kind: [m for m in self._near if m.kind == kind and not m.item.isSelected()]
+            kind: [
+                m
+                for m in self._near
+                if m.kind == kind and not m.item.isSelected() and m.item not in self.following
+            ]
             for kind in {m.kind for m in marks}
         }
 
@@ -372,6 +377,7 @@ class Guides:
         """What ends can be joined to (what is selected is left out when it is asked)."""
         if self._targets is None:
             self._targets = Targets(drawing_items(self.scene))
+        self._targets.following = self.following
         return self._targets
 
     def _reach(self) -> float:

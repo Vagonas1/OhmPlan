@@ -212,6 +212,7 @@ class Targets:
     """Everything on a page an end can be joined to: ends and dots, and whole wires."""
 
     def __init__(self, items):
+        self.following = frozenset()  # wires that follow what is moved now
         self.points = [(p, item) for item in items for p in ends_of(item)]
         self.lines = [
             (*ends_of(item), item)
@@ -219,11 +220,14 @@ class Targets:
             if isinstance(item, WireItem) and not isinstance(item, ArrowItem)
         ]
 
+    def _moving(self, item) -> bool:
+        return item.isSelected() or item in self.following
+
     def point(self, p: QPointF, reach: float):
         """The nearest end or dot within `reach` of `p`: (how far, where), or None."""
         best = None
         for q, item in self.points:
-            if abs(q.x() - p.x()) > reach or abs(q.y() - p.y()) > reach or item.isSelected():
+            if abs(q.x() - p.x()) > reach or abs(q.y() - p.y()) > reach or self._moving(item):
                 continue
             far = _apart(p, q)
             if far <= reach and (best is None or far < best[0]):
@@ -234,7 +238,7 @@ class Targets:
         """The nearest wire within `reach` of `p`: (how far, where, from, to), or None."""
         best = None
         for a, b, item in self.lines:
-            if item.isSelected():
+            if self._moving(item):
                 continue
             q, _t = _nearest_on(p, a, b)
             far = _apart(p, q)
@@ -254,7 +258,7 @@ class Targets:
             return _round(hit[1])
         best, at = reach, usual
         for a, b, item in self.lines:
-            if item.isSelected():
+            if self._moving(item):
                 continue
             if abs(a.y() - b.y()) < JOINED:  # level
                 far, to_grid = abs(pos.y() - a.y()), abs(pos.y() - grid.y())

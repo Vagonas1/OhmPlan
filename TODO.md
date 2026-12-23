@@ -68,7 +68,6 @@ is already there.
 ## 4. Electrical features
 
 - [ ] Contact numbers (13/14, 21/22) that belong to the symbol
-- [ ] Wires that stay connected when a symbol is moved
 - [ ] Show wires that end in the air
 - [ ] Show where the contacts of a contactor are (cross references between pages)
 - [ ] A parts list from the names and values in the drawing

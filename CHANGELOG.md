@@ -2,8 +2,12 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
-## Next version
+## 0.4.0
 
+- **Wires stay connected:** move a symbol and the wires at its ends follow. They stay level and
+  upright: corners move along, wires slide along the wire they start from, and a wire between
+  two symbols gets a step. Hold Ctrl while moving to leave the wires behind, or switch it off
+  under Options → Drawing.
 - **Automatic names:** a placed symbol gets its letter and the next free number at once: E1, E2,
   M1… Numbers are counted over all pages, and copies get a new number. The symbols in
   Elektrotechnik have their letters; give your own a letter when you save them, or later with
@@ -11,8 +15,8 @@ The version you have is shown under **Help → About OhmPlan**.
 - **Symbols snap together:** the ends of a symbol snap to the ends of other symbols and to wires
   while you place, paste or move it, also when they were scaled and are no longer on the grid.
   Green rings show where it is connected. The pen, connection dots and the ends of a line
-  stay on the grid as before, but also reach ends and wires that are off the grid. Hold Shift to switch it off for a moment, or switch it off under
-  Options → Drawing.
+  stay on the grid as before, but also reach ends and wires that are off the grid. Hold Shift
+  to switch it off for a moment, or switch it off under Options → Drawing.
 
 ## 0.3.0
 

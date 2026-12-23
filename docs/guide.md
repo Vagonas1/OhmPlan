@@ -27,6 +27,10 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
   show the connected ends. The pen and connection dots stay on the grid, but also reach
   ends and wires that are off it (when the mouse is nearer to them than to a grid point). Hold Shift to switch it
   off; Options → Drawing switches it off for good.
+- Move a symbol and the wires at its ends stay connected. Level and upright wires stay so:
+  corners move along, a wire slides along the wire it starts from (with its dot), and a wire
+  between two symbols gets a step in the middle. Move it back and the step is gone. Hold Ctrl
+  while moving to leave the wires behind; Options → Drawing switches it off for good.
 - Explode a rectangle, triangle, diamond, hexagon or X into separate lines, to change one side
   on its own, e.g. a wall of a room.
 - Turn (R) and mirror (M, Shift+M) the selection, or a symbol or copy while you place it.
@@ -108,6 +112,7 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | Ctrl+A | Select everything on the page |
 | Esc / right click | Stop the line or shape being drawn; press again to go back to Select |
 | Shift while moving or resizing | Finer steps than the grid, at every zoom (5 mm → 1.25 mm → 0.31 mm → 0.06 mm) |
+| Ctrl while moving a symbol | Its wires stay where they are |
 
 ### Project and view
 

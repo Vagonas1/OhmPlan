@@ -18,11 +18,11 @@ from ohmplan.gui.commands import (
     FillShapesCommand,
     SymbolTextsCommand,
     TextColorCommand,
-    TransformItemsCommand,
 )
 from ohmplan.gui.connect import JOIN_COLOR, free_ends
 from ohmplan.gui.constants import into_paper, room_on_paper, snap
 from ohmplan.gui.fill import FillError, region_at, shape_at
+from ohmplan.gui.follow import Follower
 from ohmplan.gui.guides import marks_of
 from ohmplan.gui.items import (
     TRANSFORMABLE,
@@ -114,7 +114,8 @@ def _bounds(items) -> QRectF:
 class SelectTool(Tool):
     """Click or drag a box to select. Dragging a selected element moves it (snaps to the grid).
     Clicking what is already selected switches between resizing and rotating
-    (SelectionManager draws the handles). Double-click on text edits it."""
+    (SelectionManager draws the handles). Wires at the ends of a moved symbol follow it
+    (see follow.py), unless Ctrl is held. Double-click on text edits it."""
 
     name = tr("Select")
     shortcut = "V"
@@ -127,6 +128,9 @@ class SelectTool(Tool):
 
     def deactivate(self, view):
         view.scene().guides.hide()
+        view.scene().guides.following = frozenset()
+        if self._press is not None and getattr(self._press, "follower", None) is not None:
+            self._press.follower.leave()
 
     @staticmethod
     def _hit(view, pos):
@@ -182,6 +186,7 @@ class SelectTool(Tool):
             bounds=_bounds(items),
             marks=marks_of(items),
             ends=free_ends(items),
+            follower=None,
             moved=False,
         )
         return True
@@ -194,6 +199,8 @@ class SelectTool(Tool):
             if (event.position().toPoint() - st.screen).manhattanLength() <= 4:
                 return True
             st.moved = True
+            if not hasattr(st, "symbol"):
+                st.follower = Follower(view.scene(), st.items)
         scene = view.scene()
         if hasattr(st, "symbol"):  # dragging a symbol's text: on the fine grid, Shift: free
             delta = pos - st.pos
@@ -204,6 +211,8 @@ class SelectTool(Tool):
             return True
         shift = bool(event.modifiers() & Qt.ShiftModifier)
         step = scene.step(shift)
+        follow = not event.modifiers() & Qt.ControlModifier
+        scene.guides.following = frozenset(st.follower.changed if follow else ())
         delta = snap(pos - st.pos, step)
         if not shift:
             delta = scene.guides.fit(st.marks, pos - st.pos, delta, st.ends)
@@ -211,6 +220,10 @@ class SelectTool(Tool):
         t = QTransform.fromTranslate(delta.x(), delta.y())
         for item, state in zip(st.items, st.states):
             item.set_geometry(item.mapped_geometry(state, t))
+        if follow:
+            st.follower.update(delta)
+        else:
+            st.follower.leave()
         scene.selection.rebuild_now()
         if shift:
             scene.guides.hide()
@@ -224,6 +237,7 @@ class SelectTool(Tool):
             return False
         scene = view.scene()
         scene.guides.hide()
+        scene.guides.following = frozenset()
         if hasattr(st, "symbol"):
             if st.moved and st.symbol.texts() != st.old:
                 new = st.symbol.texts()
@@ -232,7 +246,9 @@ class SelectTool(Tool):
         if st.moved:
             new = [i.geometry() for i in st.items]
             if new != st.states:
-                scene.undo_stack.push(TransformItemsCommand(st.items, st.states, new, tr("Move")))
+                st.follower.push(st.items, st.states, new, tr("Move"))
+            else:
+                st.follower.leave()
         elif st.was_selected:
             scene.selection.toggle_mode()  # a plain click on what is already selected
         return True
