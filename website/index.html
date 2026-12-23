@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OhmPlan: Schaltpläne einfach zeichnen</title>
+<meta name="description" content="OhmPlan ist ein einfaches, kostenloses Programm für Schaltpläne und Installationspläne. Fast 200 Symbole, auf Deutsch, für Windows, macOS und Linux.">
+<meta property="og:title" content="OhmPlan: Schaltpläne einfach zeichnen">
+<meta property="og:description" content="Kostenlos, auf Deutsch, mit fast 200 Symbolen. Für Windows, macOS und Linux.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://vagonas1.github.io/OhmPlan/img/vorschau.png">
+<link rel="icon" href="img/ohmplan.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--blue:#114a9e;--deep:#0c3778;--line:rgb(255 255 255/.09);--ink:#10203a;--soft:#4a5a75;--bolt:#ffc928;--rule:#d5ddea}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,"Noto Sans",Roboto,sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3{line-height:1.12;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,54px)}h2{font-size:clamp(27px,3.2vw,38px)}h3{font-size:20px;letter-spacing:0}
+p{margin:0}a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--bolt);outline-offset:3px}
+.in{width:min(1200px,100% - 40px);margin-inline:auto}
+.paper{background-color:var(--blue);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;color:#fff;overflow-x:clip}
+.paper a{color:#fff}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding:18px 0}
+nav a{text-decoration:none;padding:9px 0}nav a:hover{text-decoration:underline}
+nav .logo{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700;margin-right:auto}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding:34px 0 84px}
+.hero p{font-size:19px;margin:20px 0 28px;color:#e3edfb;max-width:34em}
+.btn{display:inline-block;background:var(--bolt);color:#10203a!important;font-weight:700;font-size:18px;text-decoration:none;padding:14px 26px;border-radius:8px}
+.btn:hover{background:#ffd75c}
+.hero small{display:block;margin-top:16px;font-size:15px;color:#cfdff6}
+.shot{border-radius:8px;border:1px solid #0a2f68;box-shadow:0 18px 40px rgb(4 20 48/.38)}
+.hero .shot{width:118%;max-width:none}
+section{padding:clamp(52px,7vw,92px) 0}
+.lead{color:var(--soft);font-size:18px;margin-top:14px;max-width:44em}
+.row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:52px;align-items:center;margin-top:60px}
+.row.flip{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}.row.flip>div{order:2}
+.row p{margin-top:12px;color:var(--soft)}
+.row .shot{border-color:var(--rule);box-shadow:0 10px 28px rgb(16 32 58/.14)}
+.sym{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:34px 14px;margin:46px 0 0;padding:0;list-style:none}
+.sym li{display:grid;grid-template-rows:104px auto;gap:12px;justify-items:center;text-align:center;font-size:14px;line-height:1.35;color:#e3edfb;hyphens:auto}
+.sym img{max-height:104px;width:auto;align-self:center}
+.paper .lead{color:#e3edfb}
+ol.steps{list-style:none;counter-reset:s;margin:40px 0 0;padding:0;border-top:1px solid var(--rule)}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule)}
+kbd{display:grid;place-items:center;height:46px;border:1px solid #aebbd0;border-bottom-width:4px;border-radius:7px;font:700 16px/1 inherit;font-family:inherit;background:#f6f8fc}
+.os{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:40px}
+.os>div{border-top:4px solid var(--blue);padding-top:18px}
+.os ul{list-style:none;margin:14px 0 0;padding:0}.os li a{display:block;padding:8px 0;font-weight:600}
+.os p{margin-top:12px;font-size:15.5px;color:var(--soft)}
+.grey{background:#f1f5fb}
+details{border-bottom:1px solid var(--rule);padding:4px 0}summary{cursor:pointer;font-weight:650;font-size:18px;padding:14px 0}
+details p{padding:0 0 18px;color:var(--soft);max-width:44em}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:52px}
+footer{padding:44px 0;font-size:15.5px}
+footer .in{display:flex;flex-wrap:wrap;gap:10px 28px}footer p{margin-right:auto}
+@media(max-width:900px){.hero,.row,.row.flip,.two{grid-template-columns:minmax(0,1fr);gap:30px}.row.flip>div{order:0}.hero{padding-bottom:56px}.hero .shot{width:100%}.os{grid-template-columns:minmax(0,1fr)}.sym{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){nav a:not(.logo){font-size:15.5px}.sym{gap:28px 10px}.sym li{font-size:13px;grid-template-rows:88px auto}.sym img{max-height:88px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="paper">
+  <div class="in">
+    <nav>
+      <a class="logo" href="#"><img src="img/ohmplan.svg" width="42" height="42" alt="">OhmPlan</a>
+      <a href="#funktionen">Funktionen</a><a href="#symbole">Symbole</a><a href="#download">Download</a><a href="#fragen">Fragen</a>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>Schaltpläne zeichnen, ohne lange zu lernen</h1>
+        <p>OhmPlan ist ein einfaches Programm für Schaltpläne und Installationspläne: Symbol auswählen, platzieren, verbinden, drucken. Kostenlos und auf Deutsch.</p>
+        <a class="btn" id="get" href="#download">OhmPlan herunterladen</a>
+        <small>Für Windows, macOS und Linux. Ohne Anmeldung, ohne Werbung.</small>
+      </div>
+      <img class="shot" src="img/unterverteilung.webp" width="2040" height="1275" alt="OhmPlan mit dem Übersichtsschaltplan einer Unterverteilung, links die Symbole">
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="funktionen"><div class="in">
+  <h2>Alles da, was ein Plan braucht</h2>
+  <p class="lead">Für Azubis, Elektroniker und Bastler, denen die großen Programme zu viel sind.</p>
+  <div class="row">
+    <div><h3>Namen und Werte direkt am Symbol</h3>
+    <p>Klick ein Symbol an und gib ihm seinen Namen (-F1) und seine Werte (16 A, 30 mA). Der Text steht sofort daneben und lässt sich mit der Maus verschieben.</p>
+    <p>Hilfslinien zeigen den Abstand zu den Nachbarn. So steht alles gerade und gleichmäßig.</p></div>
+    <img class="shot" loading="lazy" src="img/schuetzschaltung.webp" width="2040" height="1275" alt="Haupt- und Steuerstromkreis eines Heizgeräts mit Schütz, rechts das Feld für Namen und Werte">
+  </div>
+  <div class="row flip">
+    <div><h3>Sauber auf Papier</h3>
+    <p>Jede Seite hat einen Rahmen mit Koordinaten und ein Schriftfeld, das du selbst anpassen kannst. Ein Projekt kann mehrere Seiten haben.</p>
+    <p>Nichts geht verloren: Jeder Schritt lässt sich rückgängig machen, und nach einem Absturz gibt es eine Sicherungskopie.</p></div>
+    <img class="shot" loading="lazy" src="img/daemmerungsschalter.webp" width="2040" height="1275" alt="Dämmerungsschalter mit Transistor und Leuchtdiode auf einer Seite mit Raster">
+  </div>
+</div></section>
+
+<section class="paper" id="symbole"><div class="in">
+  <h2>Fast 200 Symbole sind schon dabei</h2>
+  <p class="lead">Mit deutschen Namen und nach Ordnern sortiert. Fehlt dir eins? Zeichne es selbst und speichere es in deiner eigenen Bibliothek.</p>
+  <ul class="sym" lang="de">
+    <li><img src="img/symbole/schliesser.svg" alt="">Schließer</li>
+    <li><img src="img/symbole/taster-oeffner.svg" alt="">Taster, Öffner</li>
+    <li><img src="img/symbole/not-aus.svg" alt="">Not-Aus-Taster</li>
+    <li><img src="img/symbole/schuetzspule.svg" alt="">Schützspule</li>
+    <li><img src="img/symbole/schuetz.svg" alt="">Schütz, dreipolig</li>
+    <li><img src="img/symbole/motor.svg" alt="">Drehstrom&shy;motor</li>
+    <li><img src="img/symbole/ls.svg" alt="">LS-Schalter</li>
+    <li><img src="img/symbole/fi.svg" alt="">FI-Schalter</li>
+    <li><img src="img/symbole/transformator.svg" alt="">Transformator</li>
+    <li><img src="img/symbole/zaehler.svg" alt="">Zähler</li>
+    <li><img src="img/symbole/schuko.svg" alt="">Schuko&shy;steckdose</li>
+    <li><img src="img/symbole/wechselschalter.svg" alt="">Wechsel&shy;schalter</li>
+    <li><img src="img/symbole/kreuzschalter.svg" alt="">Kreuzschalter</li>
+    <li><img src="img/symbole/bewegungsmelder.svg" alt="">Bewegungs&shy;melder</li>
+    <li><img src="img/symbole/waschmaschine.svg" alt="">Wasch&shy;maschine</li>
+    <li><img src="img/symbole/transistor.svg" alt="">NPN-Transistor</li>
+  </ul>
+</div></section>
+
+<section><div class="in two">
+  <div><h2>So entsteht dein erster Plan</h2>
+  <p class="lead">Die wichtigsten Werkzeuge haben eine Taste mit einem Buchstaben.</p></div>
+  <ol class="steps" style="margin-top:0">
+    <li><kbd>S</kbd><span>Symbole öffnen, eins anklicken und auf der Seite platzieren.</span></li>
+    <li><kbd>R</kbd><span>Das Symbol drehen, bis es passt.</span></li>
+    <li><kbd>W</kbd><span>Mit dem Stift von Punkt zu Punkt klicken. Ein Rechtsklick beendet die Linie.</span></li>
+    <li><kbd>D</kbd><span>Einen Verbindungspunkt setzen, wo sich Leitungen verzweigen.</span></li>
+    <li><kbd style="font-size:13px">Strg+P</kbd><span>Drucken, fertig.</span></li>
+  </ol>
+</div></section>
+
+<section class="grey" id="download"><div class="in">
+  <h2>OhmPlan herunterladen</h2>
+  <p class="lead">Die neueste Version<span id="ver"></span>. Alles, was OhmPlan braucht, ist enthalten.</p>
+  <div class="os">
+    <div><h3>Windows 10 und 11</h3>
+      <ul><li><a data-f="windows-setup.exe" href="https://github.com/Vagonas1/OhmPlan/releases/latest">Installationsdatei für Windows</a></li></ul>
+      <p>Windows warnt beim ersten Start, weil OhmPlan nicht signiert ist. Eine Signatur kostet jedes Jahr Geld. Klick auf <b>Weitere Informationen</b> und dann auf <b>Trotzdem ausführen</b>.</p></div>
+    <div><h3>macOS</h3>
+      <ul><li><a data-f="mac-apple-silicon.dmg" href="https://github.com/Vagonas1/OhmPlan/releases/latest">Mac mit M1 oder neuer</a></li>
+      <li><a data-f="mac-intel.dmg" href="https://github.com/Vagonas1/OhmPlan/releases/latest">Mac mit Intel</a></li></ul>
+      <p>Zieh OhmPlan in den Ordner Programme. Beim ersten Start: <b>Systemeinstellungen → Datenschutz &amp; Sicherheit → Dennoch öffnen</b>.</p></div>
+    <div><h3>Linux</h3>
+      <ul><li><a data-f="_amd64.deb" href="https://github.com/Vagonas1/OhmPlan/releases/latest">Debian, Ubuntu, Mint (.deb)</a></li>
+      <li><a data-f=".x86_64.rpm" href="https://github.com/Vagonas1/OhmPlan/releases/latest">Fedora, openSUSE (.rpm)</a></li>
+      <li><a data-f="linux-x86_64.tar.gz" href="https://github.com/Vagonas1/OhmPlan/releases/latest">Andere Systeme (.tar.gz)</a></li></ul></div>
+  </div>
+</div></section>
+
+<section id="fragen"><div class="in two">
+  <h2>Häufige Fragen</h2>
+  <div>
+    <details open><summary>Ist OhmPlan wirklich kostenlos?</summary><p>Ja, auch in der Firma und in der Schule. OhmPlan ist freie Software unter der MIT-Lizenz, und der Quellcode ist offen.</p></details>
+    <details><summary>Wer macht OhmPlan?</summary><p>Ich bin Emrah Kovačević und mache eine Ausbildung zum Elektroniker. Die großen Programme fand ich gut, aber überladen. Darum baue ich in meiner Freizeit ein einfaches. Beim Programmieren hilft mir eine KI (Claude).</p></details>
+    <details><summary>Entsprechen die Symbole der Norm?</summary><p>Sie sind so gezeichnet, wie sie in Deutschland üblich sind, aber nicht offiziell geprüft. Wenn du einen Fehler findest, schreib mir bitte. Für deinen Plan bist du selbst verantwortlich.</p></details>
+    <details><summary>Rechnet OhmPlan auch, zum Beispiel Leitungsquerschnitte?</summary><p>Nein. OhmPlan ist ein Zeichenprogramm. Es prüft keine Schaltung und berechnet nichts.</p></details>
+    <details><summary>Etwas geht nicht oder fehlt. Was nun?</summary><p>OhmPlan ist noch jung, deshalb hilft mir jede Rückmeldung. <a href="https://github.com/Vagonas1/OhmPlan/issues">Schreib mir auf GitHub</a>, gern auf Deutsch. Dafür brauchst du dort ein kostenloses Konto.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer class="paper"><div class="in">
+  <p>Gemacht von Emrah Kovačević</p>
+  <a href="https://github.com/Vagonas1/OhmPlan">Quellcode auf GitHub</a>
+  <a href="https://github.com/Vagonas1/OhmPlan/issues">Fehler melden</a>
+  <a href="https://github.com/Vagonas1/OhmPlan/blob/main/LICENSE">MIT-Lizenz</a>
+</div></footer>
+<script>
+// Links go straight to the newest files. Without an answer from GitHub they open its download page.
+(async () => {
+  try {
+    const r = await fetch('https://api.github.com/repos/Vagonas1/OhmPlan/releases/latest');
+    if (!r.ok) return;
+    const d = await r.json();
+    document.getElementById('ver').textContent = ' ist ' + d.tag_name.replace(/^v/, '');
+    for (const a of document.querySelectorAll('[data-f]')) {
+      const f = d.assets.find(x => x.name.endsWith(a.dataset.f));
+      if (f) a.href = f.browser_download_url;
+    }
+    if (/Windows/.test(navigator.userAgent)) {
+      const b = document.getElementById('get');
+      b.href = document.querySelector('[data-f="windows-setup.exe"]').href;
+      b.textContent = 'Für Windows herunterladen';
+    }
+  } catch { /* keep the usual links */ }
+})();
+</script>
+</body>
+</html>
