@@ -15,6 +15,7 @@ Easy to learn, fast to work with, free for everyone.
 [**Download**](https://github.com/Vagonas1/OhmPlan/releases/latest) ·
 [Guide](docs/guide.md) ·
 [What is new](CHANGELOG.md) ·
+[To-Do: help wanted](TODO.md) ·
 [Report a problem](https://github.com/Vagonas1/OhmPlan/issues)
 
 <img src="docs/images/unterverteilung.png" alt="Single-line diagram of a flat's distribution board in OhmPlan, with the symbol library on the left">
@@ -114,8 +115,11 @@ All keys are listed in the [guide](docs/guide.md#keyboard-shortcuts).
 
 ## Take part
 
-OhmPlan is still young. If something does not work or you miss something, please
-[open an issue](https://github.com/Vagonas1/OhmPlan/issues).
+OhmPlan is still young, and one person cannot know the symbols of the whole world. **Help is
+welcome, also without programming:** draw the symbols of your country, translate OhmPlan, or tell us
+what would make it easier to use. The [To-Do list](TODO.md) shows what is missing and how to send it.
+
+If something does not work, please [open an issue](https://github.com/Vagonas1/OhmPlan/issues).
 
 <details>
 <summary><b>For developers</b></summary>
