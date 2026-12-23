@@ -35,6 +35,7 @@ from ohmplan.gui.about import AboutDialog
 from ohmplan.gui.autosave import Autosave, SafetyCopy
 from ohmplan.gui.button_order import use_yes_first
 from ohmplan.gui.commands import FillShapesCommand
+from ohmplan.gui.hints import HintBar
 from ohmplan.gui.icons import make_icon
 from ohmplan.gui.items import fillable
 from ohmplan.gui.mirror import mirror_items
@@ -169,6 +170,7 @@ class PageTabs(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(4, 0, 4, 0)
         layout.setSpacing(2)
+        layout.addStretch(1)  # on both sides: the tabs sit in the middle
         layout.addWidget(self.bar)
         layout.addWidget(self.add_btn)
         layout.addStretch(1)
@@ -291,6 +293,11 @@ class MainWindow(QMainWindow):
         self.addDockWidget(Qt.LeftDockWidgetArea, self.symbol_dock)
         self.symbol_dock.hide()  # opens with the Symbols button (S)
         self.resizeDocks([self.symbol_dock], [300], Qt.Horizontal)
+
+        # which keys work now; a short message ("Saved") takes its place for a moment
+        self.hint_bar = HintBar(self.view)
+        self.statusBar().addWidget(self.hint_bar, 1)
+        self.statusBar().setSizeGripEnabled(False)
 
         self._build_menus()
         self._build_toolbar()
@@ -554,6 +561,7 @@ class MainWindow(QMainWindow):
         self.view.resetCachedContent()  # the grid
         self.view.viewport().update()
         self.style_controls.refresh()
+        self.hint_bar.refresh()
         try:
             write_options(self._options_file, options)
         except OSError as e:

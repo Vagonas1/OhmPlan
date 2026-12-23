@@ -39,6 +39,7 @@ class Options:
     crosshair: bool = True
     guides: bool = True
     connect: bool = True  # ends of symbols and wires snap to each other
+    hints: bool = True  # the bar that shows which keys work now
     follow: bool = True  # wires follow a symbol that is moved
     names: str = "plain"  # automatic names of placed symbols: E1, -E1, or none
     # Mouse

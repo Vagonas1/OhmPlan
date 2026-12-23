@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QGraphicsLineItem, QGraphicsView
 
 from ohmplan.gui.commands import AddItemsCommand, ChangeTextCommand, TransformItemsCommand
 from ohmplan.gui.constants import PAGE, on_paper
+from ohmplan.gui.hints import DRAG, ENTER, SHIFT, hint
 from ohmplan.gui.items import TextItem
 from ohmplan.gui.text_edit import TextEditor
 from ohmplan.gui.tools import (
@@ -36,6 +37,7 @@ from ohmplan.language import tr
 ZOOM_MIN, ZOOM_MAX = 0.05, 16.0
 WHEEL_MOST = 480  # one wheel signal zooms at most 4 clicks (some mice send a wild one)
 ZOOM_OUT_ROOM = 1.06  # zoomed out the most, the paper just fits, with a thin margin
+MODIFIER_KEYS = {Qt.Key_Shift: Qt.ShiftModifier, Qt.Key_Control: Qt.ControlModifier}
 CROSSHAIR_COLOR = QColor(26, 115, 232, 220)  # the Pen tool's big crosshair
 
 
@@ -66,6 +68,7 @@ class CircuitView(QGraphicsView):
     text_editing = Signal()  # the text editor opened or closed (the panel shows its size)
     tool_changed = Signal(str)  # tool key, whenever the tool changes (also from code)
     message = Signal(str)  # short message for the status bar (e.g. "area is not closed")
+    activity = Signal()  # the mouse, a key, the tool or the selection: the hints may change
     title_block_clicked = Signal()  # double-click on the title block: edit it
 
     def __init__(self, scene):
@@ -110,6 +113,8 @@ class CircuitView(QGraphicsView):
             "symbol": SymbolTool(),
             "paste": PasteTool(),
         }
+        self.modifiers = Qt.NoModifier  # Shift and Ctrl as they are held now (for the hints)
+        scene.selectionChanged.connect(self.activity)
         self._text_edit = None
         self.tool: Tool = self.tools["select"]
         self._panning = False
@@ -161,9 +166,12 @@ class CircuitView(QGraphicsView):
             return
         self.finish_text(True)
         self.tool.deactivate(self)
+        self.scene().selectionChanged.disconnect(self.activity)
+        scene.selectionChanged.connect(self.activity)
         self.setScene(scene)
         self.resetCachedContent()  # the kept picture of the paper belongs to the old page
         self.tool.activate(self)
+        self.activity.emit()
 
     # --- tools ---
     def set_tool(self, key: str):
@@ -175,6 +183,35 @@ class CircuitView(QGraphicsView):
         self.viewport().setCursor(self.tool.cursor)
         self.tool.activate(self)
         self.tool_changed.emit(key)
+        self.activity.emit()
+
+    # --- what is possible now (see hints.py) ---
+    def hints(self) -> list:
+        options = getattr(self.scene(), "options", None)  # None: the window is being closed
+        if options is None or not options.hints:
+            return []
+        if self._text_edit is not None:
+            return [
+                hint(tr("done"), ENTER),
+                hint(tr("new line"), SHIFT, ENTER),
+                hint(tr("cancel"), "Esc"),
+            ]
+        if self._panning or self._space:
+            return [hint(tr("move the page"), DRAG)]
+        return self.tool.hints(self)
+
+    def _now(self, event, key=None, down=False):
+        """Keeps up with Shift and Ctrl, then lets the hints follow."""
+        held = event.modifiers()
+        if key is not None:  # the key itself: not every system counts it the same way
+            held = held | key if down else held & ~key
+        self.modifiers = held
+        self.activity.emit()
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        self.modifiers = Qt.NoModifier
+        self.activity.emit()
 
     # --- text: editor on the canvas ---
     def edit_text(self, item=None, anchor=None):
@@ -198,6 +235,7 @@ class CircuitView(QGraphicsView):
         editor.show()
         editor.setFocus()
         self.text_editing.emit()
+        self.activity.emit()
 
     def editing_text_size(self) -> float | None:
         """Size of the text being typed, or None when no text is being typed."""
@@ -237,6 +275,7 @@ class CircuitView(QGraphicsView):
         if st is None:
             return
         self.text_editing.emit()
+        self.activity.emit()
         text = st.editor.toPlainText().strip("\n")
         st.editor.finish()
         st.editor.hide()
@@ -339,6 +378,10 @@ class CircuitView(QGraphicsView):
         return on_paper(pos) if self.tool.on_paper else pos
 
     def mousePressEvent(self, event):
+        self._mousePress(event)
+        self._now(event)
+
+    def _mousePress(self, event):
         if event.button() == Qt.MiddleButton or (event.button() == Qt.LeftButton and self._space):
             self._start_pan(event)
             return
@@ -348,6 +391,10 @@ class CircuitView(QGraphicsView):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        self._mouseMove(event)
+        self._now(event)
+
+    def _mouseMove(self, event):
         if self._panning:
             pos = event.position().toPoint()
             delta = pos - self._pan_last
@@ -359,6 +406,10 @@ class CircuitView(QGraphicsView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        self._mouseRelease(event)
+        self._now(event)
+
+    def _mouseRelease(self, event):
         if self._panning:
             self._end_pan()
             return
@@ -368,12 +419,20 @@ class CircuitView(QGraphicsView):
         super().mouseReleaseEvent(event)
 
     def mouseDoubleClickEvent(self, event):
+        self._mouseDoubleClick(event)
+        self._now(event)
+
+    def _mouseDoubleClick(self, event):
         if self.tool.mouse_double_click(self, self._tool_pos(event), event):
             event.accept()
             return
         super().mouseDoubleClickEvent(event)
 
     def keyPressEvent(self, event):
+        self._keyPress(event)
+        self._now(event, MODIFIER_KEYS.get(event.key()), True)
+
+    def _keyPress(self, event):
         if event.key() == Qt.Key_Space and not event.isAutoRepeat():
             self._space = True
             self.viewport().setCursor(Qt.OpenHandCursor)
@@ -383,6 +442,10 @@ class CircuitView(QGraphicsView):
         super().keyPressEvent(event)
 
     def keyReleaseEvent(self, event):
+        self._keyRelease(event)
+        self._now(event, MODIFIER_KEYS.get(event.key()), False)
+
+    def _keyRelease(self, event):
         if event.key() == Qt.Key_Space and not event.isAutoRepeat():
             self._space = False
             if not self._panning:

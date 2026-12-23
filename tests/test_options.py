@@ -29,6 +29,7 @@ OTHER = Options(
     guides=False,
     connect=False,
     follow=False,
+    hints=False,
     names="minus",
     wheel_reversed=True,
     wheel_speed=2.0,

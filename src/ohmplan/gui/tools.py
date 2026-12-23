@@ -24,6 +24,7 @@ from ohmplan.gui.constants import into_paper, room_on_paper, snap
 from ohmplan.gui.fill import FillError, region_at, shape_at
 from ohmplan.gui.follow import Follower
 from ohmplan.gui.guides import marks_of
+from ohmplan.gui.hints import CLICK, CTRL, DELETE, DRAG, RIGHT, SHIFT, SPACE, WHEEL, hint
 from ohmplan.gui.items import (
     TRANSFORMABLE,
     ArcGeom,
@@ -61,7 +62,7 @@ from ohmplan.gui.items import (
 from ohmplan.gui.merge import add_lines
 from ohmplan.gui.mirror import mirrored_turn
 from ohmplan.gui.naming import new_name
-from ohmplan.gui.selection import Handle, pick
+from ohmplan.gui.selection import ROTATE, Handle, pick
 from ohmplan.gui.style import DOTTED, LineStyle
 from ohmplan.gui.title_block import box_rect
 from ohmplan.language import tr
@@ -80,6 +81,10 @@ class Tool:
 
     def deactivate(self, view):
         pass
+
+    def hints(self, view) -> list:
+        """What is possible right now, the most important first (see hints.py)."""
+        return []
 
     def mouse_press(self, view, pos, event):
         return False
@@ -132,6 +137,41 @@ class SelectTool(Tool):
         if self._press is not None and getattr(self._press, "follower", None) is not None:
             self._press.follower.leave()
 
+    def hints(self, view):
+        scene, st = view.scene(), self._press
+        if st is not None and st.moved:
+            if hasattr(st, "symbol"):
+                return [hint(tr("off the grid"), SHIFT)]
+            found = [hint(tr("disconnect from the wires"), CTRL)] if st.follower.changed else []
+            return [*found, hint(tr("finer steps, no snapping"), SHIFT)]
+        doing = scene.selection.dragging()
+        if doing is not None:
+            what = {
+                "scale": tr("any width and height"),
+                "side": tr("finer steps"),
+                "end": tr("any angle"),
+                "rotate": tr("steps of 1°"),
+            }
+            return [hint(what[doing], SHIFT)]
+        chosen = scene.selectedItems()
+        if not chosen:
+            return [
+                hint(tr("select"), CLICK),
+                hint(tr("select several"), DRAG),
+                hint(tr("pen"), "W"),
+                hint(tr("symbols"), "S"),
+                hint(tr("zoom"), WHEEL),
+                hint(tr("move the page"), SPACE, DRAG),
+            ]
+        found = [hint(tr("move"), DRAG)]
+        if scene.options.follow and any(isinstance(i, SymbolItem) for i in chosen):
+            found.append(hint(tr("move without the wires"), CTRL, DRAG))
+        if scene.selection.mode == ROTATE:
+            found.append(hint(tr("again: change the size"), CLICK))
+        else:
+            found.append(hint(tr("again: turn"), CLICK))
+        return [*found, hint(tr("mirror"), "M"), hint(tr("delete"), DELETE)]
+
     @staticmethod
     def _hit(view, pos):
         """A handle, or the element meant by a click there (see selection.pick)."""
@@ -142,9 +182,18 @@ class SelectTool(Tool):
         return pick(scene, pos, view.transform())
 
     def mouse_press(self, view, pos, event):
-        if event.button() != Qt.LeftButton or event.modifiers() & Qt.ControlModifier:
-            return False  # Ctrl+click: Qt adds to / removes from the selection
+        if event.button() != Qt.LeftButton:
+            return False
         scene = view.scene()
+        if event.modifiers() & Qt.ControlModifier:
+            # Ctrl+click adds to or takes from the selection, Ctrl+drag moves without the wires
+            hit = self._hit(view, pos)
+            if not isinstance(hit, TRANSFORMABLE):
+                return False
+            self._press = SimpleNamespace(
+                screen=event.position().toPoint(), pos=pos, toggle=hit, moved=False
+            )
+            return True
         # a selected symbol's name or value wins over a handle lying on it
         hit = next(
             (
@@ -176,31 +225,38 @@ class SelectTool(Tool):
             scene.clearSelection()
             hit.setSelected(True)
         scene.selection.rebuild_now()
-        items = [i for i in scene.selectedItems() if isinstance(i, TRANSFORMABLE)]
         self._press = SimpleNamespace(
             screen=event.position().toPoint(),
             pos=pos,
             was_selected=was_selected,
-            items=items,
-            states=[i.geometry() for i in items],
-            bounds=_bounds(items),
-            marks=marks_of(items),
-            ends=free_ends(items),
-            follower=None,
+            toggle=None,
             moved=False,
         )
         return True
+
+    @staticmethod
+    def _start_move(scene, st):
+        """The mouse really moved: what is selected is moved from now on."""
+        if st.toggle is not None and not st.toggle.isSelected():
+            scene.clearSelection()
+            st.toggle.setSelected(True)
+        st.items = [i for i in scene.selectedItems() if isinstance(i, TRANSFORMABLE)]
+        st.states = [i.geometry() for i in st.items]
+        st.bounds = _bounds(st.items)
+        st.marks, st.ends = marks_of(st.items), free_ends(st.items)
+        st.follower = Follower(scene, st.items)
 
     def mouse_move(self, view, pos, event):
         st = self._press
         if st is None:
             return False
+        st.last = pos, event.position()
         if not st.moved:
             if (event.position().toPoint() - st.screen).manhattanLength() <= 4:
                 return True
-            st.moved = True
             if not hasattr(st, "symbol"):
-                st.follower = Follower(view.scene(), st.items)
+                self._start_move(view.scene(), st)
+            st.moved = True
         scene = view.scene()
         if hasattr(st, "symbol"):  # dragging a symbol's text: on the fine grid, Shift: free
             delta = pos - st.pos
@@ -249,6 +305,8 @@ class SelectTool(Tool):
                 st.follower.push(st.items, st.states, new, tr("Move"))
             else:
                 st.follower.leave()
+        elif st.toggle is not None:
+            st.toggle.setSelected(not st.toggle.isSelected())
         elif st.was_selected:
             scene.selection.toggle_mode()  # a plain click on what is already selected
         return True
@@ -272,7 +330,23 @@ class SelectTool(Tool):
         if event.key() == Qt.Key_Escape:
             view.scene().clearSelection()
             return True
+        self._modifier(view, event, True)
         return False
+
+    def key_release(self, view, event):
+        self._modifier(view, event, False)
+        return False
+
+    def _modifier(self, view, event, down: bool):
+        """Shift or Ctrl while something is moved: it takes effect at once, not only when the
+        mouse moves on."""
+        key = {Qt.Key_Shift: Qt.ShiftModifier, Qt.Key_Control: Qt.ControlModifier}.get(event.key())
+        st = self._press
+        if key is None or event.isAutoRepeat() or st is None or not st.moved:
+            return
+        held = event.modifiers() | key if down else event.modifiers() & ~key
+        pos, screen = st.last
+        self.mouse_move(view, pos, SimpleNamespace(position=lambda: screen, modifiers=lambda: held))
 
 
 class TextTool(Tool):
@@ -286,6 +360,9 @@ class TextTool(Tool):
 
     def deactivate(self, view):
         view.finish_text(True)
+
+    def hints(self, view):
+        return [hint(tr("write here, or change a text"), CLICK), hint(tr("done"), RIGHT)]
 
     def mouse_press(self, view, pos, event):
         if event.button() == Qt.RightButton:
@@ -335,6 +412,19 @@ class PenTool(Tool):
         if self._marker is not None:
             view.scene().removeItem(self._marker)
             self._marker = None
+
+    first = tr("start a line")  # what the first click does, and the next one
+    then = tr("next point")
+    shift_does = tr("any angle")
+
+    def hints(self, view):
+        if self.start is None:
+            return [hint(self.first, CLICK), hint(tr("done"), RIGHT)]
+        return [
+            hint(self.then, CLICK),
+            hint(self.shift_does, SHIFT),
+            hint(tr("stop"), RIGHT),
+        ]
 
     def _update_marker(self, view, p):
         """A small circle shows the point the line will snap to: green where it is joined."""
@@ -465,6 +555,7 @@ class SemicircleTool(PenTool):
 
     name = tr("Half circle")
     shortcut = "H"
+    first, then = tr("the middle"), tr("size and side")
 
     def __init__(self):
         super().__init__()
@@ -535,6 +626,8 @@ class RectTool(PenTool):
 
     name = tr("Rectangle")
     shortcut = "Q"
+    first, then = tr("first corner"), tr("opposite corner")
+    shift_does = tr("all sides equal")
     preview_class = RectPreview
     item_class = RectItem
     undo_text = tr("Add rectangle")
@@ -603,6 +696,7 @@ class EllipseTool(RectTool):
 
     name = tr("Ellipse")
     shortcut = "E"
+    shift_does = tr("a perfect circle")
     preview_class = EllipsePreview
     item_class = EllipseItem
     undo_text = tr("Add ellipse")
@@ -616,6 +710,8 @@ class CircleTool(PenTool):
 
     name = tr("Circle")
     shortcut = "K"
+    first, then = tr("the middle"), tr("the size")
+    shift_does = tr("finer steps")
 
     def __init__(self):
         super().__init__()
@@ -720,6 +816,7 @@ class CurveTool(PenTool):
 
     name = tr("Wave")
     shortcut = "Z"
+    first, then = tr("the start"), tr("the end")
 
     def __init__(self):
         super().__init__()
@@ -779,6 +876,17 @@ class ArcTool(PenTool):
         )
         self._last_angle = 0.0
         self._guide: LinePreview | None = None
+
+    def hints(self, view):
+        if self.start is None:
+            return [hint(tr("the middle"), CLICK), hint(tr("done"), RIGHT)]
+        if self.radius_point is None:
+            return [hint(tr("where the arc starts"), CLICK), hint(tr("back"), RIGHT)]
+        return [
+            hint(tr("where the arc ends"), CLICK),
+            hint(tr("steps of 1°"), SHIFT),
+            hint(tr("back"), RIGHT),
+        ]
 
     def _cancel(self, view):
         super()._cancel(view)
@@ -911,6 +1019,13 @@ class DotTool(Tool):
     def __init__(self):
         self._ghost: DotItem | None = None
 
+    def hints(self, view):
+        return [
+            hint(tr("put a dot"), CLICK),
+            hint(tr("finer steps, no snapping"), SHIFT),
+            hint(tr("done"), RIGHT),
+        ]
+
     def deactivate(self, view):
         if self._ghost is not None:
             view.scene().removeItem(self._ghost)
@@ -983,6 +1098,9 @@ class BucketTool(Tool):
     cursor = Qt.PointingHandCursor
     on_paper = False  # a click beside the paper fills nothing
 
+    def hints(self, view):
+        return [hint(tr("fill a closed area"), CLICK), hint(tr("done"), RIGHT)]
+
     def mouse_press(self, view, pos, event):
         if event.button() == Qt.RightButton:
             view.set_tool("select")
@@ -1027,6 +1145,16 @@ def _rect(r):
     return (r.left(), r.top(), r.right(), r.bottom())
 
 
+def _placing_hints() -> list:
+    return [
+        hint(tr("place"), CLICK),
+        hint(tr("turn"), "R"),
+        hint(tr("mirror"), "M"),
+        hint(tr("no snapping"), SHIFT),
+        hint(tr("done"), RIGHT),
+    ]
+
+
 class SymbolTool(Tool):
     """Placing a symbol from a library: click = place (as many times as you like), R = turn
     by 90°, right click or Esc = done. The symbol is picked in the Symbols panel. A symbol with
@@ -1048,6 +1176,9 @@ class SymbolTool(Tool):
         self.angle = 0.0
         self.mirror = False
         self._at = None
+
+    def hints(self, view):
+        return _placing_hints()
 
     def _geom(self) -> SymbolGeom:
         return SymbolGeom(self._at.x(), self._at.y(), self.angle, 1.0, self.mirror)
@@ -1172,6 +1303,9 @@ class PasteTool(Tool):
         self._marks: list = []  # of the copy, with its middle at (0, 0) (see guides.py)
         self._ends: list = []  # of the copy, with its middle at (0, 0) (see connect.py)
         self._extent = QRectF()  # what the copy covers, with its middle at (0, 0)
+
+    def hints(self, view):
+        return _placing_hints()
 
     def start(self, records: list[dict], at: QPointF | None = None):
         """What to paste, and where the mouse is now (None: not over the drawing)."""

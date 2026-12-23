@@ -2,6 +2,15 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
+## 0.4.5
+
+- **Hints at the bottom:** the bar under the drawing always shows which keys and clicks work right
+  now, for example **Ctrl** to disconnect a symbol from its wires while you move it. A key you
+  hold lights up. Switch it off under Options → Drawing.
+- Ctrl can be held before you start to move a symbol, and Shift and Ctrl take effect at once, not
+  only when the mouse moves on.
+- The page tabs sit in the middle under the drawing.
+
 ## 0.4.0
 
 - **Wires stay connected:** move a symbol and the wires at its ends follow. They stay level and

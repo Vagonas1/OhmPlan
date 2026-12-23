@@ -59,6 +59,10 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
 - A drawing keeps a copy of each symbol it uses, so it always opens the same way, even after
   the symbol was changed or deleted.
 
+## Hints
+- The bar at the bottom shows which keys and clicks work right now. It changes with the tool, the
+  selection and what you are doing, and a key you hold lights up. Options → Drawing switches it off.
+
 ## Pages and printing
 - A project has several pages: add, rename, reorder and delete them with the tabs under the
   drawing.

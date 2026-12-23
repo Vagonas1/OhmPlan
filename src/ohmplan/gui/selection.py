@@ -376,6 +376,10 @@ class SelectionManager(QObject):
     def _angle(p, center):
         return math.degrees(math.atan2(-(p.y() - center.y()), p.x() - center.x()))
 
+    def dragging(self) -> str | None:
+        """What a handle is doing now: "end", "side", "scale", "rotate" or None."""
+        return None if self._drag is None else self._drag.kind
+
     def begin_drag(self, handle, pos):
         if not self._items:
             return
