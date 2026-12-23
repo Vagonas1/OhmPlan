@@ -1,0 +1,67 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Thermoelement",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    30.0
+   ],
+   "p2": [
+    10.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    0.0
+   ],
+   "p2": [
+    0.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -15.0
+   ],
+   "p2": [
+    -10.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.5,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    0.0
+   ],
+   "p2": [
+    -10.0,
+    30.0
+   ],
+   "color": "#1a1a1a",
+   "width": 2.5,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

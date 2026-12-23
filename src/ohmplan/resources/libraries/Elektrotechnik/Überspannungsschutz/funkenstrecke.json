@@ -1,0 +1,89 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Funkenstrecke",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -40.0
+   ],
+   "p2": [
+    0.0,
+    -5.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     -2.0,
+     -5.5
+    ],
+    [
+     2.0,
+     -5.5
+    ],
+    [
+     2.0,
+     -11.0
+    ],
+    [
+     -2.0,
+     -11.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    35.0
+   ],
+   "p2": [
+    0.0,
+    0.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     2.0,
+     0.5
+    ],
+    [
+     -2.0,
+     0.5
+    ],
+    [
+     -2.0,
+     6.0
+    ],
+    [
+     2.0,
+     6.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Scheinwerfer",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    8.051,
+    -4.949
+   ],
+   "p2": [
+    17.949,
+    4.949
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    13.0,
+    0.0
+   ],
+   "r": 7.0,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    8.051,
+    4.949
+   ],
+   "p2": [
+    17.949,
+    -4.949
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    12.5,
+    10.0
+   ],
+   "p2": [
+    12.5,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Rauchmelder",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -15.0,
+     -15.0
+    ],
+    [
+     15.0,
+     -15.0
+    ],
+    [
+     15.0,
+     15.0
+    ],
+    [
+     -15.0,
+     15.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "RM",
+   "x": 0.0,
+   "y": 0.0,
+   "angle": 0.0,
+   "size": 12.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}

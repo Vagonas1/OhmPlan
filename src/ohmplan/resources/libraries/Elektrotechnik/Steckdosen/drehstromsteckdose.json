@@ -1,0 +1,61 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Drehstromsteckdose",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    0.0
+   ],
+   "p2": [
+    -5.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.0,
+    0.0
+   ],
+   "p2": [
+    5.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -15.0,
+    10.0
+   ],
+   "p2": [
+    5.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "3/N/PE",
+   "x": 13.0,
+   "y": -9.0,
+   "angle": 0.0,
+   "size": 8.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}

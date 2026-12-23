@@ -1,0 +1,172 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Not-Aus-Taster, Öffner, rastend",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -40.0
+   ],
+   "p2": [
+    0.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -15.0
+   ],
+   "p2": [
+    12.5,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    10.0
+   ],
+   "p2": [
+    10.0,
+    -20.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    10.0
+   ],
+   "p2": [
+    0.0,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -27.0,
+    5.0
+   ],
+   "p2": [
+    -27.0,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -27.0,
+    -10.0
+   ],
+   "p2": [
+    -27.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -27.0,
+    -2.5
+   ],
+   "p2": [
+    -22.0,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -18.5,
+    -2.5
+   ],
+   "p2": [
+    -15.5,
+    3.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.5,
+    3.0
+   ],
+   "p2": [
+    -12.5,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -9.0,
+    -2.5
+   ],
+   "p2": [
+    -4.0,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -0.8333,
+    -2.5
+   ],
+   "p2": [
+    4.1667,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

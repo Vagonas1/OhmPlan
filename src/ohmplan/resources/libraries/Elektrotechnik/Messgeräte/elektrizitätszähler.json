@@ -1,0 +1,86 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Elektrizitätszähler",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -22.5
+    ],
+    [
+     20.0,
+     -22.5
+    ],
+    [
+     20.0,
+     17.5
+    ],
+    [
+     -20.0,
+     17.5
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -13.0
+   ],
+   "p2": [
+    20.0,
+    -13.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -42.5
+   ],
+   "p2": [
+    0.0,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    17.5
+   ],
+   "p2": [
+    0.0,
+    37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "kWh",
+   "x": 0.0,
+   "y": 2.5,
+   "angle": 0.0,
+   "size": 12.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}

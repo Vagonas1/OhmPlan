@@ -1,0 +1,82 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Drehstromgenerator",
+ "items": [
+  {
+   "type": "circle",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "r": 30.0,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    -60.0
+   ],
+   "p2": [
+    -20.0,
+    -22.361
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -60.0
+   ],
+   "p2": [
+    0.0,
+    -30.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.0,
+    -60.0
+   ],
+   "p2": [
+    20.0,
+    -22.361
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "G",
+   "x": 0.0,
+   "y": -7.0,
+   "angle": 0.0,
+   "size": 16.0,
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "text",
+   "text": "3 ~",
+   "x": 0.0,
+   "y": 11.0,
+   "angle": 0.0,
+   "size": 12.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}

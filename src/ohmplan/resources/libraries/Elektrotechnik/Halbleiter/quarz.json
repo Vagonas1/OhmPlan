@@ -1,0 +1,92 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Quarz",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -40.0
+   ],
+   "p2": [
+    0.0,
+    -11.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    6.5
+   ],
+   "p2": [
+    0.0,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -11.5
+   ],
+   "p2": [
+    10.0,
+    -11.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -12.5,
+     -7.5
+    ],
+    [
+     12.5,
+     -7.5
+    ],
+    [
+     12.5,
+     2.5
+    ],
+    [
+     -12.5,
+     2.5
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    6.5
+   ],
+   "p2": [
+    10.0,
+    6.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

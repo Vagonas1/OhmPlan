@@ -1,0 +1,61 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "PEN-Leiter",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -1.0,
+    -5.0
+   ],
+   "p2": [
+    5.0,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    0.0
+   ],
+   "p2": [
+    20.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.0,
+    5.0
+   ],
+   "p2": [
+    2.0,
+    -5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "dot",
+   "c": [
+    1.05,
+    -2.5
+   ],
+   "color": "#1a1a1a",
+   "r": 1.3
+  }
+ ]
+}

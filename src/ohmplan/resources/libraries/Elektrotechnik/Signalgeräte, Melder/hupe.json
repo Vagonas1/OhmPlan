@@ -1,0 +1,107 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Hupe",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -15.0,
+     0.0
+    ],
+    [
+     15.0,
+     0.0
+    ],
+    [
+     15.0,
+     12.0
+    ],
+    [
+     -15.0,
+     12.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -3.0,
+    0.0
+   ],
+   "p2": [
+    -14.0,
+    -18.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -14.0,
+    -18.0
+   ],
+   "p2": [
+    14.0,
+    -18.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    14.0,
+    -18.0
+   ],
+   "p2": [
+    3.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    12.0
+   ],
+   "p2": [
+    -10.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    12.0
+   ],
+   "p2": [
+    10.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

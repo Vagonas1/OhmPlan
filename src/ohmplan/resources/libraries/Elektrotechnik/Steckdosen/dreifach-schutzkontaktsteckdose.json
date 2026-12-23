@@ -1,0 +1,76 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Dreifach-Schutzkontaktsteckdose",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    0.0
+   ],
+   "p2": [
+    -5.0,
+    -15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.0,
+    0.0
+   ],
+   "p2": [
+    5.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -15.0,
+    10.0
+   ],
+   "p2": [
+    5.0,
+    10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    -4.5
+   ],
+   "p2": [
+    -2.0,
+    -9.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "3",
+   "x": 2.5,
+   "y": -10.5,
+   "angle": 0.0,
+   "size": 8.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}

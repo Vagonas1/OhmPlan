@@ -1,0 +1,74 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Schaltuhr (Installationsplan)",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -15.0,
+     -15.0
+    ],
+    [
+     15.0,
+     -15.0
+    ],
+    [
+     15.0,
+     15.0
+    ],
+    [
+     -15.0,
+     15.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "r": 9.0,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -6.0
+   ],
+   "p2": [
+    0.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    0.0
+   ],
+   "p2": [
+    4.5,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

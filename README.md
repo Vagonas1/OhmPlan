@@ -28,7 +28,7 @@ print a clean page with a frame and title block.
 
 ## What it does
 
-- **Symbols included:** more than 100 symbols for installation plans, circuit diagrams and
+- **Symbols included:** almost 200 symbols for installation plans, circuit diagrams and
   electronics, named in German and sorted into folders. Draw your own and save them in your own
   libraries.
 - **Fast drawing:** a pen that snaps to the grid, shapes, text, fills and connection dots. Most
@@ -81,10 +81,6 @@ inside.
 > The files are not signed (that costs money every year), so Windows and macOS warn at the first
 > start. Windows: **More info → Run anyway**. macOS: **System Settings → Privacy & Security → Open
 > Anyway**.
-
-> [!TIP]
-> German, the options and the safety copy are newer than version 0.2.0. They come with the next
-> version; until then, run OhmPlan from the source code.
 
 <details>
 <summary><b>Run it from the source code</b></summary>

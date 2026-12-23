@@ -1,0 +1,107 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Stromstoßrelais, Spule",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -12.5
+    ],
+    [
+     20.0,
+     -12.5
+    ],
+    [
+     20.0,
+     7.5
+    ],
+    [
+     -20.0,
+     7.5
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -40.0
+   ],
+   "p2": [
+    0.0,
+    -12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    7.5
+   ],
+   "p2": [
+    0.0,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    3.5
+   ],
+   "p2": [
+    -2.0,
+    3.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.0,
+    3.5
+   ],
+   "p2": [
+    -2.0,
+    -8.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.0,
+    -8.5
+   ],
+   "p2": [
+    10.0,
+    -8.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

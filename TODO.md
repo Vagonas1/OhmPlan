@@ -22,11 +22,10 @@ So far there is only **Elektrotechnik**, with German names.
 Missing in the German library (the long list is in
 [symbol-checkliste.md](docs/symbol-checkliste.md)):
 
-- [ ] Coils of contactors and relays (Schützspule, Relaisspule)
-- [ ] Motors (one phase, three phase, star, delta)
-- [ ] Push buttons with a break contact (Taster, Öffner)
-- [ ] Changeover contacts (Wechsler)
-- [ ] Transformers, meters, terminals
+- [ ] The right DIN symbol for the smoke detector (Rauchmelder): now it is only a box with letters
+- [ ] More motors (star, delta, two speeds, stepper motor)
+- [ ] Siren and gong
+- [ ] More kinds of coils and of installation switches
 
 ### How to send symbols
 

@@ -1,0 +1,113 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Jalousietaster",
+ "items": [
+  {
+   "type": "circle",
+   "c": [
+    1.25,
+    -2.5
+   ],
+   "r": 3.75,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    1.25,
+    -2.5
+   ],
+   "r": 6.25,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    6.5
+   ],
+   "p2": [
+    15.0,
+    -11.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     17.0,
+     -11.5
+    ],
+    [
+     13.0,
+     -11.5
+    ],
+    [
+     13.0,
+     -6.0
+    ],
+    [
+     17.0,
+     -6.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    22.0,
+    -11.5
+   ],
+   "p2": [
+    22.0,
+    6.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     20.0,
+     6.5
+    ],
+    [
+     24.0,
+     6.5
+    ],
+    [
+     24.0,
+     1.0
+    ],
+    [
+     20.0,
+     1.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  }
+ ]
+}

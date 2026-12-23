@@ -1,0 +1,118 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Gleichstrommotor",
+ "items": [
+  {
+   "type": "circle",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "r": 30.0,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -60.0
+   ],
+   "p2": [
+    0.0,
+    -30.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    30.0
+   ],
+   "p2": [
+    0.0,
+    60.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "M",
+   "x": 0.0,
+   "y": -6.0,
+   "angle": 0.0,
+   "size": 16.0,
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    9.0
+   ],
+   "p2": [
+    8.0,
+    9.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -8.0,
+    12.5
+   ],
+   "p2": [
+    -4.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -2.0,
+    12.5
+   ],
+   "p2": [
+    2.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    4.0,
+    12.5
+   ],
+   "p2": [
+    8.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

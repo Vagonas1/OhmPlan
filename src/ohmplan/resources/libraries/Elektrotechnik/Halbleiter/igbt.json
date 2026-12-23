@@ -1,0 +1,138 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "IGBT",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    -12.5
+   ],
+   "p2": [
+    -5.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -25.0,
+    0.0
+   ],
+   "p2": [
+    -5.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -14.0
+   ],
+   "p2": [
+    0.0,
+    14.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -7.0
+   ],
+   "p2": [
+    15.0,
+    -17.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    -17.0
+   ],
+   "p2": [
+    15.0,
+    -40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    7.0
+   ],
+   "p2": [
+    15.0,
+    17.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    17.0
+   ],
+   "p2": [
+    15.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     10.891,
+     16.664
+    ],
+    [
+     13.109,
+     13.336
+    ],
+    [
+     8.533,
+     10.285
+    ],
+    [
+     6.314,
+     13.613
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  }
+ ]
+}

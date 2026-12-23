@@ -1,0 +1,198 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "MOSFET, N-Kanal, Anreicherungstyp",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -17.0
+   ],
+   "p2": [
+    0.0,
+    -8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -4.5
+   ],
+   "p2": [
+    0.0,
+    4.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    8.0
+   ],
+   "p2": [
+    0.0,
+    17.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    -12.5
+   ],
+   "p2": [
+    -5.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    12.5
+   ],
+   "p2": [
+    -25.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -12.5
+   ],
+   "p2": [
+    15.0,
+    -12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    -12.5
+   ],
+   "p2": [
+    15.0,
+    -40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    12.5
+   ],
+   "p2": [
+    15.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    12.5
+   ],
+   "p2": [
+    15.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    0.0
+   ],
+   "p2": [
+    15.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    15.0,
+    0.0
+   ],
+   "p2": [
+    15.0,
+    12.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "triangle",
+   "p": [
+    [
+     1.0,
+     -2.0
+    ],
+    [
+     1.0,
+     2.0
+    ],
+    [
+     6.5,
+     2.0
+    ],
+    [
+     6.5,
+     -2.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  }
+ ]
+}

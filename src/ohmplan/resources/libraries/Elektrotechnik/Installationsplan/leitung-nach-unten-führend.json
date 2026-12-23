@@ -1,0 +1,52 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Leitung nach unten führend",
+ "items": [
+  {
+   "type": "dot",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "r": 2.4
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    0.0
+   ],
+   "p2": [
+    -12.0,
+    20.784
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "fill",
+   "polys": [
+    [
+     [
+      -12.0,
+      20.784
+     ],
+     [
+      -11.338,
+      14.238
+     ],
+     [
+      -6.662,
+      16.938
+     ]
+    ]
+   ],
+   "color": "#1a1a1a",
+   "edge": "center"
+  }
+ ]
+}

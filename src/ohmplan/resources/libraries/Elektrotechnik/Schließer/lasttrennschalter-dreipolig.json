@@ -1,0 +1,373 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Lasttrennschalter, dreipolig",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -38.75,
+    -38.75
+   ],
+   "p2": [
+    -38.75,
+    -13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    -38.75,
+    -11.25
+   ],
+   "r": 2.5,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -53.75,
+    -13.75
+   ],
+   "p2": [
+    -38.75,
+    11.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -32.5,
+    -13.75
+   ],
+   "p2": [
+    -45.0,
+    -13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -38.75,
+    11.25
+   ],
+   "p2": [
+    -38.75,
+    36.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    1.25,
+    -38.75
+   ],
+   "p2": [
+    1.25,
+    -13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    1.25,
+    -11.25
+   ],
+   "r": 2.5,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -13.75,
+    -13.75
+   ],
+   "p2": [
+    1.25,
+    11.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    7.5,
+    -13.75
+   ],
+   "p2": [
+    -5.0,
+    -13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    1.25,
+    11.25
+   ],
+   "p2": [
+    1.25,
+    36.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    41.25,
+    -38.75
+   ],
+   "p2": [
+    41.25,
+    -13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    41.25,
+    -11.25
+   ],
+   "r": 2.5,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    26.25,
+    -13.75
+   ],
+   "p2": [
+    41.25,
+    11.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    47.5,
+    -13.75
+   ],
+   "p2": [
+    35.0,
+    -13.75
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    41.25,
+    11.25
+   ],
+   "p2": [
+    41.25,
+    36.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -46.25,
+    -1.25
+   ],
+   "p2": [
+    -41.25,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -37.9167,
+    -1.25
+   ],
+   "p2": [
+    -32.9167,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -29.5833,
+    -1.25
+   ],
+   "p2": [
+    -24.5833,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -21.25,
+    -1.25
+   ],
+   "p2": [
+    -16.25,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -12.9167,
+    -1.25
+   ],
+   "p2": [
+    -7.9167,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -4.5833,
+    -1.25
+   ],
+   "p2": [
+    0.4167,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    3.75,
+    -1.25
+   ],
+   "p2": [
+    8.75,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    12.0833,
+    -1.25
+   ],
+   "p2": [
+    17.0833,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.4167,
+    -1.25
+   ],
+   "p2": [
+    25.4167,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    28.75,
+    -1.25
+   ],
+   "p2": [
+    33.75,
+    -1.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

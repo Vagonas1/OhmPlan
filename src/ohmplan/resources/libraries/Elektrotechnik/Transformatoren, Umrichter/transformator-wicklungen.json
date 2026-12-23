@@ -1,0 +1,187 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Transformator (Wicklungen)",
+ "items": [
+  {
+   "type": "semicircle",
+   "p1": [
+    -10.0,
+    -17.0
+   ],
+   "p2": [
+    -10.0,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -10.0,
+    -10.0
+   ],
+   "p2": [
+    -10.0,
+    -3.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -10.0,
+    -3.0
+   ],
+   "p2": [
+    -10.0,
+    4.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    -10.0,
+    4.0
+   ],
+   "p2": [
+    -10.0,
+    11.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    -40.0
+   ],
+   "p2": [
+    -10.0,
+    -17.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    11.0
+   ],
+   "p2": [
+    -10.0,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    10.0,
+    -10.0
+   ],
+   "p2": [
+    10.0,
+    -17.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    10.0,
+    -3.0
+   ],
+   "p2": [
+    10.0,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    10.0,
+    4.0
+   ],
+   "p2": [
+    10.0,
+    -3.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "semicircle",
+   "p1": [
+    10.0,
+    11.0
+   ],
+   "p2": [
+    10.0,
+    4.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    -40.0
+   ],
+   "p2": [
+    10.0,
+    -17.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    11.0
+   ],
+   "p2": [
+    10.0,
+    35.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

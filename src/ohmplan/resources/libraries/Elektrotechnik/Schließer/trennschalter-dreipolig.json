@@ -1,0 +1,337 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Trennschalter, dreipolig",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -30.0,
+    15.0
+   ],
+   "p2": [
+    -30.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -30.0,
+    -35.0
+   ],
+   "p2": [
+    -30.0,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -45.0,
+    -10.0
+   ],
+   "p2": [
+    -30.0,
+    15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -23.75,
+    -10.0
+   ],
+   "p2": [
+    -36.25,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    15.0
+   ],
+   "p2": [
+    10.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    -35.0
+   ],
+   "p2": [
+    10.0,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    -10.0
+   ],
+   "p2": [
+    10.0,
+    15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    16.25,
+    -10.0
+   ],
+   "p2": [
+    3.75,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    50.0,
+    15.0
+   ],
+   "p2": [
+    50.0,
+    40.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    50.0,
+    -35.0
+   ],
+   "p2": [
+    50.0,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    35.0,
+    -10.0
+   ],
+   "p2": [
+    50.0,
+    15.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    56.25,
+    -10.0
+   ],
+   "p2": [
+    43.75,
+    -10.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -37.5,
+    2.5
+   ],
+   "p2": [
+    -32.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -29.1667,
+    2.5
+   ],
+   "p2": [
+    -24.1667,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.8333,
+    2.5
+   ],
+   "p2": [
+    -15.8333,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -12.5,
+    2.5
+   ],
+   "p2": [
+    -7.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -4.1667,
+    2.5
+   ],
+   "p2": [
+    0.8333,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    4.1667,
+    2.5
+   ],
+   "p2": [
+    9.1667,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    12.5,
+    2.5
+   ],
+   "p2": [
+    17.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    20.8333,
+    2.5
+   ],
+   "p2": [
+    25.8333,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    29.1667,
+    2.5
+   ],
+   "p2": [
+    34.1667,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    37.5,
+    2.5
+   ],
+   "p2": [
+    42.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

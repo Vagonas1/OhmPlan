@@ -1,0 +1,67 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Klingel, Wecker",
+ "items": [
+  {
+   "type": "semicircle",
+   "p1": [
+    -15.0,
+    0.0
+   ],
+   "p2": [
+    15.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.0,
+    0.0
+   ],
+   "p2": [
+    15.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -10.0,
+    0.0
+   ],
+   "p2": [
+    -10.0,
+    30.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    10.0,
+    0.0
+   ],
+   "p2": [
+    10.0,
+    30.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

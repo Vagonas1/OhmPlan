@@ -1,0 +1,60 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Starkstrom-Hausanschlusskasten",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    5.198,
+    -10.513
+   ],
+   "p2": [
+    5.198,
+    15.147
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -2.5,
+     -5.381
+    ],
+    [
+     12.896,
+     -5.381
+    ],
+    [
+     12.896,
+     10.015
+    ],
+    [
+     -2.5,
+     10.015
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    5.198,
+    2.318
+   ],
+   "r": 1.924,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117",
+   "fill": "#1a1a1a"
+  }
+ ]
+}

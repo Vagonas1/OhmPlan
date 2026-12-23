@@ -1,0 +1,197 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Gleichstromumrichter (DC/DC)",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -22.5
+    ],
+    [
+     20.0,
+     -22.5
+    ],
+    [
+     20.0,
+     17.5
+    ],
+    [
+     -20.0,
+     17.5
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    17.5
+   ],
+   "p2": [
+    20.0,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -42.5
+   ],
+   "p2": [
+    0.0,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    17.5
+   ],
+   "p2": [
+    0.0,
+    37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.0,
+    -14.5
+   ],
+   "p2": [
+    -5.0,
+    -14.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -15.0,
+    -11.0
+   ],
+   "p2": [
+    -12.5,
+    -11.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -11.25,
+    -11.0
+   ],
+   "p2": [
+    -8.75,
+    -11.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -7.5,
+    -11.0
+   ],
+   "p2": [
+    -5.0,
+    -11.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    5.0,
+    8.0
+   ],
+   "p2": [
+    15.0,
+    8.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    5.0,
+    11.5
+   ],
+   "p2": [
+    7.5,
+    11.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    8.75,
+    11.5
+   ],
+   "p2": [
+    11.25,
+    11.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    12.5,
+    11.5
+   ],
+   "p2": [
+    15.0,
+    11.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

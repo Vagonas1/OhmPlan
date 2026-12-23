@@ -1,0 +1,149 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Sensorschalter (Ausschalter)",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    -16.5,
+    -2.5
+   ],
+   "p2": [
+    -16.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -5.0,
+    0.0
+   ],
+   "p2": [
+    -9.0,
+    0.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "circle",
+   "c": [
+    0.0,
+    0.0
+   ],
+   "r": 5.0,
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    14.849,
+    -14.849
+   ],
+   "p2": [
+    18.385,
+    -11.314
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -14.0,
+    -5.0
+   ],
+   "p2": [
+    -14.0,
+    5.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    3.536,
+    -3.536
+   ],
+   "p2": [
+    14.849,
+    -14.849
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    5.5
+   ],
+   "p2": [
+    -20.0,
+    -5.25
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -11.5,
+    -2.5
+   ],
+   "p2": [
+    -11.5,
+    2.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "diamond",
+   "p": [
+    [
+     -19.0,
+     -5.0
+    ],
+    [
+     -9.0,
+     -5.0
+    ],
+    [
+     -9.0,
+     5.0
+    ],
+    [
+     -19.0,
+     5.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

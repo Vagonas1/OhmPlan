@@ -1,0 +1,92 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Stromstoßschalter (Installationsplan)",
+ "items": [
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    0.0
+   ],
+   "p2": [
+    0.0,
+    9.0
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "rect",
+   "p": [
+    [
+     -12.0,
+     9.0
+    ],
+    [
+     12.0,
+     9.0
+    ],
+    [
+     12.0,
+     27.0
+    ],
+    [
+     -12.0,
+     27.0
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -7.5,
+    22.5
+   ],
+   "p2": [
+    -1.5,
+    22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.5,
+    22.5
+   ],
+   "p2": [
+    -1.5,
+    13.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -1.5,
+    13.5
+   ],
+   "p2": [
+    7.5,
+    13.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  }
+ ]
+}

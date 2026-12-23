@@ -1,0 +1,95 @@
+{
+ "format": "ohmplan-symbol",
+ "version": 1,
+ "name": "Frequenzumrichter",
+ "items": [
+  {
+   "type": "rect",
+   "p": [
+    [
+     -20.0,
+     -22.5
+    ],
+    [
+     20.0,
+     -22.5
+    ],
+    [
+     20.0,
+     17.5
+    ],
+    [
+     -20.0,
+     17.5
+    ]
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -20.0,
+    17.5
+   ],
+   "p2": [
+    20.0,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    -42.5
+   ],
+   "p2": [
+    0.0,
+    -22.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    0.0,
+    17.5
+   ],
+   "p2": [
+    0.0,
+    37.5
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "text",
+   "text": "~",
+   "x": -9.5,
+   "y": -12.5,
+   "angle": 0.0,
+   "size": 14.0,
+   "color": "#1a1a1a"
+  },
+  {
+   "type": "text",
+   "text": "~",
+   "x": 10.0,
+   "y": 9.0,
+   "angle": 0.0,
+   "size": 14.0,
+   "color": "#1a1a1a"
+  }
+ ]
+}
