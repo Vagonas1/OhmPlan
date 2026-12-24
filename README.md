@@ -37,8 +37,10 @@ print a clean page with a frame and title block.
 - **Everything lines up:** guides show the distance to the neighbours and snap to equal spacing.
 - **Names and values:** symbols are numbered automatically (F1, F2, F3), and you add values
   (16 A, 30 mA), shown next to them.
-- **Pages and printing:** several pages in one project, a frame with coordinates (A–H, 1–8) and a
-  title block with your own fields.
+- **Contacts and coils:** contact numbers (13/14, A1/A2), and next to every coil where its
+  contacts are, on any page.
+- **Pages, printing and PDF:** several pages in one project, a frame with coordinates (A–H, 1–8) and a
+  title block with your own fields. Save them as PDF or picture, and get a parts list.
 - **Nothing gets lost:** undo for every step, and a safety copy of unsaved work after a crash.
 - **English and German**, chosen in the options.
 
@@ -48,20 +50,29 @@ The [guide](docs/guide.md) explains everything in detail.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/schuetzschaltung.png" alt="Main and control circuit of a heater with a contactor"></td>
-<td width="50%"><img src="docs/images/daemmerungsschalter.png" alt="Twilight switch with a transistor and an LED, in the German program with the grid shown"></td>
+<td width="50%"><img src="docs/images/schuetzschaltung.png" alt="Main and control circuit of a heater with a contactor, with contact numbers and the panel of the coil"></td>
+<td width="50%"><img src="docs/images/stueckliste.png" alt="The parts list of the contactor circuit: quantity, part, values and names"></td>
 </tr>
 <tr>
-<td><b>Contactor circuit:</b> a heater switched by a contactor that holds itself on, with its panel
-for names and values on the right</td>
+<td><b>Contactor circuit:</b> a heater switched by a contactor that holds itself on. Next to the coil
+K1 you see where its contacts are: 13/14 in field F5</td>
+<td><b>Parts list:</b> everything needed for the same circuit, counted with one click</td>
+</tr>
+<tr>
+<td><img src="docs/images/daemmerungsschalter.png" alt="Twilight switch with a transistor and an LED, in the German program with the grid shown"></td>
+<td><a href="https://vagonas1.github.io/OhmPlan/#video"><img src="docs/images/video.png" alt="Video: a small contactor circuit is drawn in OhmPlan"></a></td>
+</tr>
+<tr>
 <td><b>Electronics:</b> a twilight switch with a transistor, in the German program with the grid
 shown</td>
+<td><b>Video:</b> <a href="https://vagonas1.github.io/OhmPlan/#video">watch OhmPlan at work</a> for
+about a minute (German, no sound)</td>
 </tr>
 </table>
 
-Open these drawings in OhmPlan: [distribution board](docs/examples/unterverteilung.cep),
-[contactor circuit](docs/examples/schuetzschaltung.cep),
-[twilight switch](docs/examples/daemmerungsschalter.cep). They show what OhmPlan can draw; they are
+Open these drawings in OhmPlan: [distribution board](src/ohmplan/resources/examples/unterverteilung.cep),
+[contactor circuit](src/ohmplan/resources/examples/schuetzschaltung.cep),
+[twilight switch](src/ohmplan/resources/examples/daemmerungsschalter.cep). They show what OhmPlan can draw; they are
 not plans to build from.
 
 ## Install
@@ -107,7 +118,7 @@ shows the version you have.
 2. Press **W** for the pen and click from point to point. Right click or **Esc** stops the line.
 3. Press **D** to set a connection dot where wires branch.
 4. Click a symbol to type its name and values in the panel on the right.
-5. **Ctrl+S** saves the project, **Ctrl+P** prints it.
+5. **Ctrl+S** saves the project, **Ctrl+P** prints it, **Ctrl+E** makes a PDF.
 
 All keys are listed in the [guide](docs/guide.md#keyboard-shortcuts).
 

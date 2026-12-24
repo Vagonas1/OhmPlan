@@ -86,8 +86,8 @@ footer .in{display:flex;flex-wrap:wrap;gap:10px 28px}footer p{margin-right:auto}
 <main>
 <section class="grey" id="video"><div class="in">
   <h2>OhmPlan in einer Minute</h2>
-  <p class="lead">Vom leeren Blatt zur kleinen Schaltung. Das Video hat keinen Ton, alles steht im Bild.</p>
-  <video controls muted playsinline preload="none" poster="video/ohmplan.webp" width="1920" height="1080" aria-label="Video ohne Ton: In OhmPlan wird eine Schaltung mit Sicherung, Taster und zwei Leuchten gezeichnet">
+  <p class="lead">Vom leeren Blatt zur Selbsthaltung mit Stückliste und PDF. Das Video hat keinen Ton, alles steht im Bild.</p>
+  <video controls muted playsinline preload="none" poster="video/ohmplan.webp" width="1920" height="1080" aria-label="Video ohne Ton: In OhmPlan wird eine Selbsthaltung mit Sicherung, zwei Tastern und einem Schütz gezeichnet, dann folgen Stückliste und PDF">
     <source src="video/ohmplan.mp4" type="video/mp4">
     <a href="video/ohmplan.mp4">Video ansehen</a>
   </video>
@@ -97,14 +97,21 @@ footer .in{display:flex;flex-wrap:wrap;gap:10px 28px}footer p{margin-right:auto}
   <h2>Alles da, was ein Plan braucht</h2>
   <p class="lead">Für Azubis, Elektroniker und Bastler, denen die großen Programme zu viel sind.</p>
   <div class="row">
-    <div><h3>Namen und Werte direkt am Symbol</h3>
-    <p>Klick ein Symbol an und gib ihm seinen Namen (-F1) und seine Werte (16 A, 30 mA). Der Text steht sofort daneben und lässt sich mit der Maus verschieben.</p>
-    <p>Hilfslinien zeigen den Abstand zu den Nachbarn. So steht alles gerade und gleichmäßig.</p></div>
-    <img class="shot" loading="lazy" src="img/schuetzschaltung.webp" width="2040" height="1275" alt="Haupt- und Steuerstromkreis eines Heizgeräts mit Schütz, rechts das Feld für Namen und Werte">
+    <div><h3>Namen und Nummern kommen von selbst</h3>
+    <p>Neue Symbole bekommen automatisch ihren Namen (F1, K1) und ihre Anschlussnummern (13/14, A1/A2). Haben Spule und Kontakt denselben Namen, steht an der Spule, in welchem Feld der Kontakt ist.</p>
+    <p>Werte wie 16 A oder 230 V trägst du rechts ein. Sie stehen sofort neben dem Symbol und lassen sich mit der Maus verschieben.</p></div>
+    <img class="shot" loading="lazy" src="img/schuetzschaltung.webp" width="2040" height="1275" alt="Haupt- und Steuerstromkreis eines Heizgeräts mit Schütz, an der Spule stehen die Felder ihrer Kontakte, rechts die Leiste für Namen, Nummern und Werte">
   </div>
   <div class="row flip">
-    <div><h3>Sauber auf Papier</h3>
-    <p>Jede Seite hat einen Rahmen mit Koordinaten und ein Schriftfeld, das du selbst anpassen kannst. Ein Projekt kann mehrere Seiten haben.</p>
+    <div><h3>Stückliste mit einem Klick</h3>
+    <p>OhmPlan zählt die Bauteile auf allen Seiten und schreibt Menge, Werte und Kennzeichen auf.</p>
+    <p>Du kannst die Liste kopieren oder als Tabelle speichern, zum Beispiel für Excel oder LibreOffice.</p></div>
+    <img class="shot" loading="lazy" src="img/stueckliste.webp" width="2040" height="1275" alt="Stückliste der Schützschaltung mit Menge, Bauteil, Werten und Kennzeichen">
+  </div>
+  <div class="row">
+    <div><h3>Sauber auf Papier oder als PDF</h3>
+    <p>Jede Seite hat einen Rahmen mit Koordinaten und ein Schriftfeld, das du selbst anpassen kannst. Hilfslinien helfen dir, alles gerade und gleichmäßig zu zeichnen.</p>
+    <p>Du kannst drucken, alle Seiten als PDF speichern oder eine Seite als Bild.</p>
     <p>Nichts geht verloren: Jeder Schritt lässt sich rückgängig machen, und nach einem Absturz gibt es eine Sicherungskopie.</p></div>
     <img class="shot" loading="lazy" src="img/daemmerungsschalter.webp" width="2040" height="1275" alt="Dämmerungsschalter mit Transistor und Leuchtdiode auf einer Seite mit Raster">
   </div>
