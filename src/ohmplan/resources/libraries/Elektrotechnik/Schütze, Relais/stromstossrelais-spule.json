@@ -3,6 +3,10 @@
  "version": 1,
  "name": "Stromstoßrelais, Spule",
  "letter": "K",
+ "terminals": [
+  "A1",
+  "A2"
+ ],
  "items": [
   {
    "type": "rect",

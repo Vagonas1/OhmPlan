@@ -273,7 +273,7 @@ def _texts_from(d: dict) -> SymbolTexts:
         for f in d.get("fields") or ()
     )
     numbers = tuple(d.get("terminals") or ())
-    ats = tuple(tuple(a) if a else None for a in (d.get("terminals_at") or (None, None)))
+    ats = tuple(tuple(a) if a else None for a in (d.get("terminals_at") or ()))
     return SymbolTexts(
         d.get("ref", ""), tuple(at) if at else None, fields, numbers, ats, d.get("text_size", 1.0)
     )

@@ -2,6 +2,11 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Schließer schließt bei Betätigung verzögert",
+ "contact": "NO",
+ "terminals": [
+  "17",
+  "18"
+ ],
  "items": [
   {
    "type": "line",

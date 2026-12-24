@@ -3,6 +3,7 @@
  "version": 1,
  "name": "Drehschalter",
  "letter": "S",
+ "contact": "NO",
  "items": [
   {
    "type": "line",

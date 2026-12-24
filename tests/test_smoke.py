@@ -428,12 +428,13 @@ def test_grid_dots_stay_visible_when_zoomed(win):
 
 # --- zoom: snapping to visible dots ---
 def test_grid_step_follows_zoom():
-    from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, grid_step, shift_step
+    from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, HALF_GRID, grid_step, shift_step
 
-    assert grid_step(0.3) == GRID and grid_step(1.0) == GRID
+    assert grid_step(0.3) == HALF_GRID and grid_step(1.0) == HALF_GRID
+    assert grid_step(1.5) == FINE_GRID  # zoomed in a little: never big jumps on the screen
     assert grid_step(2.0) == FINE_GRID
     assert grid_step(8.0) == FINEST_GRID and grid_step(16.0) == FINEST_GRID
-    assert shift_step(1.0) == FINE_GRID  # Shift is finer than without it...
+    assert shift_step(1.0) == 2.5  # Shift is finer than without it...
     assert shift_step(4.0) == FINEST_GRID  # ...also zoomed in, where the grid is already fine
     assert shift_step(16.0) == 0.25  # the finest: 0.0625 mm
     for zoom in (0.5, 1.0, 3.0, 8.0, 16.0):
@@ -453,13 +454,13 @@ def test_click_on_fine_dots_without_shift_when_zoomed(win):
     assert w.line() == QLineF(103.75, 101.25, 143.75, 101.25)
 
 
-def test_snap_is_coarse_when_zoomed_out(win):
+def test_snap_steps_when_zoomed_out(win):
     view = win.view
     view.set_tool("pen")
-    click(view, 103, 98)  # fit_page zoom: grid step 20
-    click(view, 263, 98)
+    click(view, 103, 98)  # fit_page zoom: grid step 10
+    click(view, 252, 98)
     (w,) = wires(win.scene)
-    assert w.line() == QLineF(100, 100, 260, 100)
+    assert w.line() == QLineF(100, 100, 250, 100)  # 2.5 mm steps, not 5 mm
 
 
 def test_pen_marker_shows_snap_point(win):
@@ -2116,9 +2117,9 @@ def test_copy_paste_at_the_mouse_keeps_style_and_snaps(win):
     (w2,) = [i for i in pasted if isinstance(i, WireItem)]
     (c2,) = [i for i in pasted if isinstance(i, CircleItem)]
     # the middle of the copied group, on the grid (160, 160), went to the mouse's grid point
-    # (420, 480): everything moved by (260, 320)
-    assert w2.line() == QLineF(360, 420, 460, 420)
-    assert (c2.center(), c2.radius()) == (QPointF(410, 480), 40)
+    # (410, 490): everything moved by (250, 330)
+    assert w2.line() == QLineF(350, 430, 450, 430)
+    assert (c2.center(), c2.radius()) == (QPointF(400, 490), 40)
     assert (c2.style.color, c2.style.width, c2.style.dash) == ("#d93025", 4.0, DASHED)
     assert len(wires(win.scene)) == 3 and other in wires(win.scene)
     win.scene.undo_stack.undo()  # paste is one undo step
@@ -2770,10 +2771,29 @@ def test_tab_close_button_follows_dragged_tabs(win, monkeypatch):
 def test_toolbar_is_bigger_and_centered(win):
     bar = win.toolbar
     assert bar.iconSize().width() >= 34
-    buttons = [bar.widgetForAction(a) for a in bar.actions() if a.text()]
+    actions = [a for a in bar.actions() if a.text()]
+    buttons = [bar.widgetForAction(a) for a in actions if a not in win._file_buttons]
     left = min(b.geometry().left() for b in buttons)
     right = bar.width() - max(b.geometry().right() for b in buttons)
     assert abs(left - right) <= 12  # the same space on both sides
+
+
+def test_save_print_and_parts_are_on_the_left(win, monkeypatch):
+    called = []
+    for name in ("save_as_dialog", "print_dialog", "parts_dialog"):
+        monkeypatch.setattr(type(win), name, lambda _self, n=name: called.append(n))
+    win._build_menus()  # (the first ones hold the real functions)
+    win._build_toolbar()
+    settle()
+    bar = win.toolbar
+    first = [a for a in bar.actions() if a.text()][:3]
+    assert first == win._file_buttons
+    buttons = [bar.widgetForAction(a) for a in first]
+    assert buttons[0].geometry().left() < 20
+    for button in buttons:
+        assert not button.icon().isNull() and button.toolTip()
+        button.click()
+    assert called == ["save_as_dialog", "print_dialog", "parts_dialog"]
 
 
 def test_dialogs_put_yes_on_the_left(app):
@@ -3549,7 +3569,7 @@ def shift_drag(view, x1, y1, x2, y2):
 def test_shift_moves_shapes_and_lines_finer_at_every_zoom(win):
     from ohmplan.gui.items import EllipseItem, RectItem, TriangleItem, rect_corners
 
-    for zoom, expected in ((1.0, 5.0), (3.0, 1.25), (12.0, 0.25)):
+    for zoom, expected in ((1.0, 2.5), (3.0, 1.25), (12.0, 0.25)):
         win.view.fit_page()
         win.view.scale(zoom, zoom)
         win.view.centerOn(QPointF(300, 260))
@@ -4956,9 +4976,9 @@ def test_contacts_get_movable_contact_numbers(win, tmp_path):
     a = place_new(win, "Schließer", 200, 200, rotations=1)  # standing
     a.set_ref("Q1")  # named by hand
     assert a.texts().terminals == ("13", "14")
-    # the numbers sit left of the contact, at its top and its bottom, upright
+    # the numbers sit left of its leads, at its top and its bottom, upright
     box, t1, t2 = a.scene_bounds(), a.text_bounds("t1"), a.text_bounds("t2")
-    assert t1.right() <= box.left() and t2.right() <= box.left()
+    assert 0 < 200 - t1.right() < 5 and 0 < 200 - t2.right() < 5
     assert abs(t1.top() - box.top()) < 1 and abs(t2.bottom() - box.bottom()) < 1
     st = a._label("t1").sceneTransform()
     assert abs(st.m12()) < 1e-6 and st.m11() > 0
@@ -5010,7 +5030,7 @@ def test_an_oeffner_gets_11_12_and_lying_numbers_go_above_its_ends(win):
     a = place_new(win, "Resistor", 200, 200)  # lying (wider than high)
     assert a.texts().terminals == ("11", "12")
     box, t1, t2 = a.scene_bounds(), a.text_bounds("t1"), a.text_bounds("t2")
-    assert t1.bottom() <= box.top() and t2.bottom() <= box.top()
+    assert 0 < 200 - t1.bottom() < 5 and 0 < 200 - t2.bottom() < 5
     assert abs(t1.left() - box.left()) < 1 and abs(t2.right() - box.right()) < 1
 
 
@@ -5483,7 +5503,7 @@ def hover_symbol(win, x, y, definition=None, mods=Qt.NoModifier):
 def test_a_symbol_snaps_to_the_same_distance_as_its_neighbours(win):
     zoom_to(win, 1.0, 400, 300)
     put_symbol(win, 200, 500)
-    put_symbol(win, 275, 500)  # 75 apart: the next one belongs at 350, between grid points
+    put_symbol(win, 275, 500)  # 75 apart: the next one belongs at 350
     at = hover_symbol(win, 347, 497)
     assert (at.x(), at.y()) == (350, 500)
     assert equal_gaps(win) == ["18.75 mm", "18.75 mm"]
@@ -5492,7 +5512,7 @@ def test_a_symbol_snaps_to_the_same_distance_as_its_neighbours(win):
     assert win.scene.guides._shown is None
     at = hover_symbol(win, 127, 503)  # also on the other side of the row
     assert (at.x(), at.y()) == (125, 500)
-    at = hover_symbol(win, 347, 497, mods=Qt.ShiftModifier)  # Shift: only the grid
+    at = hover_symbol(win, 344, 497, mods=Qt.ShiftModifier)  # Shift: only the grid
     assert at.x() == 340 and win.scene.guides._shown is None
 
 

@@ -2,7 +2,7 @@
 
 If resources/icons/<name>.svg exists (e.g. pen.svg), it is used.
 Otherwise a simple built-in icon is drawn. Names: select, pen, circle, ellipse, semicircle, rect, triangle,
-diamond, hexagon, cross, curve, arrow, shapes, bucket, text, symbols, undo, redo, fit.
+diamond, hexagon, cross, curve, arrow, shapes, bucket, text, symbols, undo, redo, fit, save, print, parts.
 """
 
 from pathlib import Path
@@ -191,6 +191,49 @@ def _fit(p):
         p.drawPath(path)
 
 
+def _save(p):
+    """A floppy disk: the metal shutter on top, the label below."""
+    p.drawPolygon(
+        QPolygonF([QPointF(x, y) for x, y in [(10, 10), (46, 10), (54, 18), (54, 54), (10, 54)]])
+    )
+    p.drawPolyline(QPolygonF([QPointF(x, y) for x, y in [(19, 54), (19, 35), (45, 35), (45, 54)]]))
+    p.setBrush(_ink())
+    p.drawRect(QRectF(21, 10, 20, 13))
+    p.setPen(Qt.NoPen)
+    p.setCompositionMode(QPainter.CompositionMode_Clear)
+    p.drawRect(QRectF(32, 11, 5, 9))  # the slot in the shutter
+
+
+def _print(p):
+    """A printer: paper goes in at the top and comes out printed at the bottom."""
+    p.drawPolyline(QPolygonF([QPointF(x, y) for x, y in [(18, 24), (18, 8), (46, 8), (46, 24)]]))
+    body = [(18, 46), (8, 46), (8, 24), (56, 24), (56, 46), (46, 46)]
+    p.drawPolyline(QPolygonF([QPointF(x, y) for x, y in body]))
+    p.drawRect(QRectF(18, 38, 28, 19))
+    thin = QPen(p.pen())
+    thin.setWidthF(3.2)
+    p.setPen(thin)
+    p.drawLine(QLineF(24, 45, 40, 45))
+    p.drawLine(QLineF(24, 51, 34, 51))
+    p.setPen(Qt.NoPen)
+    p.setBrush(_ink())
+    p.drawEllipse(QPointF(48, 31), 2.8, 2.8)  # its light
+
+
+def _parts(p):
+    """A clipboard with a list: a box and a line for each part."""
+    p.drawRoundedRect(QRectF(11, 12, 42, 46), 4, 4)
+    p.setBrush(_ink())
+    p.drawRoundedRect(QRectF(23, 6, 18, 10), 2, 2)  # the clip
+    thin = QPen(p.pen())
+    thin.setWidthF(3.6)
+    for y in (27, 38, 49):
+        p.setPen(Qt.NoPen)
+        p.drawRect(QRectF(18, y - 3, 6, 6))
+        p.setPen(thin)
+        p.drawLine(QLineF(31, y, 45, y))
+
+
 _DRAWN = {
     "select": (_select, True),
     "pen": (_pen, False),
@@ -214,6 +257,9 @@ _DRAWN = {
     "undo": (_undo, False),
     "redo": (_redo, False),
     "fit": (_fit, False),
+    "save": (_save, False),
+    "print": (_print, False),
+    "parts": (_parts, False),
 }
 
 

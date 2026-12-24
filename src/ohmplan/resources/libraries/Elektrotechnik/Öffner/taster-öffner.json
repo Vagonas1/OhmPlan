@@ -3,6 +3,7 @@
  "version": 1,
  "name": "Taster, Öffner",
  "letter": "S",
+ "contact": "NC",
  "items": [
   {
    "type": "line",

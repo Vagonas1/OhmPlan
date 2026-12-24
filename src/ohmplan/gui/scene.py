@@ -2,19 +2,27 @@ import math
 
 from PySide6.QtCore import QLineF, QPointF
 from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF, QUndoStack
-from PySide6.QtWidgets import QGraphicsScene
+from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene
 
 from ohmplan.gui.commands import RemoveItemsCommand
-from ohmplan.gui.constants import FINE_GRID, FINEST_GRID, GRID, PAGE, grid_step, shift_step
+from ohmplan.gui.constants import (
+    FINE_GRID,
+    FINEST_GRID,
+    GRID,
+    PAGE,
+    grid_step,
+    shift_step,
+)
 from ohmplan.gui.constants import snap as snap_point
 from ohmplan.gui.guides import Guides
-from ohmplan.gui.items import DEFAULT_TEXT_SIZE
+from ohmplan.gui.items import DEFAULT_TEXT_SIZE, SymbolItem
 from ohmplan.gui.naming import names_on
 from ohmplan.gui.selection import SelectionManager
 from ohmplan.gui.style import LineStyle
 from ohmplan.gui.title_block import draw_title_block
 from ohmplan.io.options import Options
 
+MIN_FINE_SPACING_PX = 10  # the 1.25 mm dots are shown when they are at least this far apart
 MIN_DOT_SPACING_PX = 8  # below this the grid is drawn sparser, so it stays fast and readable
 
 
@@ -86,8 +94,9 @@ class CircuitScene(QGraphicsScene):
         # The title block shown on this page: a function returning (TitleBlock, cell texts),
         # or None (set by the project, which knows the page number and the project name)
         self.title_block = None
-        # The names used in the whole project (set by the project, which knows every page)
-        self.used_names = lambda: names_on([self])
+        # Every page of the project (set by the project), and the names used on them
+        self.pages = lambda: [self]
+        self.used_names = lambda: names_on(self.pages())
         self._border_pen = QPen(QColor("#5f6368"), 1)
         self._border_pen.setCosmetic(True)
 
@@ -102,6 +111,20 @@ class CircuitScene(QGraphicsScene):
         self._owned.discard(item)
         super().removeItem(item)
         self.guides.item_changed(item)
+
+    def has(self, item) -> bool:
+        """Whether an element is on this page now."""
+        return item in self._owned
+
+    def symbols(self) -> list[SymbolItem]:
+        """The placed symbols of the page, in no order (without the one next to the mouse)."""
+        return [
+            i
+            for i in self._owned
+            if isinstance(i, SymbolItem)
+            and i.parentItem() is None
+            and i.flags() & QGraphicsItem.ItemIsSelectable
+        ]
 
     @staticmethod
     def snap(point: QPointF, step: float = GRID) -> QPointF:
@@ -151,8 +174,8 @@ class CircuitScene(QGraphicsScene):
         )
         zoom = painter.worldTransform().m11()
         step = grid_step(zoom)
-        if step == GRID:
-            # Zoomed out: dots are drawn sparser so it stays fast and readable
+        if FINE_GRID * zoom < MIN_FINE_SPACING_PX:
+            # Zoomed out: only the 5 mm dots (the steps are finer), so it stays readable
             shown = GRID
             while shown * zoom < MIN_DOT_SPACING_PX:
                 shown *= 2

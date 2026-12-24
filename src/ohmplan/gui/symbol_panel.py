@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
 
 from ohmplan.gui.commands import ExplodeCommand
 from ohmplan.gui.constants import snap
-from ohmplan.gui.items import TRANSFORMABLE, SymbolItem, explodable
+from ohmplan.gui.items import TRANSFORMABLE, SymbolItem, SymbolTexts, explodable
 from ohmplan.gui.serialize import bounds, scene_primitives, shifted
 from ohmplan.io.symbol_library import (
     MAX_FOLDER_DEPTH,
@@ -55,7 +55,7 @@ EMPTY_HINT = tr("No libraries yet.\nClick New… to create one.")
 
 def thumbnail(symbol) -> QIcon:
     scene = QGraphicsScene()
-    item = SymbolItem(symbol)
+    item = SymbolItem(symbol, texts=SymbolTexts())  # only its drawing
     scene.addItem(item)
     rect = item.scene_bounds().adjusted(-6, -6, 6, 6)
     pm = QPixmap(THUMB * 2)

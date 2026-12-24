@@ -61,7 +61,7 @@ from ohmplan.gui.items import (
 )
 from ohmplan.gui.merge import add_lines
 from ohmplan.gui.mirror import mirrored_turn
-from ohmplan.gui.naming import new_name
+from ohmplan.gui.naming import new_name, new_symbol
 from ohmplan.gui.selection import ROTATE, Handle, pick
 from ohmplan.gui.style import DOTTED, LineStyle
 from ohmplan.gui.title_block import box_rect
@@ -1205,7 +1205,7 @@ class SymbolTool(Tool):
         geom = self._geom()
         if self._ghost is None or self._ghost.definition is not self.symbol:
             self._remove_ghost(view)
-            self._ghost = SymbolItem(self.symbol, geom)
+            self._ghost = new_symbol(view.scene(), self.symbol, geom)
             self._ghost.setFlag(QGraphicsItem.ItemIsSelectable, False)
             self._ghost.setAcceptedMouseButtons(Qt.NoButton)
             self._ghost.setOpacity(0.6)
@@ -1247,7 +1247,7 @@ class SymbolTool(Tool):
             return False
         self._aim(view, pos, event)
         scene = view.scene()
-        item = SymbolItem(self.symbol, self._geom(), new_name(scene, self.symbol))
+        item = new_symbol(scene, self.symbol, self._geom(), new_name(scene, self.symbol))
         scene.undo_stack.push(AddItemsCommand(scene, [item], tr("Add symbol")))
         self._show_ghost(view)
         return True

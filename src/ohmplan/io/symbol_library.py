@@ -51,6 +51,9 @@ class SymbolDef:
     fields: list[str] = field(default_factory=list)
     # "NO" Schließer (contact numbers 13/14, 23/24…), "NC" Öffner (11/12, 21/22…), "" none
     contact: str = ""
+    # the numbers placed copies start with, one for each end, row by row from the top left
+    # (["1", "3", "5", "2", "4", "6"], ["A1", "A2"]); none: 13/14 or 11/12 if `contact` says so
+    terminals: list[str] = field(default_factory=list)
     # its Kennbuchstabe: placed copies are named with it and the next free number (E1, E2…)
     letter: str = ""
 
@@ -66,6 +69,8 @@ class SymbolDef:
             d["fields"] = list(self.fields)
         if self.contact:
             d["contact"] = self.contact
+        if self.terminals:
+            d["terminals"] = list(self.terminals)
         d["items"] = self.items
         return d
 
@@ -121,6 +126,22 @@ def check_contact(value) -> str:
     return value
 
 
+MAX_TERMINALS = 12
+MAX_TERMINAL_TEXT = 10
+
+
+def check_terminals(value) -> list[str]:
+    """The numbers at a symbol's ends ("" for an end without one), at most MAX_TERMINALS."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > MAX_TERMINALS:
+        raise SymbolError(f'"terminals" must be a list of at most {MAX_TERMINALS} numbers')
+    numbers = [check_field_text(n, "contact number") for n in value]
+    if any(len(n) > MAX_TERMINAL_TEXT for n in numbers):
+        raise SymbolError(f"a contact number has at most {MAX_TERMINAL_TEXT} characters")
+    return numbers
+
+
 MAX_LETTERS = 3
 
 
@@ -137,6 +158,8 @@ def check_letter(value) -> str:
 # ---------------------------------------------------------------- validation
 def _number(d: dict, key: str, default: float | None = None) -> float:
     value = d.get(key, default)
+    if isinstance(value, int) and not isinstance(value, bool) and abs(value) > 1e300:
+        value = math.inf  # (too big for a decimal number)
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise SymbolError(f"'{key}' must be a number")
     return round(float(value), 4)
@@ -344,7 +367,16 @@ def parse_symbol(data, library: str, path: Path | None = None) -> SymbolDef:
     contact = check_contact(data.get("contact"))
     letter = check_letter(data.get("letter"))
     items = validate_items(data.get("items"))
-    return SymbolDef(name, library, items, path, fields=fields, contact=contact, letter=letter)
+    return SymbolDef(
+        name,
+        library,
+        items,
+        path,
+        fields=fields,
+        contact=contact,
+        terminals=check_terminals(data.get("terminals")),
+        letter=letter,
+    )
 
 
 def _slug(text: str) -> str:
@@ -474,7 +506,7 @@ class SymbolLibrary:
             raise SymbolError(tr("the file is too large"))
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        except (OSError, ValueError, RecursionError) as e:  # (also: not UTF-8, not JSON)
             raise SymbolError(tr("the file cannot be read ({e})", e=e)) from e
         return parse_symbol(data, library, path)
 
@@ -686,6 +718,7 @@ class SymbolLibrary:
             folder=self._folder_for(library, folder),
             fields=check_field_labels(fields),
             contact=check_contact(contact),
+            terminals=list(old.terminals) if old is not None else [],
             letter=check_letter(letter),
         )
         self._write(symbol)
@@ -718,6 +751,7 @@ class SymbolLibrary:
             folder=symbol.folder,
             fields=list(symbol.fields),
             contact=symbol.contact,
+            terminals=list(symbol.terminals),
             letter=symbol.letter,
         )
         self._write(renamed)

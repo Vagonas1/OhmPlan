@@ -5,6 +5,35 @@ from PySide6.QtGui import QUndoCommand
 from ohmplan.language import tr
 
 
+def take_out(scene, items) -> list[tuple]:
+    """Removes elements from the page. Returns them with the element that was right above each
+    one (None: it was on top), topmost first, for `put_back`."""
+    from ohmplan.gui.serialize import drawing_items  # (without previews; it needs this module)
+
+    order = drawing_items(scene)
+    known = {id(i) for i in order}
+    order += [i for i in items if id(i) not in known]
+    gone = {id(i) for i in items}
+    places, above = [], {}  # above: by layer, because only elements of one layer have an order
+    for item in reversed(order):
+        layer = item.zValue()
+        if id(item) in gone:
+            places.append((item, above.get(layer)))
+        above[layer] = item
+    for item in items:
+        item.setSelected(False)
+        scene.removeItem(item)
+    return places
+
+
+def put_back(scene, places):
+    """Brings elements back to the place they had: not on top of what covered them."""
+    for item, above in places:
+        scene.addItem(item)
+        if above is not None and scene.has(above):
+            item.stackBefore(above)
+
+
 class AddItemsCommand(QUndoCommand):
     def __init__(self, scene, items, text=tr("Add")):
         super().__init__(text)
@@ -30,12 +59,13 @@ class AddItemsCommand(QUndoCommand):
 class RemoveItemsCommand(AddItemsCommand):
     def __init__(self, scene, items):
         super().__init__(scene, items, tr("Delete"))
+        self.places = []
 
     def redo(self):
-        self._remove()
+        self.places = take_out(self.scene, self.items)
 
     def undo(self):
-        self._add()
+        put_back(self.scene, self.places)
 
 
 class TransformItemsCommand(QUndoCommand):
@@ -153,9 +183,7 @@ class ExplodeCommand(QUndoCommand):
         self.sides = [part for shape in shapes for part in shape_lines(shape)]
 
     def redo(self):
-        for item in self.items:
-            item.setSelected(False)
-            self.scene.removeItem(item)
+        self.places = take_out(self.scene, self.items)
         for part in self.sides:
             self.scene.addItem(part)
         for part in self.symbol_parts:
@@ -166,8 +194,8 @@ class ExplodeCommand(QUndoCommand):
         for part in self.sides + self.symbol_parts:
             part.setSelected(False)
             self.scene.removeItem(part)
+        put_back(self.scene, self.places)
         for item in self.items:
-            self.scene.addItem(item)
             item.setSelected(True)
 
 

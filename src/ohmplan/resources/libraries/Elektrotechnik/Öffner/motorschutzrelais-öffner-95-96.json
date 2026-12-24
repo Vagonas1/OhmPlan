@@ -2,6 +2,11 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Motorschutzrelais, Öffner (95/96)",
+ "contact": "NC",
+ "terminals": [
+  "95",
+  "96"
+ ],
  "items": [
   {
    "type": "line",

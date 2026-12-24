@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Thermische Betätigung",
+ "contact": "NO",
  "items": [
   {
    "type": "line",

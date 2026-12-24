@@ -3,6 +3,7 @@
  "version": 1,
  "name": "Positionsschalter, Schließer",
  "letter": "B",
+ "contact": "NO",
  "items": [
   {
    "type": "line",

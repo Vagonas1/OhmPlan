@@ -3,6 +3,11 @@
  "version": 1,
  "name": "Drehstromgenerator",
  "letter": "G",
+ "terminals": [
+  "U",
+  "V",
+  "W"
+ ],
  "items": [
   {
    "type": "circle",
@@ -19,12 +24,27 @@
   {
    "type": "line",
    "p1": [
-    -20.0,
-    -60.0
+    -40,
+    -60
    ],
    "p2": [
-    -20.0,
-    -22.361
+    -40,
+    -15
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    -40,
+    -15
+   ],
+   "p2": [
+    -25.981,
+    -15
    ],
    "color": "#1a1a1a",
    "width": 1.0,
@@ -49,12 +69,27 @@
   {
    "type": "line",
    "p1": [
-    20.0,
-    -60.0
+    40,
+    -60
    ],
    "p2": [
-    20.0,
-    -22.361
+    40,
+    -15
+   ],
+   "color": "#1a1a1a",
+   "width": 1.0,
+   "dash": "solid",
+   "color2": "#f7d117"
+  },
+  {
+   "type": "line",
+   "p1": [
+    40,
+    -15
+   ],
+   "p2": [
+    25.981,
+    -15
    ],
    "color": "#1a1a1a",
    "width": 1.0,

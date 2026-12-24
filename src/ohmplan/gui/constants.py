@@ -7,28 +7,29 @@ from PySide6.QtCore import QPointF, QRectF
 # Scene units: 1 mm = 4 units
 MM = 4.0
 GRID = 20.0  # glavni grid = 5 mm
+HALF_GRID = GRID / 2  # 10 units = 2.5 mm: the step when zoomed out
 FINE_GRID = GRID / 4  # 5 units = 1.25 mm
 FINEST_GRID = FINE_GRID / 4  # 1.25 units = 0.3125 mm
-SUBDIVIDE_PX = 40  # when a grid step on screen is wider than this, a finer grid is used
+# When a step is wider than this on screen, the next finer one is used
+SUBDIVIDE_PX = {HALF_GRID: 15, FINE_GRID: 40}
 
 # A4 landscape: 297 x 210 mm
 PAGE = QRectF(0, 0, 297 * MM, 210 * MM)
 
 
 def grid_step(zoom: float) -> float:
-    """Snap step for a zoom level: the closer you are, the denser the dots (20 -> 5 -> 1.25).
-    It always snaps to the finest dots visible on screen."""
-    step = GRID
+    """Snap step for a zoom level: the closer you are, the finer it is (10 -> 5 -> 1.25)."""
+    step = HALF_GRID
     for finer in (FINE_GRID, FINEST_GRID):
-        if step * zoom >= SUBDIVIDE_PX:
+        if step * zoom >= SUBDIVIDE_PX[step]:
             step = finer
     return step
 
 
 # With Shift, moving, drawing and resizing go in finer steps than without it, at every zoom:
-# 5 mm -> 1.25 mm, 1.25 mm -> 0.3125 mm, 0.3125 mm -> 0.0625 mm. (The last one is a fifth,
+# 2.5 mm -> 0.625 mm, 1.25 mm -> 0.3125 mm, 0.3125 mm -> 0.0625 mm. (The last one is a fifth,
 # not a quarter: positions are stored with 3 decimals, and 0.25 is exact, 0.3125 is not.)
-SHIFT_STEPS = {GRID: FINE_GRID, FINE_GRID: FINEST_GRID, FINEST_GRID: 0.25}
+SHIFT_STEPS = {HALF_GRID: HALF_GRID / 4, FINE_GRID: FINEST_GRID, FINEST_GRID: 0.25}
 
 
 def shift_step(zoom: float) -> float:

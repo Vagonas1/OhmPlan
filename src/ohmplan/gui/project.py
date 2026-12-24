@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoGroup
 
 from ohmplan.gui.constants import MM
-from ohmplan.gui.naming import names_on
+from ohmplan.gui.links import show_links
 from ohmplan.gui.scene import CircuitScene
 from ohmplan.gui.serialize import item_from_record, page_records
 from ohmplan.gui.title_block import TitleBlock, new_title_block
@@ -50,6 +50,7 @@ class Project(QObject):
         self._structure_changed = False
         self._was_modified = False
         self.title_block = self._new_title_block()
+        self.pages_changed.connect(self.update_links)  # (the page numbers may be others)
         self.add_page()
         self.mark_saved()
 
@@ -67,8 +68,9 @@ class Project(QObject):
             scene.pen_style = self.current_page.scene.pen_style
         self.undo_group.addStack(scene.undo_stack)
         scene.undo_stack.cleanChanged.connect(self._check_modified)
+        scene.undo_stack.indexChanged.connect(self.update_links)
         scene.title_block = lambda s=scene: self._title_block_for(s)
-        scene.used_names = lambda: names_on(p.scene for p in self.pages)
+        scene.pages = lambda: [p.scene for p in self.pages]
         return scene
 
     # --- options ---
@@ -95,9 +97,14 @@ class Project(QObject):
                 scene.pen_style = self._usual_pen(scene.pen_style)
             scene.guides.hide()
             scene.update()
+        self.update_links()
         if self.path is None and not self.is_modified():  # nothing done yet: still a new project
             self.title_block = self._new_title_block(self.title_block)
             self._redraw_title_blocks()
+
+    def update_links(self, *_):
+        """Next to each coil: where its contacts are, on any page."""
+        show_links([p.scene for p in self.pages], self.options.links)
 
     # --- title block ---
     def _title_block_for(self, scene):
@@ -136,6 +143,7 @@ class Project(QObject):
         for page in pages:
             stack = page.scene.undo_stack
             stack.cleanChanged.disconnect(self._check_modified)
+            stack.indexChanged.disconnect(self.update_links)
             self.undo_group.removeStack(stack)
             page.scene.deleteLater()
 
@@ -279,6 +287,12 @@ class Project(QObject):
         self._show(0)
         self._discard(old)
         self.mark_saved()
+
+    def load_example(self, path: Path | str):
+        """Opens a drawing that comes with OhmPlan as a new project without a file."""
+        self.load(path)
+        self.path = None
+        self._redraw_title_blocks()
 
     def recover(self, copy: Path, original: Path | None):
         """Opens a safety copy as unsaved work on the `original` file (None: never saved)."""

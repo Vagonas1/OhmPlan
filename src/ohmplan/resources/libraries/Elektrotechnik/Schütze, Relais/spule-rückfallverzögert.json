@@ -3,6 +3,10 @@
  "version": 1,
  "name": "Spule, rückfallverzögert",
  "letter": "K",
+ "terminals": [
+  "A1",
+  "A2"
+ ],
  "items": [
   {
    "type": "rect",

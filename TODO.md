@@ -67,15 +67,12 @@ is already there.
 
 ## 4. Electrical features
 
-- [ ] Contact numbers (13/14, 21/22) that belong to the symbol
 - [ ] Show wires that end in the air
-- [ ] Show where the contacts of a contactor are (cross references between pages)
-- [ ] A parts list from the names and values in the drawing
 - [ ] A terminal plan and a cable list
 
 ## 5. Drawing and pages
 
-- [ ] Save a page as PDF, PNG or SVG with one click
+- [ ] Save a page as SVG
 - [ ] Other paper sizes (A3, Letter) and upright pages
 - [ ] Walls that join by themselves, doors and windows for installation plans
 - [ ] Templates for new projects

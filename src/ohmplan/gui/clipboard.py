@@ -14,7 +14,6 @@ from ohmplan.gui.constants import GRID, snap
 from ohmplan.gui.naming import rename_copies
 from ohmplan.gui.serialize import bounds, drawing_items, item_from_record, item_record
 from ohmplan.io.project_file import validate_record
-from ohmplan.io.symbol_library import SymbolError
 from ohmplan.language import tr
 
 MIME_TYPE = "application/x-ohmplan-items"
@@ -66,7 +65,7 @@ def clipboard_records() -> list[dict]:
         if not isinstance(items, list) or len(items) > MAX_ITEMS:
             return []
         return [validate_record(d) for d in items]
-    except (UnicodeDecodeError, json.JSONDecodeError, SymbolError):
+    except (ValueError, RecursionError):  # not JSON, or not valid (SymbolError)
         return []
 
 

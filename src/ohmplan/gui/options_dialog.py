@@ -119,6 +119,8 @@ class OptionsDialog(QDialog):
                         [("E1, E2, E3…", "plain"), ("-E1, -E2, -E3…", "minus"), (tr("None"), "off")]
                     ),
                 ),
+                ("", "terminals", QCheckBox(tr("Contact numbers on new symbols (13/14, A1/A2)"))),
+                ("", "links", QCheckBox(tr("Show next to a coil where its contacts are"))),
                 ("", "hints", QCheckBox(tr("Show at the bottom which keys work"))),
                 ("", "crosshair", QCheckBox(tr("Big crosshair while drawing with the pen"))),
                 ("", "guides", QCheckBox(tr("Show distances and snap to equal spacing"))),

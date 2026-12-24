@@ -40,7 +40,8 @@ from ohmplan.gui.icons import make_icon
 from ohmplan.gui.items import fillable
 from ohmplan.gui.mirror import mirror_items
 from ohmplan.gui.options_dialog import OptionsDialog
-from ohmplan.gui.printing import print_pages, setup_printer
+from ohmplan.gui.parts_list import PartsDialog, parts_list, save_csv
+from ohmplan.gui.printing import print_pages, save_pdf, save_picture, setup_printer
 from ohmplan.gui.project import Project
 from ohmplan.gui.side_panel import SHAPE_TOOLS, SidePanel
 from ohmplan.gui.symbol_panel import SymbolPanel
@@ -58,6 +59,14 @@ from ohmplan.language import tr
 
 APP_NAME = "OhmPlan"
 FILE_FILTER = tr("OhmPlan projects (*{extension})", extension=EXTENSION)
+
+
+EXAMPLE_DIR = Path(__file__).parents[1] / "resources" / "examples"
+EXAMPLES = (
+    (tr("Distribution board (single-line)"), "unterverteilung.cep"),
+    (tr("Contactor with self-holding"), "schuetzschaltung.cep"),
+    (tr("Twilight switch (electronics)"), "daemmerungsschalter.cep"),
+)
 
 
 def default_library_dir() -> Path:
@@ -422,10 +431,23 @@ class MainWindow(QMainWindow):
         self._action(file, tr("&New project"), self.new_project, QKeySequence.New)
         self._action(file, tr("&Open…"), self.open_dialog, QKeySequence.Open)
         file.addSeparator()
-        self._action(file, tr("&Save"), self.save, QKeySequence.Save)
+        save = self._action(file, tr("&Save"), self.save, QKeySequence.Save)
         self._action(file, tr("Save &as…"), self.save_as_dialog, QKeySequence.SaveAs)
         file.addSeparator()
-        self._action(file, tr("&Print…"), self.print_dialog, QKeySequence.Print)
+        self._action(file, tr("Save as P&DF…"), self.pdf_dialog, "Ctrl+E")
+        self._action(file, tr("Save page as p&icture…"), self.picture_dialog, "Ctrl+Shift+E")
+        printing = self._action(file, tr("&Print…"), self.print_dialog, QKeySequence.Print)
+        parts = self._action(file, tr("Parts &list…"), self.parts_dialog)
+        # these three are also buttons on the left of the toolbar
+        self._file_buttons = [save, printing, parts]
+        for action, icon, tip in (
+            (save, "save", tr("Save (Ctrl+S)")),
+            (printing, "print", tr("Print (Ctrl+P)")),
+            (parts, "parts", tr("Parts list: what is needed to build the drawing")),
+        ):
+            action.setIcon(make_icon(icon))
+            action.setIconVisibleInMenu(False)
+            action.setToolTip(tip)
         file.addSeparator()
         self._action(file, tr("&Quit"), self.close, QKeySequence.Quit)
 
@@ -448,6 +470,10 @@ class MainWindow(QMainWindow):
         self._action(self.menuBar(), tr("&Options"), self.options_dialog, "Ctrl+,")
 
         help_menu = self.menuBar().addMenu(tr("&Help"))
+        examples = help_menu.addMenu(tr("Open &example"))
+        for name, file in EXAMPLES:
+            self._action(examples, name, lambda f=file: self.open_example(f))
+        help_menu.addSeparator()
         self._action(help_menu, tr("&About OhmPlan"), lambda: AboutDialog(self).exec())
 
     def _build_toolbar(self):
@@ -505,7 +531,7 @@ class MainWindow(QMainWindow):
             bar.addAction(a)
             self.addAction(a)
 
-        # stretchy space on both ends: the buttons sit in the middle of the toolbar
+        # stretchy space on both ends: the tools sit in the middle of the toolbar
         for at_start in (True, False):
             spacer = QWidget()
             spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
@@ -513,6 +539,15 @@ class MainWindow(QMainWindow):
                 bar.insertWidget(bar.actions()[0], spacer)
             else:
                 bar.addWidget(spacer)
+        # Save, print and parts list at the left end; as much room at the right end keeps the
+        # tools in the middle
+        first = bar.actions()[0]
+        for action in self._file_buttons:
+            bar.insertAction(first, action)
+        room = QWidget()
+        buttons = [bar.widgetForAction(a).sizeHint().width() for a in self._file_buttons]
+        room.setFixedWidth(sum(buttons) + 4 * (len(buttons) - 1))
+        bar.addWidget(room)
         self.toolbar = bar
         # Delete: the Del or Backspace key, no button
         delete = QAction(tr("Delete"), self)
@@ -701,7 +736,9 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------ files
     def _finish_editing(self):
+        """What is being typed, on the drawing or in the panel, belongs to it from now on."""
         self.view.finish_text(True)
+        self.side_panel.symbol.finish()
 
     def maybe_save(self) -> bool:
         """Before the project is closed: True if it may go (saved, discarded or unchanged)."""
@@ -731,6 +768,22 @@ class MainWindow(QMainWindow):
     def open_project(self, path) -> bool:
         try:
             self.project.load(path)
+        except ProjectError as e:
+            QMessageBox.warning(self, tr("Project not opened"), str(e))
+            return False
+        self.autosave.clear()
+        self.page_tabs.refresh()
+        self._update_title()
+        self.view.fit_page()
+        return True
+
+    def open_example(self, file: str) -> bool:
+        """Opens a drawing that comes with OhmPlan, as a new project: the example itself is
+        never changed."""
+        if not self.maybe_save():
+            return False
+        try:
+            self.project.load_example(EXAMPLE_DIR / file)
         except ProjectError as e:
             QMessageBox.warning(self, tr("Project not opened"), str(e))
             return False
@@ -825,6 +878,81 @@ class MainWindow(QMainWindow):
             event.accept()
         else:
             event.ignore()
+
+    # ------------------------------------------------------------ PDF and pictures
+    def _ask_for_file(self, title: str, name: str, kinds: str, suffixes) -> Path | None:
+        """Where to save: next to the project, with a fitting ending."""
+        folder = self.project.path.parent if self.project.path else Path()
+        name = "".join("-" if c in '/\\:*?"<>|' else c for c in name)
+        path, _ = QFileDialog.getSaveFileName(
+            self, title, str(folder / f"{name}{suffixes[0]}"), kinds
+        )
+        if not path:
+            return None
+        path = Path(path)
+        if path.suffix.lower() in suffixes:
+            return path
+        path = path.with_name(path.name + suffixes[0])  # (not asked about by the dialog)
+        if path.exists():
+            answer = QMessageBox.question(
+                self, title, tr('"{name}" already exists. Replace it?', name=path.name)
+            )
+            if answer != QMessageBox.Yes:
+                return None
+        return path
+
+    def _save_output(self, path, save) -> bool:
+        try:
+            save()
+        except OSError as e:
+            QMessageBox.warning(
+                self,
+                tr("Not saved"),
+                tr("The file cannot be saved ({e}).", e=e),
+            )
+            return False
+        self.statusBar().showMessage(tr("Saved: {path}", path=path), 6000)
+        return True
+
+    def pdf_dialog(self) -> bool:
+        """All pages as one PDF file."""
+        self._finish_editing()
+        path = self._ask_for_file(
+            tr("Save as PDF"), self.project.title, tr("PDF files (*.pdf)"), (".pdf",)
+        )
+        scenes = [p.scene for p in self.project.pages]
+        return path is not None and self._save_output(
+            path, lambda: save_pdf(path, scenes, self.project.title)
+        )
+
+    def picture_dialog(self) -> bool:
+        """The page shown now as a picture."""
+        self._finish_editing()
+        page, name = self.project.current_page, self.project.title
+        if len(self.project.pages) > 1:
+            name = f"{name} - {page.name}"
+        path = self._ask_for_file(
+            tr("Save page as picture"),
+            name,
+            tr("Pictures (*.png *.jpg)"),
+            (".png", ".jpg", ".jpeg"),
+        )
+        return path is not None and self._save_output(path, lambda: save_picture(path, page.scene))
+
+    def parts_dialog(self):
+        """What is needed to build the drawing, counted on all pages."""
+        self._finish_editing()
+        parts, left_out = parts_list([p.scene for p in self.project.pages])
+        PartsDialog(self, parts, left_out, lambda: self.save_parts(parts)).exec()
+
+    def save_parts(self, parts) -> bool:
+        path = self._ask_for_file(
+            tr("Save parts list"),
+            tr("{title} - parts list", title=self.project.title),
+            tr("Tables (*.csv)"),
+            (".csv",),
+        )
+        return path is not None and self._save_output(path, lambda: save_csv(path, parts))
 
     # ------------------------------------------------------------ printing
     def pages_to_print(self, printer) -> list:

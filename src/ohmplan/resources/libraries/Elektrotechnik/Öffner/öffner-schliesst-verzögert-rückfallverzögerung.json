@@ -2,6 +2,11 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Öffner, schließt verzögert (Rückfallverzögerung)",
+ "contact": "NC",
+ "terminals": [
+  "15",
+  "16"
+ ],
  "items": [
   {
    "type": "line",

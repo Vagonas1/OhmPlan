@@ -17,6 +17,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QGraphicsItem
 
 from ohmplan.gui.style import SOLID, LineStyle
+from ohmplan.io.symbol_library import MAX_TERMINALS
 
 SELECTED_COLOR = QColor("#1a73e8")
 CLICK_MARGIN_PX = 4.0  # a click this close to a line (in screen pixels) still picks it
@@ -29,7 +30,8 @@ def click_margin(item, width: float) -> float:
     on screen, so lines close together can be picked one by one after zooming in. Zoomed far
     out it stops growing, so it never covers half the drawing."""
     most = max(5.0 - width / 2, 3.0)
-    scene = item.scene()
+    # (not the part's own scene(): asked before its symbol is on a page, PySide deletes the part)
+    scene = item.topLevelItem().scene()
     views = scene.views() if scene is not None else []
     if not views:
         return most
@@ -970,6 +972,9 @@ class CurveItem(QGraphicsItem):
         m = self._style.width / 2 + 8
         return self._path.controlPointRect().adjusted(-m, -m, m, m)
 
+    def curve(self) -> QPainterPath:
+        return QPainterPath(self._path)
+
     def shape(self):
         return self.area(click_margin(self, self._style.width))
 
@@ -1434,13 +1439,27 @@ REF_TEXT_SIZE = 10.0  # the name and fields of a placed symbol (E1, 16 A...): 2.
 REF_GAP = 6.0  # their gap to the symbol (1.5 mm)
 MAX_FIELDS = 30
 TERMINAL_TEXT_SIZE = 8.0  # the contact numbers (13, 14...): 2 mm high
-TERMINAL_KEYS = ("t1", "t2")  # the number at the contact's first end and at its second end
-# contact numbers (DIN EN 60947): Schließer end in 3/4, Öffner in 1/2; the first digit counts
-CONTACT_NUMBERS = {
-    "NO": [("3", "4")] + [(f"{n}3", f"{n}4") for n in range(1, 10)],
-    "NC": [("1", "2")] + [(f"{n}1", f"{n}2") for n in range(1, 10)],
-}
+TERMINAL_KEYS = tuple(f"t{n + 1}" for n in range(MAX_TERMINALS))  # the number at each end
+# contact numbers (DIN EN 50005): Schließer end in 3/4, Öffner in 1/2; the first digit counts
+DIGIT_SHARE = 0.65  # how much of a text's height its digits fill
 DEFAULT_CONTACT_NUMBERS = {"NO": ("13", "14"), "NC": ("11", "12")}
+LINK = "link"  # the key of a line of `SymbolItem.set_links` is (LINK, its number)
+
+
+def _number_spot(end: QPointF, side: str, width, height, gap, slide) -> tuple[float, float]:
+    """Where the number at a symbol's end stands (its left edge and its middle): left of an
+    upper or lower lead, above a lead on the left or right, moved outwards by `slide`."""
+    if side == "top":
+        return end.x() - gap / 2 - width, end.y() + height / 2 - slide
+    if side == "bottom":
+        return end.x() - gap / 2 - width, end.y() - height / 2 + slide
+    left = end.x() - slide if side == "left" else end.x() - width + slide
+    return left, end.y() - gap / 4 - height / 2
+
+
+def _is_small(key) -> bool:
+    """Whether a text next to a symbol is written in the size of the contact numbers."""
+    return isinstance(key, tuple) or key in TERMINAL_KEYS
 
 
 @dataclass(frozen=True)
@@ -1458,9 +1477,9 @@ class SymbolField:
 
 @dataclass(frozen=True)
 class SymbolTexts:
-    """The name of a placed symbol (E1), its fields and, for a Schließer or Öffner, its two
-    contact numbers (`terminals`, e.g. ("13", "14"); () = none). `ref_at`, `terminals_at`:
-    like SymbolField.at."""
+    """The name of a placed symbol (E1), its fields and the numbers at its ends (`terminals`,
+    e.g. ("13", "14") or ("1", "3", "5", "2", "4", "6"); () = none). `ref_at`,
+    `terminals_at`: like SymbolField.at."""
 
     ref: str = ""
     ref_at: tuple[float, float] | None = None
@@ -1470,6 +1489,11 @@ class SymbolTexts:
     # the texts' own size: 1 = normal (2.5 mm name and values, 2 mm contact numbers); they
     # also grow and shrink with the symbol
     size: float = 1.0
+
+    def __post_init__(self):
+        count = max(2, len(self.terminals))
+        ats = (*self.terminals_at, *[None] * count)[:count]
+        object.__setattr__(self, "terminals_at", ats)
 
     def entries(self) -> list[tuple[object, str, tuple | None]]:
         """What is shown, top to bottom: (key, text, at); key is "ref" or a field's index."""
@@ -1499,7 +1523,7 @@ class SymbolTexts:
 
     def reset_positions(self) -> "SymbolTexts":
         fields = tuple(replace(f, at=None) for f in self.fields)
-        return replace(self, ref_at=None, fields=fields, terminals_at=(None, None))
+        return replace(self, ref_at=None, fields=fields, terminals_at=())
 
 
 class SymbolItem(QGraphicsItem):
@@ -1525,11 +1549,13 @@ class SymbolItem(QGraphicsItem):
         self.definition = definition
         if texts is None:  # a new symbol: the fields its library symbol asks for, still empty
             labels = getattr(definition, "fields", ()) or ()
-            numbers = DEFAULT_CONTACT_NUMBERS.get(getattr(definition, "contact", ""), ())
+            numbers = tuple(getattr(definition, "terminals", ()) or ())
+            numbers = numbers or DEFAULT_CONTACT_NUMBERS.get(getattr(definition, "contact", ""), ())
             fields = tuple(SymbolField(label) for label in labels)
             texts = SymbolTexts(ref, None, fields, numbers)
         self._texts = SymbolTexts()
         self._labels: list[tuple[object, TextItem]] = []  # (key, text) shown next to it
+        self._links: tuple[str, ...] = ()  # see set_links
         self._labels_rect: QRectF | None = None  # where they are, in the symbol's coordinates
         self.setFlag(QGraphicsItem.ItemIsSelectable, True)
         rect = None
@@ -1559,9 +1585,24 @@ class SymbolItem(QGraphicsItem):
         return self._texts.fields
 
     def set_texts(self, texts: SymbolTexts):
-        old = [(key, label.text()) for key, label in self._labels]
         self._texts = texts
-        shown = [(key, text) for key, text, _at in texts.entries()]
+        self._show_texts()
+
+    def set_links(self, lines):
+        """Small lines under the name that are worked out from the drawing and not saved:
+        where the contacts of a coil are (see links.py)."""
+        lines = tuple(lines)
+        if lines != self._links:
+            self._links = lines
+            self._show_texts()
+
+    def links(self) -> tuple[str, ...]:
+        return self._links
+
+    def _show_texts(self):
+        old = [(key, label.text()) for key, label in self._labels]
+        shown = [(key, text) for key, text, _at in self._texts.entries()]
+        shown += [((LINK, n), text) for n, text in enumerate(self._links)]
         if shown != old:
             self.prepareGeometryChange()
             for _key, label in self._labels:
@@ -1570,7 +1611,7 @@ class SymbolItem(QGraphicsItem):
                 label.setParentItem(None)
             self._labels = []
             for key, text in shown:
-                size = TERMINAL_TEXT_SIZE if key in TERMINAL_KEYS else REF_TEXT_SIZE
+                size = TERMINAL_TEXT_SIZE if _is_small(key) else REF_TEXT_SIZE
                 label = TextItem(text, QPointF(0, 0), size=size)
                 label.setFlag(QGraphicsItem.ItemIsSelectable, False)
                 label.setAcceptedMouseButtons(Qt.NoButton)
@@ -1593,7 +1634,9 @@ class SymbolItem(QGraphicsItem):
     def text_at(self, point: QPointF):
         """The key of the text shown at a scene point, or None."""
         for key, label in reversed(self._labels):
-            if label.mapRectToScene(label.tight_rect()).adjusted(-1, -1, 1, 1).contains(point):
+            if not isinstance(key, tuple) and label.mapRectToScene(label.tight_rect()).adjusted(
+                -1, -1, 1, 1
+            ).contains(point):
                 return key
         return None
 
@@ -1618,8 +1661,8 @@ class SymbolItem(QGraphicsItem):
         """Each text upright, sized by the symbol's scale times the texts' own size: where it
         was dragged to (that spot grows with the symbol too), or (not dragged) the name
         and values to the right of the symbol, one under the other, the group centered on the
-        symbol, and the contact numbers at its two ends: left of its top and bottom (a
-        standing contact) or above its left and right end (a lying one)."""
+        symbol, and the numbers at its ends: left of an upper or lower end, above an end on
+        the left or right. Where the contacts of a coil are stands under its name."""
         if not self._labels:
             if self._labels_rect is not None:
                 self.prepareGeometryChange()
@@ -1635,34 +1678,31 @@ class SymbolItem(QGraphicsItem):
         gap = REF_GAP * grow
         k = REF_TEXT_SIZE / FONT_PX * f
         ats = {key: at for key, _text, at in self._texts.entries()}
-        free = [
-            key for key, _label in self._labels if ats.get(key) is None and key not in TERMINAL_KEYS
-        ]
+        free = [k_ for k_, _label in self._labels if ats.get(k_) is None and not _is_small(k_)]
         step = max(
-            (
-                label.tight_rect().height() * k
-                for key, label in self._labels
-                if key not in TERMINAL_KEYS
-            ),
+            (label.tight_rect().height() * k for key, label in self._labels if not _is_small(key)),
             default=0,
         )
         top = box.center().y() - step * len(free) / 2 + step / 2
-        standing = box.height() >= box.width()
+        ends = self._ends_and_sides(box) if self._texts.terminals else []
+        # where the contacts of a coil are: under the name and values, or a dragged name
+        under = QPointF(box.right() + gap, top + step * len(free) - step / 2)
+        if not free and self._texts.ref_at is not None and self._texts.ref:
+            x, y = self._texts.ref_at
+            under = QPointF(origin.x() + x * grow, origin.y() + y * grow + step / 2)
+        slides = self._number_slides(ends, ats, gap, TERMINAL_TEXT_SIZE / FONT_PX * f)
         self.prepareGeometryChange()
         rect = None
         for key, label in self._labels:
-            kk = (TERMINAL_TEXT_SIZE if key in TERMINAL_KEYS else REF_TEXT_SIZE) / FONT_PX * f
+            kk = (TERMINAL_TEXT_SIZE if _is_small(key) else REF_TEXT_SIZE) / FONT_PX * f
             width = label.tight_rect().width() * kk
             height = label.tight_rect().height() * kk
             at = ats.get(key)
-            if at is None and key in TERMINAL_KEYS:
-                first = key == TERMINAL_KEYS[0]
-                if standing:
-                    left = box.left() - gap / 2 - width
-                    middle = box.top() + height / 2 if first else box.bottom() - height / 2
-                else:
-                    left = box.left() if first else box.right() - width
-                    middle = box.top() - gap / 2 - height / 2
+            if isinstance(key, tuple):
+                left, middle = under.x(), under.y() + height * (key[1] + 0.5)
+            elif at is None and key in TERMINAL_KEYS:
+                end, side = ends[TERMINAL_KEYS.index(key)]
+                left, middle = _number_spot(end, side, width, height, gap, slides[side])
             elif at is None:
                 left, middle = box.right() + gap, top + step * free.index(key)
             else:
@@ -1679,6 +1719,85 @@ class SymbolItem(QGraphicsItem):
             rect = r if rect is None else rect.united(r)
         self._labels_rect = rect
 
+    def _number_slides(self, ends, ats, gap: float, k: float) -> dict[str, float]:
+        """How far the numbers on each side are pushed outwards along their leads: just so far
+        that none covers the symbol (big numbers beside short leads), all on a side alike."""
+        slides = dict.fromkeys(("top", "bottom", "left", "right"), 0.0)
+        ink = self._ink_lines() if ends else []
+        for key, label in self._labels:
+            if key not in TERMINAL_KEYS or ats.get(key) is not None:
+                continue
+            end, side = ends[TERMINAL_KEYS.index(key)]
+            width, height = label.tight_rect().width() * k, label.tight_rect().height() * k
+            digits = height * DIGIT_SHARE
+            # at the most right past the end, where nothing of the symbol is
+            most = width + 1 if side in ("left", "right") else (height + digits) / 2 + 1
+            while slides[side] < most:
+                left, middle = _number_spot(end, side, width, height, gap, slides[side])
+                spot = QRectF(left, middle - digits / 2, width, digits)
+                if not any(path.intersects(spot) for path in ink):
+                    break
+                slides[side] = min(slides[side] + most / 12, most)
+        return slides
+
+    def _ink_lines(self) -> list[QPainterPath]:
+        """What is drawn, as paths in scene coordinates (without dots: they are on lines)."""
+        out = []
+        for part in self.parts():
+            if isinstance(part, DotItem):
+                continue
+            if isinstance(part, WireItem):
+                path = QPainterPath(part.line().p1())
+                path.lineTo(part.line().p2())
+            elif hasattr(part, "outline_path"):
+                path = part.outline_path()
+            elif hasattr(part, "path"):
+                path = part.path()
+            elif isinstance(part, CurveItem):
+                path = part.curve()
+            else:
+                path = QPainterPath()
+                path.addRect(part.tight_rect())
+            out.append(part.sceneTransform().map(path))
+        return out
+
+    def _ends_and_sides(self, box: QRectF) -> list[tuple[QPointF, str]]:
+        """Each end a number belongs to (scene coordinates) and the side it is on."""
+        from ohmplan.gui.connect import terminal_ends  # (it needs this module)
+
+        ends = [self.mapToScene(p) for p in terminal_ends(self)]
+        if len(ends) < len(self._texts.terminals):  # (drawn without leads there)
+            c = box.center()
+            if box.height() >= box.width():
+                ends = [QPointF(c.x(), box.top()), QPointF(c.x(), box.bottom())]
+            else:
+                ends = [QPointF(box.left(), c.y()), QPointF(box.right(), c.y())]
+            ends += [box.bottomLeft()] * len(self._texts.terminals)
+        leads = []
+        for part in self.parts():
+            if isinstance(part, WireItem):
+                a, b = part.mapToScene(part.line().p1()), part.mapToScene(part.line().p2())
+                leads += [(a, b), (b, a)]
+        out = []
+        for p in ends:
+            far = {
+                "top": p.y() - box.top(),
+                "bottom": box.bottom() - p.y(),
+                "left": p.x() - box.left(),
+                "right": box.right() - p.x(),
+            }
+            side = min(far, key=lambda name: round(far[name], 1))
+            for end, other in leads:  # the way its lead points, if there is one
+                way = end - other
+                if (end - p).manhattanLength() < 0.5 and way.manhattanLength() > 1:
+                    if abs(way.y()) >= abs(way.x()):
+                        side = "bottom" if way.y() > 0 else "top"
+                    else:
+                        side = "right" if way.x() > 0 else "left"
+                    break
+            out.append((p, side))
+        return out
+
     # --- shared API for moving/scaling/rotating ---
     def geometry(self) -> SymbolGeom:
         # Qt flips (transform()) after turning; the geometry means "flip, then turn", and a
@@ -1687,6 +1806,7 @@ class SymbolItem(QGraphicsItem):
         return SymbolGeom(self.pos().x(), self.pos().y(), angle, self.scale(), self._mirror)
 
     def set_geometry(self, g: SymbolGeom):
+        before = (self.rotation(), self.scale(), getattr(self, "_mirror", None))
         self.setPos(g.x, g.y)
         self.setRotation((-g.angle) % 360 if g.mirror else g.angle)
         self.setScale(g.scale)
@@ -1700,8 +1820,8 @@ class SymbolItem(QGraphicsItem):
                 child.setTransform(QTransform())
                 if g.mirror:
                     _readable(child)
-        if getattr(self, "_labels", None):
-            self._place_texts()
+        if before != (self.rotation(), self.scale(), g.mirror) and getattr(self, "_labels", None):
+            self._place_texts()  # (only moved: the texts just move along)
 
     @staticmethod
     def mapped_geometry(g: SymbolGeom, transform: QTransform) -> SymbolGeom:

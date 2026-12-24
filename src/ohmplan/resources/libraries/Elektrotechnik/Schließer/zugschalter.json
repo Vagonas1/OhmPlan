@@ -3,6 +3,7 @@
  "version": 1,
  "name": "Zugschalter",
  "letter": "S",
+ "contact": "NO",
  "items": [
   {
    "type": "line",

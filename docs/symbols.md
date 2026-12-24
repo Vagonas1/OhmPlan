@@ -73,8 +73,11 @@ A library or folder name cannot start with a dot or contain any of `/ \ : * ? " 
 - Optional `"fields"`: the fields every placed copy gets, empty, e.g.
   `["Nennstrom", "Charakteristik"]` (at most 20, each one line of at most 60 characters).
   Optional `"contact"`: `"NO"` for a Schließer or `"NC"` for an Öffner: placed copies start
-  with contact numbers (13 / 14 or 11 / 12). Both can only be written in the file; in the
-  program, fields are added to the placed symbol, in the panel on the right.
+  with contact numbers (13 / 14 or 11 / 12).
+  Optional `"terminals"`: other numbers for its ends, row by row from the top left, e.g.
+  `["A1", "A2"]` or `["1", "3", "5", "2", "4", "6"]` (at most 12, `""` for an end without one).
+  These three can only be written in the file; in the program, fields and numbers are changed on
+  the placed symbol, in the panel on the right.
 - Coordinates are in scene units: **1 mm = 4 units**; the main grid is 5 mm = 20.
 - Point (0, 0) is the symbol's **insertion point**: the mouse holds the symbol by it when
   placing, and the symbol rotates around it. When saved from the program it is the middle of
@@ -160,6 +163,6 @@ dragged has its place as `"ref_at"` or `"at"`: `[dx, dy]` of its left middle poi
 symbol's insertion point, upright on the paper whatever the symbol's turn. Without it, the
 texts stand to the right of the symbol, one under the other.
 
-Its two contact numbers are `"terminals": ["13", "14"]`, written at its two ends (with
-`"contact": "NO"` or `"NC"` if the library symbol has it); dragged ones have
-`"terminals_at": [[dx, dy] or null, [dx, dy] or null]`.
+The numbers at its ends are `"terminals": ["13", "14"]`, in the same order as in a symbol file
+(with `"contact": "NO"` or `"NC"` if the library symbol has it); dragged ones have
+`"terminals_at": [[dx, dy] or null, …]`.

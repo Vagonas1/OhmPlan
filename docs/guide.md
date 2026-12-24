@@ -5,7 +5,8 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
 ## Drawing
 - Lines, circles, ellipses, half circles, half ellipses (any width and height), arcs (any part of a circle, e.g. door swings),
   rectangles, triangles, diamonds, hexagons, X shapes,
-  waves, arrows, connection dots, text and fills, all on a 5 mm grid. The Shapes button lists
+  waves, arrows, connection dots, text and fills, all on a grid (2.5 mm steps,
+  finer when you zoom in). The Shapes button lists
   them all.
 - The pen follows an L-shaped path to points that are not in line. Lines that overlap or
   continue each other with the same look are merged into one.
@@ -47,6 +48,13 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
   Change a name in the panel on the right.
 - Contacts of relays and contactors have no letter, because they are named like their coil: type
   the name in the panel.
+- Contacts, coils, contactors, three-pole switches and motors have numbers at their ends
+  (13/14, 11/12, A1/A2, 95/96, 1 to 6, U V W). Change them in the panel under **Contact numbers** (empty:
+  none) or drag them on the drawing. A second contact named K1 gets the next free
+  numbers: 23/24 or 21/22. Options → Drawing: new symbols without numbers.
+- Under the name of a coil stands where its contacts are, on any page: **13/14 → 2 / C4** is page 2,
+  column C, row 4 of the frame; without a page number it is the same page. Only contacts
+  with numbers are listed. Options → Drawing switches it off.
 - Give your own symbols a letter when you save them, or later: right-click the symbol in the
   Symbols panel → **Letter…**. Options → Drawing: names as E1 or -E1, or no automatic names.
 - Click a placed symbol to see its name and fields in the panel on the right. Fields hold
@@ -64,13 +72,20 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
 - The bar at the bottom shows which keys and clicks work right now. It changes with the tool, the
   selection and what you are doing, and a key you hold lights up. Options → Drawing switches it off.
 
-## Pages and printing
+## Pages, printing and PDF
 - A project has several pages: add, rename, reorder and delete them with the tabs under the
   drawing.
 - A frame with coordinates (A–H across, 1–8 down, so "look at D6" points to one spot) and a
   title block: company, project, drawn by, date and the page number, which counts by
   itself. Switch fields off or add your own (Checked by, Revision…).
 - Save and open projects (`.cep` files), and print one page or all of them.
+- File → **Save as PDF** makes one file with all pages; **Save page as picture** saves the page you see
+  as PNG or JPG (300 dpi).
+- Save, print and parts list also have a button at the top left.
+- File → **Parts list** counts the symbols on all pages. Equal symbols with equal values are one line,
+  and different symbols with the same name (the coil and the contacts of K1) are one part. Copy it, or
+  save it as a table (CSV) for Excel or LibreOffice.
+- Help → **Open example** shows finished drawings. They open as new projects, so you can try everything.
 - A safety copy of unsaved work is made every few minutes and offered after a crash.
 
 ## Options
@@ -116,7 +131,7 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | Ctrl+V | Paste: the copy follows the mouse; click to place it (as often as you like), R turns it, M / Shift+M mirror it, right click or Esc to stop |
 | Ctrl+A | Select everything on the page |
 | Esc / right click | Stop the line or shape being drawn; press again to go back to Select |
-| Shift while moving or resizing | Finer steps than the grid, at every zoom (5 mm → 1.25 mm → 0.31 mm → 0.06 mm) |
+| Shift while moving or resizing | Finer steps than the grid, at every zoom (2.5 mm → 0.63 mm, zoomed in 1.25 mm → 0.31 mm and 0.31 mm → 0.06 mm) |
 | Ctrl while moving a symbol | Its wires stay where they are |
 
 ### Project and view
@@ -126,6 +141,8 @@ Most tools have a single-letter key, so you can draw without reaching for the to
 | S | Show/hide the Symbols panel (closed when the program starts) |
 | Ctrl+N / Ctrl+O / Ctrl+S | New, open, save project |
 | Ctrl+P | Print |
+| Ctrl+E | Save all pages as PDF |
+| Ctrl+Shift+E | Save the page as picture |
 | Ctrl+, | Options |
 | Ctrl+T | New page |
 | Ctrl+PgUp / Ctrl+PgDown | Previous / next page |

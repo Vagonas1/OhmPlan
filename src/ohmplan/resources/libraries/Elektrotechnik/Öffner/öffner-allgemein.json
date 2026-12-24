@@ -2,6 +2,7 @@
  "format": "ohmplan-symbol",
  "version": 1,
  "name": "Öffner, allgemein",
+ "contact": "NC",
  "items": [
   {
    "type": "line",

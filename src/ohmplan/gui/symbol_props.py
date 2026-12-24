@@ -23,11 +23,14 @@ from PySide6.QtWidgets import (
 )
 
 from ohmplan.gui.commands import SymbolTextsCommand
+from ohmplan.gui.connect import terminal_ends
 from ohmplan.gui.items import MAX_FIELDS, SymbolField, SymbolItem
+from ohmplan.gui.naming import name_key, renumbered, symbols_named
 from ohmplan.gui.style_controls import heading
-from ohmplan.io.symbol_library import MAX_FIELD_TEXT
+from ohmplan.io.symbol_library import MAX_FIELD_TEXT, MAX_TERMINAL_TEXT, MAX_TERMINALS
 from ohmplan.language import tr
 
+ROW_APART = 10.0  # ends this far apart (in height) are in different rows of numbers
 MIN_TEXT_PERCENT, MAX_TEXT_PERCENT = 20, 500
 
 
@@ -72,6 +75,14 @@ class SymbolProps(QWidget):
         srow.addWidget(self.text_size, 1)
         layout.addLayout(srow)
 
+        # the numbers at its ends, laid out like the ends themselves
+        self.numbers_heading = heading(tr("Contact numbers"))
+        layout.addWidget(self.numbers_heading)
+        self.numbers_grid = QGridLayout()
+        self.numbers_grid.setSpacing(3)
+        layout.addLayout(self.numbers_grid)
+        self.numbers: list[QLineEdit] = []
+
         layout.addWidget(heading(tr("Fields")))
         hint = QLabel(tr("The ticked values are shown next to the symbol."))
         hint.setWordWrap(True)
@@ -100,6 +111,7 @@ class SymbolProps(QWidget):
     # --- following the selection ---
     def set_scene(self, scene):
         if self.scene is not None and shiboken6.isValid(self.scene):
+            self.finish()  # (another page: what is typed belongs to the old one)
             self.scene.selectionChanged.disconnect(self.refresh)
             self.scene.undo_stack.indexChanged.disconnect(self.refresh)
         self.scene = scene
@@ -125,19 +137,25 @@ class SymbolProps(QWidget):
             return
         texts = item.texts()
         self.title.setText(item.definition.name)
-        if not self.name.hasFocus():
-            self.name.setText(texts.ref)
+
+        def show_text(edit, text):  # what is being typed right now stays
+            if changed or not (edit.hasFocus() and edit.isModified()):
+                edit.setText(text)
+
+        show_text(self.name, texts.ref)
         self.text_size.blockSignals(True)
         self.text_size.setValue(round(texts.size * 100))
         self.text_size.blockSignals(False)
         if len(self.rows) != len(texts.fields) or changed:
             self._build_rows(texts.fields)
-        else:
+        if changed or len(self.numbers) != self._end_count():
+            self._build_numbers()
+        for n, edit in enumerate(self.numbers):
+            show_text(edit, texts.terminals[n] if n < len(texts.terminals) else "")
+        if len(self.rows) == len(texts.fields):
             for (label, value, show, _rm), f in zip(self.rows, texts.fields):
-                if not label.hasFocus():
-                    label.setText(f.label)
-                if not value.hasFocus():
-                    value.setText(f.value)
+                show_text(label, f.label)
+                show_text(value, f.value)
                 show.blockSignals(True)
                 show.setChecked(f.show)
                 show.blockSignals(False)
@@ -145,6 +163,32 @@ class SymbolProps(QWidget):
         self.reset_btn.setEnabled(texts.reset_positions() != texts)
         if changed:
             self.changed.emit()
+
+    def _end_count(self) -> int:
+        """How many numbers the symbol can have."""
+        ends = len(terminal_ends(self.item))
+        return min(max(ends, len(self.item.texts().terminals)), MAX_TERMINALS)
+
+    def _build_numbers(self):
+        for edit in self.numbers:
+            self.numbers_grid.removeWidget(edit)
+            edit.deleteLater()
+        self.numbers = []
+        ys = [p.y() for p in terminal_ends(self.item)]
+        row = column = 0
+        for n in range(self._end_count()):
+            if 0 < n < len(ys) and ys[n] - ys[n - 1] > ROW_APART:
+                row, column = row + 1, 0
+            edit = QLineEdit()
+            edit.setMaxLength(MAX_TERMINAL_TEXT)
+            edit.setMinimumWidth(24)
+            edit.setAlignment(Qt.AlignCenter)
+            edit.setToolTip(tr("The number at this end, e.g. 13 or A1. Empty: none."))
+            edit.editingFinished.connect(self._apply)
+            self.numbers_grid.addWidget(edit, row, column)
+            self.numbers.append(edit)
+            column += 1
+        self.numbers_heading.setVisible(bool(self.numbers))
 
     def _build_rows(self, fields):
         for widgets in self.rows:
@@ -197,6 +241,8 @@ class SymbolProps(QWidget):
         if item is None:
             return
         old = item.texts()
+        for edit in (self.name, *self.numbers, *(e for row in self.rows for e in row[:2])):
+            edit.setModified(False)  # taken now, no longer being typed
         fields = []
         for (label, value, show, _rm), f in zip(self.rows, old.fields):
             fields.append(
@@ -208,11 +254,32 @@ class SymbolProps(QWidget):
                 )
             )
         ref = " ".join(self.name.text().split())
-        new = replace(old, ref=ref, fields=tuple(fields))
+        new = replace(old, ref=ref, fields=tuple(fields), terminals=self._typed_numbers())
+        if name_key(ref) != name_key(old.ref) and new.terminals == old.terminals:
+            # now a contact of this device: numbers that its other contacts do not have
+            same = [i for i in symbols_named(self.scene.pages(), ref) if i is not item]
+            new = renumbered(new, same)
         size = self.text_size.value() / 100
         if abs(size - old.size) > 1e-9:
             new = replace(new, size=size)
         self._push(new)
+
+    def finish(self):
+        """Takes what is typed but not finished with Enter, e.g. before saving."""
+        if self.item is not None and self.scene.has(self.item):
+            self.text_size.interpretText()
+            self._apply()
+
+    def _typed_numbers(self) -> tuple[str, ...]:
+        def without_empty_end(numbers):
+            numbers = list(numbers)
+            while numbers and not numbers[-1]:
+                numbers.pop()
+            return tuple(numbers)
+
+        typed = without_empty_end(" ".join(e.text().split()) for e in self.numbers)
+        old = self.item.texts().terminals
+        return old if typed == without_empty_end(old) else typed
 
     def add_field(self, label: str = "", value: str = ""):
         if not isinstance(label, str) or not isinstance(value, str):

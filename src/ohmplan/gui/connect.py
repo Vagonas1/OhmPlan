@@ -213,6 +213,23 @@ def _branch_end(line, others, r: QRectF) -> list[QPointF]:
     return []
 
 
+def terminal_ends(item: SymbolItem) -> list[QPointF]:
+    """The ends of a symbol's leads (in its own coordinates), row by row from the top left: the
+    order of its numbers. Empty for a symbol without leads (a lamp in an installation plan)."""
+    ends = _ends_in(item)
+    if not item._has_leads:
+        return []
+    return sorted(ends, key=lambda p: (round(p.y()), p.x()))
+
+
+def _ends_in(item: SymbolItem) -> list[QPointF]:
+    own = getattr(item, "_own_ends", None)
+    if own is None:  # (what a symbol is made of never changes)
+        item._has_leads = False  # (_own_ends finds out)
+        own = item._own_ends = _own_ends(item)
+    return own
+
+
 def _own_ends(item: SymbolItem) -> list[QPointF]:
     """Where wires are connected to a symbol (in its own coordinates): the free ends of its
     leads, which run straight out to its edge. A symbol without leads (a lamp, a box) is
@@ -267,6 +284,7 @@ def _own_ends(item: SymbolItem) -> list[QPointF]:
         for reach in (AT_EDGE, NEAR_EDGE):
             found = _leads_ends(lines, line_rects + rects, inner, dots, boxes, reach)
             if found:
+                item._has_leads = True
                 return found
     box = max(boxes, key=lambda b: b.width() * b.height(), default=whole)
     # (a box drawn with single lines: only where there really is one)
@@ -298,10 +316,7 @@ def _lever(line, circle: QRectF) -> bool:
 def ends_of(item) -> list[QPointF]:
     """The points of an element where something can be connected (scene coordinates)."""
     if isinstance(item, SymbolItem):
-        own = getattr(item, "_own_ends", None)
-        if own is None:  # (what a symbol is made of never changes)
-            own = item._own_ends = _own_ends(item)
-        return [item.mapToScene(p) for p in own]
+        return [item.mapToScene(p) for p in _ends_in(item)]
     if isinstance(item, WireItem) and not isinstance(item, ArrowItem):
         return [item.mapToScene(p) for p in (item.line().p1(), item.line().p2())]
     if isinstance(item, DotItem):

@@ -2,6 +2,34 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
+## Next version
+
+- **Save as PDF** (Ctrl+E): all pages in one file. **Save page as picture** (Ctrl+Shift+E): the page
+  you see, as PNG or JPG. Both are in the File menu.
+- **Contact numbers:** contacts, coils, contactors, three-pole switches and motors get their numbers when
+  you place them: 13/14, 11/12, A1/A2, 95/96, 1 to 6, U V W. Change them in the panel on the right, or
+  drag them. Name a second contact K1 and it gets the next free numbers (23/24). They can be
+  switched off under Options → Drawing.
+- **Where are the contacts?** Under the name of a coil K1 stands where its contacts are:
+  "13/14 → 2 / C4" means page 2, column C, row 4. It keeps itself up to date.
+- **Parts list** (File menu): counts the symbols of all pages with their values and names, to copy or to
+  save for Excel or LibreOffice.
+- **Three-phase symbols line up:** contactor, switches, motor protection, fuse, motors and generator now
+  all have their poles 10 mm apart and on the grid, so the wires between them are straight. Symbols you
+  have already placed keep their old shape; place them again to get the new one.
+- **Three new buttons** at the top left: save, print and parts list.
+- **Examples** (Help menu): three finished drawings to look at and to try things out. The contactor
+  circuit shows the contact numbers and where the contacts of its coil are.
+- Drawings you already have look the same as before; new symbols have the numbers.
+- Fixed: a name or value typed in the panel is saved even if you did not press Enter before Ctrl+S or
+  before closing the window.
+- Fixed: undo after deleting or exploding puts things back under what covered them, no longer on top.
+- Fixed: the panel shows the right name after undo, and a damaged file always gets a message.
+- Moving many symbols at once is much faster.
+- **Finer steps when zoomed out:** drawing, moving and resizing now go in 2.5 mm steps when the
+  whole page is visible, and in 1.25 mm steps as soon as you zoom in a little (before: 5 mm).
+  With Shift the steps are even finer. The grid you see stays the same.
+
 ## 0.4.6
 
 - **Wires stay apart:** move a connected symbol in any direction and its wires no longer end up on

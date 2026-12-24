@@ -15,6 +15,7 @@ a = Analysis(
     datas=[
         (str(root / "src/ohmplan/resources/libraries"), "ohmplan/resources/libraries"),
         (str(root / "src/ohmplan/resources/languages"), "ohmplan/resources/languages"),
+        (str(root / "src/ohmplan/resources/examples"), "ohmplan/resources/examples"),
         (str(root / "src/ohmplan/resources/icon.png"), "ohmplan/resources"),
         (str(root / "LICENSE"), "."),
         (str(root / "packaging/THIRD-PARTY.txt"), "."),
