@@ -66,7 +66,7 @@ K1 you see where its contacts are: 13/14 in field F5</td>
 <td><b>Electronics:</b> a twilight switch with a transistor, in the German program with the grid
 shown</td>
 <td><b>Video:</b> <a href="https://vagonas1.github.io/OhmPlan/#video">watch OhmPlan at work</a> for
-about a minute (German, no sound)</td>
+about a minute (German, with calm music)</td>
 </tr>
 </table>
 

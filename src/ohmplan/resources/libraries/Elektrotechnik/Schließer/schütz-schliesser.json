@@ -3,6 +3,10 @@
  "version": 1,
  "name": "Schütz, Schließer",
  "contact": "NO",
+ "terminals": [
+  "1",
+  "2"
+ ],
  "items": [
   {
    "type": "line",

@@ -233,14 +233,14 @@ def test_free_numbers():
     assert free_numbers(("13", "14"), [("13", "14")]) == ("23", "24")
     assert free_numbers(("11", "12"), [("13", "14"), ("23", "24")]) == ("31", "32")
     assert free_numbers(("95", "96"), [("95", "96")]) == ("95", "96")
-    assert free_numbers(("1", "2"), [("1", "2")]) == ("1", "2")
+    assert free_numbers(("1", "2"), [("1", "2")]) == ("3", "4")
     assert free_numbers(("13", "14"), [("A1", "A2")]) == ("13", "14")
 
 
 def test_contacts_of_one_relay_get_different_numbers(win):
     put(win, "Schützspule", 200, 200, "K1")
-    first = put(win, "Schütz, Schließer", 300, 200)
-    second = put(win, "Schütz, Öffner", 400, 200)
+    first = put(win, "Schließer, allgemein", 300, 200)
+    second = put(win, "Öffner, allgemein", 400, 200)
     for item in (first, second):
         props = select(win, item)
         props.name.setText("K1")
@@ -268,7 +268,7 @@ def test_numbers_are_typed_in_the_panel(win):
 
 def test_copied_contacts_get_free_numbers(win):
     put(win, "Schützspule", 200, 200, "K1")
-    contact = put(win, "Schütz, Schließer", 300, 200, "K1")
+    contact = put(win, "Schließer, allgemein", 300, 200, "K1")
     select(win, contact)
     win.copy()
     (new,) = clipboard.paste_at(win.scene, clipboard.clipboard_records(), QPointF(500, 200))
@@ -305,9 +305,9 @@ def test_zones():
 def test_a_coil_shows_where_its_contacts_are(win, tmp_path):
     coil = put(win, "Schützspule", 200, 200, "K1")
     assert coil.links() == ()
-    contact = put(win, "Schütz, Schließer", 600, 400, "-K1")  # the same name
+    contact = put(win, "Schließer, allgemein", 600, 400, "-K1")  # the same name
     here = zone(contact.scene_bounds().center())
-    old = put(win, "Schütz, Öffner", 700, 400, "K1")
+    old = put(win, "Öffner, allgemein", 700, 400, "K1")
     old.set_texts(replace(old.texts(), terminals=()))  # as in a drawing from before 0.5
     win.project.update_links()
     assert coil.links() == (f"13/14 → {here}",) and contact.links() == ()
@@ -341,7 +341,7 @@ def test_parts_are_counted(win, tmp_path):
     put(win, "Schützspule", 200, 300, "K1")
     put(win, "Schütz, dreipolig", 300, 300, "K1")
     win.project.add_page()
-    put(win, "Schütz, Schließer", 300, 300, "K1")
+    put(win, "Schließer, allgemein", 300, 300, "K1")
     put(win, "Taster, Öffner", 500, 300, "S1")
     put(win, "Erde", 700, 300)
     parts, left_out = parts_list([p.scene for p in win.project.pages])
@@ -471,7 +471,7 @@ def test_with_two_coils_of_one_name_the_first_shows_the_contacts(win):
         win.project.reset()
         second = put(win, "Schützspule", 500, 300, "K1")
         first = put(win, "Schützspule", 200, 300, "K1")
-        put(win, "Schütz, Schließer", 300, 500, "K1")
+        put(win, "Schließer, allgemein", 300, 500, "K1")
         assert first.links() and not second.links()
 
 
@@ -496,3 +496,21 @@ def test_a_gigantic_number_gets_a_message():
     dot = {"type": "dot", "c": [0, 10**400]}
     with pytest.raises(SymbolError):
         validate_record(dot)
+
+
+def test_main_contacts_count_in_pairs(win):
+    names = ("Schütz, Schließer", "Schütz, Schließer", "Schütz, Öffner")
+    poles = [put(win, name, 200 + 40 * n, 300) for n, name in enumerate(names)]
+    assert {p.texts().terminals for p in poles} == {("1", "2")}  # not named yet
+    for pole in poles:
+        props = select(win, pole)
+        props.name.setText("K1")
+        props._apply()
+    assert [p.texts().terminals for p in poles] == [("1", "2"), ("3", "4"), ("5", "6")]
+    helper = put(win, "Schließer, allgemein", 500, 300)
+    props = select(win, helper)
+    props.name.setText("K1")
+    props._apply()
+    assert helper.texts().terminals == ("13", "14")
+    fourth = free_numbers(("1", "2"), [("1", "3", "5", "2", "4", "6")])  # beside a three-pole one
+    assert fourth == ("7", "8")

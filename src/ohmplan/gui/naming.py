@@ -4,7 +4,8 @@ symbol and the lowest number that is still free in the whole project (E1, E2...)
 A name is only a proposal: it can be changed in the panel like any other. Symbols without a
 letter get none, e.g. the contacts of a relay, which are named like their coil.
 
-The contacts of one device have different numbers: a second one named K1 becomes 23/24.
+The contacts of one device have different numbers: a second one named K1 becomes 23/24, and the
+second main contact 3/4.
 """
 
 import re
@@ -15,6 +16,7 @@ from ohmplan.gui.items import SymbolItem
 from ohmplan.gui.serialize import drawing_items
 
 PREFIX = {"plain": "", "minus": "-"}  # by the option `names` ("off": no automatic names)
+MAIN_CONTACTS = (("1", "2"), ("3", "4"), ("5", "6"), ("7", "8"))
 _NUMBERED = re.compile(r"(-?[^\W\d_]+)(\d+)")  # E1, -Q12
 
 
@@ -67,7 +69,7 @@ def rename_copies(scene, items):
         _rename(scene, items)
     done = []
     for item in items:
-        if isinstance(item, SymbolItem) and _place(item.texts().terminals) and item.ref():
+        if isinstance(item, SymbolItem) and _counted(item.texts().terminals) and item.ref():
             same = [i for i in done if name_key(i.ref()) == name_key(item.ref())]
             old = item.texts()
             item.set_texts(renumbered(old, symbols_named(scene.pages(), item.ref()) + same))
@@ -113,10 +115,25 @@ def _place(numbers) -> str:
     return first.pop() if len(first) == 1 else ""
 
 
+def _is_main(numbers) -> bool:
+    """Whether these are the numbers of one main contact: 1/2, 3/4, 5/6 or 7/8."""
+    return tuple(numbers) in MAIN_CONTACTS
+
+
+def _counted(numbers) -> bool:
+    """Whether another contact of the same device gets other numbers than these."""
+    return bool(_place(numbers)) or _is_main(numbers)
+
+
 def free_numbers(numbers: tuple[str, ...], others) -> tuple[str, ...]:
     """`numbers` of a contact (13, 14), or the next ones that no other contact of its device
     has (23, 24). `others`: the numbers of the others. 95 to 98 belong to a motor protection
-    relay and always stay."""
+    relay and always stay. A main contact (1, 2) gets 3, 4 and so on."""
+    if _is_main(numbers):
+        used = {n for o in others for n in o}
+        if used.isdisjoint(numbers):
+            return numbers
+        return next((pair for pair in MAIN_CONTACTS if used.isdisjoint(pair)), numbers)
     place = _place(numbers)
     taken = {_place(o) for o in others}
     if place in ("", "9") or place not in taken:

@@ -2,13 +2,14 @@
 
 The version you have is shown under **Help → About OhmPlan**.
 
-## Next version
+## 0.5.0
 
 - **Save as PDF** (Ctrl+E): all pages in one file. **Save page as picture** (Ctrl+Shift+E): the page
   you see, as PNG or JPG. Both are in the File menu.
 - **Contact numbers:** contacts, coils, contactors, three-pole switches and motors get their numbers when
   you place them: 13/14, 11/12, A1/A2, 95/96, 1 to 6, U V W. Change them in the panel on the right, or
-  drag them. Name a second contact K1 and it gets the next free numbers (23/24). They can be
+  drag them. Name a second contact K1 and it gets the next free numbers (23/24; main contacts of a
+  contactor: 1/2, 3/4, 5/6). They can be
   switched off under Options → Drawing.
 - **Where are the contacts?** Under the name of a coil K1 stands where its contacts are:
   "13/14 → 2 / C4" means page 2, column C, row 4. It keeps itself up to date.

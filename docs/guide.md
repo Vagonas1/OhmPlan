@@ -51,7 +51,7 @@ Everything OhmPlan can do, and all keyboard shortcuts. Back to the [front page](
 - Contacts, coils, contactors, three-pole switches and motors have numbers at their ends
   (13/14, 11/12, A1/A2, 95/96, 1 to 6, U V W). Change them in the panel under **Contact numbers** (empty:
   none) or drag them on the drawing. A second contact named K1 gets the next free
-  numbers: 23/24 or 21/22. Options → Drawing: new symbols without numbers.
+  numbers: 23/24 or 21/22, a main contact 3/4. Options → Drawing: new symbols without numbers.
 - Under the name of a coil stands where its contacts are, on any page: **13/14 → 2 / C4** is page 2,
   column C, row 4 of the frame; without a page number it is the same page. Only contacts
   with numbers are listed. Options → Drawing switches it off.

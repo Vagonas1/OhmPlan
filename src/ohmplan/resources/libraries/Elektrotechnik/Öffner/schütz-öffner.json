@@ -3,6 +3,10 @@
  "version": 1,
  "name": "Schütz, Öffner",
  "contact": "NC",
+ "terminals": [
+  "1",
+  "2"
+ ],
  "items": [
   {
    "type": "line",
