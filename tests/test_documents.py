@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QFont, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
@@ -172,8 +172,18 @@ def test_no_symbol_loses_a_part(app, name):
         assert len(terminal_ends(item)) >= len(item.texts().terminals)
 
 
-@pytest.mark.parametrize("size", (0.5, 1.0, 1.5, 2.0, 3.0))
-def test_the_numbers_do_not_cover_the_symbol(app, size):
+@pytest.fixture(params=("", "DejaVu Sans", "Verdana"))
+def font(app, request):
+    """Fonts are not equally wide everywhere (a missing one is replaced by a similar one)."""
+    before = app.font()
+    if request.param:
+        app.setFont(QFont(request.param))
+    yield request.param
+    app.setFont(before)
+
+
+@pytest.mark.parametrize("size", (0.5, 1.0, 1.5, 2.0, 3.0, 5.0))
+def test_the_numbers_do_not_cover_the_symbol(font, size):
     numbered = [s for s in SYMBOLS.values() if s.contact or s.terminals]
     assert len(numbered) > 25
     for symbol in numbered:

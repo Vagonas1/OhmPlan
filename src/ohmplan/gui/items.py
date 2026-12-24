@@ -1690,11 +1690,12 @@ class SymbolItem(QGraphicsItem):
         if not free and self._texts.ref_at is not None and self._texts.ref:
             x, y = self._texts.ref_at
             under = QPointF(origin.x() + x * grow, origin.y() + y * grow + step / 2)
-        slides = self._number_slides(ends, ats, gap, TERMINAL_TEXT_SIZE / FONT_PX * f)
+        share, slides = self._number_sizes(ends, ats, gap, TERMINAL_TEXT_SIZE / FONT_PX * f)
         self.prepareGeometryChange()
         rect = None
         for key, label in self._labels:
-            kk = (TERMINAL_TEXT_SIZE if _is_small(key) else REF_TEXT_SIZE) / FONT_PX * f
+            size = f * share if key in TERMINAL_KEYS else f
+            kk = (TERMINAL_TEXT_SIZE if _is_small(key) else REF_TEXT_SIZE) / FONT_PX * size
             width = label.tight_rect().width() * kk
             height = label.tight_rect().height() * kk
             at = ats.get(key)
@@ -1711,7 +1712,7 @@ class SymbolItem(QGraphicsItem):
             # then the size factor, then move to the spot, with nothing of the symbol's turn,
             # mirror or scale
             label.setTransform(
-                QTransform.fromScale(f, f)
+                QTransform.fromScale(size, size)
                 * QTransform.fromTranslate(left + width / 2, middle)
                 * parent
             )
@@ -1719,11 +1720,34 @@ class SymbolItem(QGraphicsItem):
             rect = r if rect is None else rect.united(r)
         self._labels_rect = rect
 
-    def _number_slides(self, ends, ats, gap: float, k: float) -> dict[str, float]:
-        """How far the numbers on each side are pushed outwards along their leads: just so far
-        that none covers the symbol (big numbers beside short leads), all on a side alike."""
-        slides = dict.fromkeys(("top", "bottom", "left", "right"), 0.0)
+    def _number_sizes(self, ends, ats, gap: float, k: float) -> tuple[float, dict[str, float]]:
+        """(how much of their size the numbers keep, their slides). Very big numbers get smaller
+        until none touches another one: 12 and 14 of a changeover contact are close together."""
         ink = self._ink_lines() if ends else []
+        for share in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2):
+            slides = self._number_slides(ends, ats, gap, k * share, ink)
+            spots = []
+            for key, label in self._labels:
+                if key in TERMINAL_KEYS and ats.get(key) is None:
+                    end, side = ends[TERMINAL_KEYS.index(key)]
+                    width = label.tight_rect().width() * k * share
+                    height = label.tight_rect().height() * k * share
+                    left, middle = _number_spot(end, side, width, height, gap, slides[side])
+                    spots.append(QRectF(left, middle - height / 2, width, height))
+            space = [r.height() * (1 - DIGIT_SHARE) / 2 for r in spots]  # above the digits
+            if not any(
+                spot.adjusted(0, space[n], 0, -space[n]).intersects(other)
+                for n, spot in enumerate(spots)
+                for other in spots[:n]
+            ):
+                break
+        return share, slides
+
+    def _number_slides(self, ends, ats, gap: float, k: float, ink) -> dict[str, float]:
+        """How far the numbers on each side are pushed outwards along their leads: just so far
+        that none covers the symbol (big numbers beside short leads), all on a side alike.
+        `ink`: the lines of the symbol."""
+        slides = dict.fromkeys(("top", "bottom", "left", "right"), 0.0)
         for key, label in self._labels:
             if key not in TERMINAL_KEYS or ats.get(key) is not None:
                 continue
